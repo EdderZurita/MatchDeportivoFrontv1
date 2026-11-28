@@ -501,7 +501,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                 ),
                 icon: const Icon(Icons.rate_review_outlined),
                 label: const Text(
-                  'Evaluar Encuentro y Recinto (RF-27)',
+                  'Evaluar Encuentro y Recinto',
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                 ),
                 onPressed: _abrirDialogoResenaActividad,

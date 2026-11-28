@@ -1119,7 +1119,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Icon(Icons.admin_panel_settings, color: Color(0xFF1B5E20)),
               ),
               title: const Text(
-                'Auditoría y Logs del Sistema (RF-25)',
+                'Auditoría y Logs del Sistema',
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               subtitle: const Text(
@@ -1151,7 +1151,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Icon(Icons.manage_accounts, color: Color(0xFF1B5E20)),
               ),
               title: const Text(
-                'Gestión de Cuentas de Usuario (RF-26)',
+                'Gestión de Cuentas de Usuario',
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               subtitle: const Text(

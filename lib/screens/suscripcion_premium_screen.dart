@@ -252,7 +252,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
                     _cancelada && _vencimiento != null
                         ? 'Tu suscripción no se renovará. Mantienes todos los beneficios hasta el ${_fechaLarga(_vencimiento!)}.'
                         : esPremium
-                            ? 'Tu suscripción se encuentra al día mediante Flow Sandbox.'
+                            ? 'Tu suscripción se encuentra al día mediante Flow.'
                             : 'Conéctate con más jugadores y organiza sin restricciones.',
                     style: const TextStyle(color: Colors.white70, fontSize: 13),
                   ),
@@ -350,7 +350,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
                 )
                     : const Icon(Icons.payment),
                 label: Text(
-                  _procesando ? 'Conectando con Flow...' : 'Suscribirme con Flow Sandbox',
+                  _procesando ? 'Conectando con Flow...' : 'Suscribirme con Flow',
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
               ),

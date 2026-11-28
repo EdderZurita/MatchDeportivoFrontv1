@@ -71,7 +71,7 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Evaluar Encuentro (RF-27)',
+            'Evaluar Encuentro',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
           ),
           const SizedBox(height: 4),
