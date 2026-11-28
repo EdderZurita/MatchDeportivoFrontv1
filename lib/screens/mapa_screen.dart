@@ -104,11 +104,11 @@ class MapaScreenState extends State<MapaScreen> {
       _error = null;
     });
 
-    final data = await ApiService.getActividades();
+    final data = await ApiService.getActividadesOrNull();
 
     if (!mounted) return;
 
-    if (data.isNotEmpty) {
+    if (data != null) {
       setState(() {
         _actividades = data;
         _cargando = false;

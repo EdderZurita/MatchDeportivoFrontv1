@@ -24,7 +24,17 @@ class ApiService {
   }
 
   static Future<String?> getAccessToken() async {
-    return await _storage.read(key: 'jwt_access');
+    try {
+      return await _storage.read(key: 'jwt_access');
+    } catch (e) {
+      // Almacenamiento seguro ilegible (p. ej. tras reinstalar la app): se limpia y se
+      // sigue como visitante, en vez de romper las pantallas públicas como el mapa.
+      print('Almacenamiento seguro ilegible, se reinicia: $e');
+      try {
+        await _storage.deleteAll();
+      } catch (_) {}
+      return null;
+    }
   }
 
   static Future<String?> getUsername() async {
@@ -98,10 +108,13 @@ class ApiService {
   // ==========================================
   // CRUD DE ACTIVIDADES (RF-8, RF-9, RF-13, RF-15)
   // ==========================================
-  static Future<List<dynamic>> getActividades() async {
+  // null = no se pudo consultar (error de red o del servidor); [] = consulta correcta sin partidos.
+  static Future<List<dynamic>?> getActividadesOrNull() async {
     try {
       final headers = await _getHeaders();
-      final response = await http.get(Uri.parse('$baseUrl/actividades/'), headers: headers);
+      final response = await http
+          .get(Uri.parse('$baseUrl/actividades/'), headers: headers)
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(utf8.decode(response.bodyBytes));
@@ -110,11 +123,16 @@ class ApiService {
         }
         return decoded as List<dynamic>;
       }
-      return [];
+      print('getActividades: respuesta ${response.statusCode}');
+      return null;
     } catch (e) {
       print('Excepción en getActividades: $e');
-      return [];
+      return null;
     }
+  }
+
+  static Future<List<dynamic>> getActividades() async {
+    return await getActividadesOrNull() ?? [];
   }
 
   // Obtener únicamente los partidos creados por el usuario logueado
