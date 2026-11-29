@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'screens/admin_usuarios_screen.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -191,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ActividadesScreen(
         key: ValueKey('lista_$_listaVersion'),
       ),
-      LoginScreen(
+      AccesoScreen(
         onLoginSuccess: () {
           _sincronizarUsuario();
           setState(() {
@@ -202,7 +203,6 @@ class _HomeScreenState extends State<HomeScreen> {
           _mapaKey.currentState?.cargarDatos();
         },
       ),
-      const RegistroScreen(),
     ];
 
     final List<NavigationDestination> destinations = estaLogueado
@@ -245,14 +245,9 @@ class _HomeScreenState extends State<HomeScreen> {
         label: 'Lista',
       ),
       NavigationDestination(
-        icon: Icon(Icons.login),
-        selectedIcon: Icon(Icons.verified_user),
-        label: 'Sesión',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.person_add_outlined),
-        selectedIcon: Icon(Icons.person_add),
-        label: 'Registro',
+        icon: Icon(Icons.person_outline),
+        selectedIcon: Icon(Icons.person),
+        label: 'Entrar',
       ),
     ];
 
@@ -318,7 +313,8 @@ class _HomeScreenState extends State<HomeScreen> {
 // PANTALLA: REGISTRO DE USUARIOS
 // ==========================================
 class RegistroScreen extends StatefulWidget {
-  const RegistroScreen({super.key});
+  final bool embebido;
+  const RegistroScreen({super.key, this.embebido = false});
 
   @override
   State<RegistroScreen> createState() => _RegistroScreenState();
@@ -474,9 +470,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Crear cuenta')),
-      body: SingleChildScrollView(
+    final cuerpo = SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
         child: Form(
           key: _formKey,
@@ -590,6 +584,132 @@ class _RegistroScreenState extends State<RegistroScreen> {
             ],
           ),
         ),
+      );
+    if (widget.embebido) return cuerpo;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Crear cuenta')),
+      body: cuerpo,
+    );
+  }
+}
+
+// ==========================================
+// PANTALLA: ACCESO (Ingresar / Crear cuenta en una sola pantalla)
+// ==========================================
+class AccesoScreen extends StatefulWidget {
+  final VoidCallback onLoginSuccess;
+  const AccesoScreen({super.key, required this.onLoginSuccess});
+
+  @override
+  State<AccesoScreen> createState() => _AccesoScreenState();
+}
+
+class _AccesoScreenState extends State<AccesoScreen> {
+  int _modo = 0; // 0 = Ingresar, 1 = Crear cuenta
+
+  Widget _pestana(String texto, int valor) {
+    final bool activa = _modo == valor;
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => setState(() => _modo = valor),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: activa ? AppColors.primaryDark : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            texto,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: activa ? Colors.white : AppColors.ink,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.fromLTRB(
+              24,
+              MediaQuery.of(context).padding.top + 20,
+              24,
+              24,
+            ),
+            decoration: const BoxDecoration(
+              color: AppColors.primaryDark,
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.asset(
+                    'assets/icons/logo_app.png',
+                    width: 56,
+                    height: 56,
+                    errorBuilder: (context, error, stackTrace) => const Icon(
+                      Icons.sports_soccer,
+                      size: 48,
+                      color: AppColors.lime,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Juega hoy,\ncerca de ti',
+                  style: TextStyle(
+                    fontSize: 30,
+                    height: 1.1,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Encuentra o arma partidos en tu comuna.',
+                  style: TextStyle(color: Colors.white70),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppColors.line,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                _pestana('Ingresar', 0),
+                _pestana('Crear cuenta', 1),
+              ],
+            ),
+          ),
+          Expanded(
+            child: IndexedStack(
+              index: _modo,
+              children: [
+                LoginScreen(
+                  embebido: true,
+                  onLoginSuccess: widget.onLoginSuccess,
+                ),
+                const RegistroScreen(embebido: true),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -600,7 +720,8 @@ class _RegistroScreenState extends State<RegistroScreen> {
 // ==========================================
 class LoginScreen extends StatefulWidget {
   final VoidCallback onLoginSuccess;
-  const LoginScreen({super.key, required this.onLoginSuccess});
+  final bool embebido;
+  const LoginScreen({super.key, required this.onLoginSuccess, this.embebido = false});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -619,6 +740,7 @@ class _LoginScreenState extends State<LoginScreen> {
   String _nivelHabilidad = 'PRINCIPIANTE';
 
   bool _cargando = false;
+  bool _ocultarPassword = true;
   bool _cargandoPerfil = false;
   bool _guardandoPerfil = false;
   String? _mensaje;
@@ -701,6 +823,17 @@ class _LoginScreenState extends State<LoginScreen> {
         duration: Duration(seconds: 2),
       ),
     );
+  }
+
+  Future<void> _escribirSoporte() async {
+    final uri = Uri.parse('mailto:$_correoSoporte?subject=Ayuda%20con%20mi%20cuenta');
+    bool abierto = false;
+    try {
+      abierto = await launchUrl(uri);
+    } catch (_) {
+      abierto = false;
+    }
+    if (!abierto && mounted) _copiarCorreoSoporte();
   }
 
   Future<void> _verificarSesion() async {
@@ -833,6 +966,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.embebido && _sesionActiva == null) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+        child: _buildLoginView(),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(_sesionActiva != null
@@ -1278,129 +1417,139 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildLoginView() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 12),
-        Center(
-          child: Image.asset(
-            'assets/icons/logo_app.png',
-            width: 96,
-            height: 96,
-            errorBuilder: (context, error, stackTrace) => const Icon(
-              Icons.sports_soccer,
-              size: 70,
-              color: AppColors.primary,
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
-        const Text(
-          'Bienvenido a MatchDeportivo',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'Ingresa para gestionar tus partidos y tu perfil.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.muted),
-        ),
-        const SizedBox(height: 28),
-        TextFormField(
-          controller: _usernameController,
-          decoration: const InputDecoration(
-            labelText: 'Usuario',
-            prefixIcon: Icon(Icons.person_outline),
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _passwordController,
-          decoration: const InputDecoration(
-            labelText: 'Contraseña',
-            prefixIcon: Icon(Icons.lock_outline),
-            border: OutlineInputBorder(),
-          ),
-          obscureText: true,
-        ),
-        const SizedBox(height: 24),
-        ElevatedButton(
-          onPressed: _cargando ? null : _hacerLogin,
-          style: ElevatedButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          ),
-          child: _cargando
-              ? const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                )
-              : const Text('Iniciar sesión', style: TextStyle(fontSize: 16)),
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const RecuperarPasswordScreen(),
-              ),
-            );
-          },
-          child: const Text(
-            '¿Olvidaste tu contraseña?',
-            style: TextStyle(color: AppColors.primary),
-          ),
-        ),
-        if (_mensaje != null) ...[
-          const SizedBox(height: 16),
-          Text(
-            _mensaje!,
-            style: TextStyle(
-              color: _mensaje!.contains('exitoso') ? AppColors.primary : AppColors.danger,
-              fontWeight: FontWeight.bold,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-        const SizedBox(height: 24),
-        const Divider(),
-        const SizedBox(height: 8),
-        InkWell(
-          onTap: _copiarCorreoSoporte,
-          borderRadius: BorderRadius.circular(8),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0),
-            child: Column(
-              children: [
-                Text(
-                  '¿Necesitas ayuda con tu cuenta?',
-                  style: TextStyle(fontSize: 12, color: AppColors.muted),
+    return AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!widget.embebido) ...[
+            const SizedBox(height: 12),
+            Center(
+              child: Image.asset(
+                'assets/icons/logo_app.png',
+                width: 96,
+                height: 96,
+                errorBuilder: (context, error, stackTrace) => const Icon(
+                  Icons.sports_soccer,
+                  size: 70,
+                  color: AppColors.primary,
                 ),
-                const SizedBox(height: 2),
-                const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.email_outlined, size: 15, color: AppColors.primary),
-                    SizedBox(width: 6),
-                    Text(
-                      _correoSoporte,
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Bienvenido a MatchDeportivo',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Ingresa para gestionar tus partidos y tu perfil.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.muted),
+            ),
+            const SizedBox(height: 28),
+          ],
+          TextFormField(
+            controller: _usernameController,
+            autofillHints: const [AutofillHints.username],
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(
+              labelText: 'Usuario',
+              prefixIcon: Icon(Icons.person_outline),
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _passwordController,
+            autofillHints: const [AutofillHints.password],
+            obscureText: _ocultarPassword,
+            onFieldSubmitted: (_) {
+              if (!_cargando) _hacerLogin();
+            },
+            decoration: InputDecoration(
+              labelText: 'Contraseña',
+              prefixIcon: const Icon(Icons.lock_outline),
+              border: const OutlineInputBorder(),
+              suffixIcon: IconButton(
+                icon: Icon(_ocultarPassword ? Icons.visibility_off : Icons.visibility),
+                tooltip: _ocultarPassword ? 'Mostrar contraseña' : 'Ocultar contraseña',
+                onPressed: () => setState(() => _ocultarPassword = !_ocultarPassword),
+              ),
+            ),
+          ),
+          if (_mensaje != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _mensaje!,
+              style: TextStyle(
+                color: _mensaje!.contains('exitoso') ? AppColors.primary : AppColors.danger,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
+            ),
+          ],
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const RecuperarPasswordScreen(),
+                  ),
+                );
+              },
+              child: const Text(
+                '¿Olvidaste tu contraseña?',
+                style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ElevatedButton(
+            onPressed: _cargando ? null : _hacerLogin,
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            child: _cargando
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
+                : const Text('Entrar', style: TextStyle(fontSize: 16)),
+          ),
+          const SizedBox(height: 20),
+          Center(
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text(
+                  '¿Problemas para entrar? ',
+                  style: TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+                InkWell(
+                  onTap: _escribirSoporte,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      'Escribir a soporte',
                       style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w800,
                         color: AppColors.primary,
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
