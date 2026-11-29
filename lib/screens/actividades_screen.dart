@@ -446,18 +446,23 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
     final int? matchPct = act['porcentaje_match'] is int
         ? act['porcentaje_match']
         : int.tryParse(act['porcentaje_match']?.toString() ?? '');
+    final int cuposLibres = int.tryParse('${act['cupos_disponibles'] ?? 0}') ?? 0;
+    final int cuposTotales = int.tryParse('${act['cupos_totales'] ?? 0}') ?? 0;
+    final bool destacada = destacarMatch && matchPct != null && matchPct >= 75;
+    final bool abierta = estadoMostrar == 'ABIERTA';
 
-    return Card(
-      elevation: 2,
+    return Container(
       margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: destacarMatch && matchPct != null && matchPct >= 75
-            ? BorderSide(color: Colors.green.shade400, width: 1.4)
-            : BorderSide.none,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: destacada ? AppColors.primary : AppColors.line,
+          width: destacada ? 1.6 : 1,
+        ),
       ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
         onTap: () async {
           await Navigator.push(
             context,
@@ -468,114 +473,124 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
           _cargarActividades();
           _cargarRecomendadas();
         },
-        leading: CircleAvatar(
-          backgroundColor: AppColors.primarySoft,
-          child: Text(
-            act['deporte'] != null && act['deporte'].toString().isNotEmpty
-                ? act['deporte'][0].toUpperCase()
-                : 'D',
-            style: TextStyle(
-              color: AppColors.primaryDark,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        title: Row(
-          children: [
-            Expanded(
-              child: Text(
-                act['titulo'] ?? 'Sin título',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            if (matchPct != null) ...[
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: matchPct >= 75
-                      ? AppColors.primary
-                      : (matchPct >= 50 ? AppColors.warning : Colors.blueGrey),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.bolt, color: Colors.amberAccent, size: 13),
-                    const SizedBox(width: 2),
-                    Text(
-                      '$matchPct% Match',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '${act['deporte_display'] ?? act['deporte'] ?? 'Deporte'}',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryDark,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (matchPct != null) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: matchPct >= 75
+                            ? AppColors.primary
+                            : (matchPct >= 50 ? AppColors.warning : AppColors.muted),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.bolt, color: AppColors.lime, size: 14),
+                          const SizedBox(width: 2),
+                          Text(
+                            '$matchPct% Match',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                ),
-              ),
-            ],
-          ],
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 4),
-            Text(
-              '${act['deporte_display'] ?? act['deporte'] ?? 'Deporte'} • ${act['comuna'] ?? ''} ${act['direccion'] ?? ''}',
-              style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Text(
-                  'Cupos libres: ${act['cupos_disponibles'] ?? 0} de ${act['cupos_totales'] ?? 0}',
-                  style: TextStyle(
-                    color: (act['cupos_disponibles'] ?? 0) > 0
-                        ? Colors.green.shade800
-                        : Colors.red.shade800,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                  ),
-                ),
-                if (distKm != null) ...[
-                  const SizedBox(width: 10),
-                  Icon(Icons.location_on, size: 12, color: Colors.blue.shade700),
-                  const SizedBox(width: 2),
-                  Text(
-                    GeoUtils.formatearDistancia(distKm),
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.blue.shade700,
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: abierta ? AppColors.lime : const Color(0xFFFBE4E2),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      estadoMostrar,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: abierta ? AppColors.primaryDark : AppColors.danger,
+                      ),
                     ),
                   ),
                 ],
-              ],
-            ),
-          ],
-        ),
-        trailing: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: estadoMostrar == 'ABIERTA'
-                ? Colors.green.shade100
-                : Colors.red.shade100,
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Text(
-            estadoMostrar,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: estadoMostrar == 'ABIERTA'
-                  ? Colors.green.shade900
-                  : Colors.red.shade900,
-            ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                act['titulo'] ?? 'Sin título',
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${act['comuna'] ?? ''} ${act['direccion'] ?? ''}'.trim(),
+                style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(
+                    Icons.group_outlined,
+                    size: 16,
+                    color: cuposLibres > 0 ? AppColors.primary : AppColors.danger,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      'Cupos libres: $cuposLibres de $cuposTotales',
+                      style: TextStyle(
+                        color: cuposLibres > 0 ? AppColors.primary : AppColors.danger,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  if (distKm != null) ...[
+                    const Icon(Icons.near_me, size: 14, color: AppColors.muted),
+                    const SizedBox(width: 3),
+                    Text(
+                      GeoUtils.formatearDistancia(distKm),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -603,7 +618,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.bolt_outlined, size: 64, color: Colors.grey.shade400),
+              const Icon(Icons.bolt_outlined, size: 64, color: AppColors.primaryBorder),
               const SizedBox(height: 12),
               const Text(
                 'No hay partidos compatibles por ahora',
@@ -613,7 +628,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
               Text(
                 'Asegúrate de configurar tus deportes preferidos, comuna y nivel de juego en tu perfil.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                style: const TextStyle(color: AppColors.muted, fontSize: 13),
               ),
             ],
           ),
@@ -790,11 +805,15 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                     hintText: 'Buscar por comuna o partido...',
                     prefixIcon: const Icon(Icons.search),
                     filled: true,
-                    fillColor: Colors.grey.shade100,
+                    fillColor: Colors.white,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: AppColors.line),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: AppColors.line),
                     ),
                   ),
                   onChanged: (val) => setState(() => _busquedaTexto = val.trim()),
@@ -816,12 +835,12 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
             child: Row(
               children: [
-                const Icon(Icons.near_me, size: 14, color: Colors.blueAccent),
+                const Icon(Icons.near_me, size: 14, color: AppColors.primary),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     'Ordenado por proximidad GPS',
-                    style: TextStyle(fontSize: 12, color: Colors.blueGrey.shade700),
+                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -836,7 +855,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
               ? Center(
             child: Text(
               'No se encontraron partidos activos con los filtros seleccionados.',
-              style: TextStyle(color: Colors.grey.shade600),
+              style: const TextStyle(color: AppColors.muted),
             ),
           )
               : RefreshIndicator(
@@ -863,11 +882,11 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Partidos Deportivos'),
+          title: const Text('Partidos'),
           bottom: const TabBar(
             indicatorColor: AppColors.primary,
             labelColor: AppColors.primary,
-            unselectedLabelColor: Colors.black54,
+            unselectedLabelColor: AppColors.muted,
             tabs: [
               Tab(
                 icon: Icon(Icons.bolt),
@@ -875,7 +894,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
               ),
               Tab(
                 icon: Icon(Icons.explore_outlined),
-                text: 'Explorar Todas',
+                text: 'Explorar',
               ),
             ],
           ),
