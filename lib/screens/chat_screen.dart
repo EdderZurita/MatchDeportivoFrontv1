@@ -103,7 +103,7 @@ class _ChatScreenState extends State<ChatScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('No se pudo enviar el mensaje.'),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: AppColors.danger,
           ),
         );
       }
@@ -126,7 +126,7 @@ class _ChatScreenState extends State<ChatScreen> {
               child: Text(
                 'No hay mensajes aún.\n¡Sé el primero en escribir!',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey.shade600),
+                style: TextStyle(color: AppColors.muted),
               ),
             )
                 : ListView.builder(
@@ -148,12 +148,12 @@ class _ChatScreenState extends State<ChatScreen> {
                       maxWidth: MediaQuery.of(context).size.width * 0.75,
                     ),
                     decoration: BoxDecoration(
-                      color: esMio ? AppColors.primary : Colors.grey.shade300,
+                      color: esMio ? AppColors.primary : AppColors.line,
                       borderRadius: BorderRadius.only(
-                        topLeft: const Radius.circular(14),
-                        topRight: const Radius.circular(14),
-                        bottomLeft: Radius.circular(esMio ? 14 : 2),
-                        bottomRight: Radius.circular(esMio ? 2 : 14),
+                        topLeft: const Radius.circular(18),
+                        topRight: const Radius.circular(18),
+                        bottomLeft: Radius.circular(esMio ? 18 : 4),
+                        bottomRight: Radius.circular(esMio ? 4 : 18),
                       ),
                     ),
                     child: Column(
@@ -168,14 +168,14 @@ class _ChatScreenState extends State<ChatScreen> {
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 11,
-                                color: Colors.grey.shade800,
+                                color: AppColors.muted,
                               ),
                             ),
                           ),
                         Text(
                           contenido,
                           style: TextStyle(
-                            color: esMio ? Colors.white : Colors.black87,
+                            color: esMio ? Colors.white : AppColors.ink,
                             fontSize: 15,
                           ),
                         ),
@@ -190,10 +190,8 @@ class _ChatScreenState extends State<ChatScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                boxShadow: const [
-                  BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, -1))
-                ],
+                color: Colors.white,
+                border: const Border(top: BorderSide(color: AppColors.line)),
               ),
               child: Row(
                 children: [
@@ -208,7 +206,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           borderSide: BorderSide.none,
                         ),
                         filled: true,
-                        fillColor: Colors.grey.shade100,
+                        fillColor: AppColors.surface,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                       ),
                       onSubmitted: (_) => _enviar(),
