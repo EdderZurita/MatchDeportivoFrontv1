@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 
 class AdminUsuariosScreen extends StatefulWidget {
@@ -39,7 +40,7 @@ class _AdminUsuariosScreenState extends State<AdminUsuariosScreen> {
         title: Text(
           estaActivo ? 'Suspender Usuario' : 'Reactivar Usuario',
           style: TextStyle(
-            color: estaActivo ? Colors.red.shade800 : const Color(0xFF2E7D32),
+            color: estaActivo ? Colors.red.shade800 : AppColors.primary,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -71,7 +72,7 @@ class _AdminUsuariosScreenState extends State<AdminUsuariosScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: estaActivo ? Colors.red.shade700 : const Color(0xFF2E7D32),
+              backgroundColor: estaActivo ? Colors.red.shade700 : AppColors.primary,
               foregroundColor: Colors.white,
             ),
             onPressed: () async {
@@ -86,7 +87,7 @@ class _AdminUsuariosScreenState extends State<AdminUsuariosScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(resp['data']['detail'] ?? 'Estado actualizado.'),
-                    backgroundColor: const Color(0xFF2E7D32),
+                    backgroundColor: AppColors.primary,
                   ),
                 );
                 _buscar(_searchController.text.trim());
@@ -135,7 +136,7 @@ class _AdminUsuariosScreenState extends State<AdminUsuariosScreen> {
           ),
           Expanded(
             child: _cargando
-                ? const Center(child: CircularProgressIndicator(color: Color(0xFF2E7D32)))
+                ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
                 : _usuarios.isEmpty
                 ? const Center(child: Text('No se encontraron usuarios.'))
                 : ListView.separated(
@@ -151,7 +152,7 @@ class _AdminUsuariosScreenState extends State<AdminUsuariosScreen> {
                     backgroundColor: activo ? Colors.green.shade100 : Colors.red.shade100,
                     child: Icon(
                       activo ? Icons.person : Icons.person_off,
-                      color: activo ? const Color(0xFF2E7D32) : Colors.red.shade800,
+                      color: activo ? AppColors.primary : Colors.red.shade800,
                     ),
                   ),
                   title: Row(
@@ -182,10 +183,10 @@ class _AdminUsuariosScreenState extends State<AdminUsuariosScreen> {
                       : ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: activo ? Colors.red.shade50 : Colors.green.shade50,
-                      foregroundColor: activo ? Colors.red.shade700 : const Color(0xFF2E7D32),
+                      foregroundColor: activo ? Colors.red.shade700 : AppColors.primary,
                       elevation: 0,
                       side: BorderSide(
-                        color: activo ? Colors.red.shade300 : const Color(0xFF2E7D32),
+                        color: activo ? Colors.red.shade300 : AppColors.primary,
                       ),
                     ),
                     onPressed: () => _confirmarCambioEstado(u),

@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 
 class ResenaActividadDialog extends StatefulWidget {
@@ -58,7 +59,7 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(mensaje),
-        backgroundColor: exito ? const Color(0xFF2E7D32) : Colors.red,
+        backgroundColor: exito ? AppColors.primary : Colors.red,
       ),
     );
   }
@@ -133,7 +134,7 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF2E7D32),
+            backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
           ),
           onPressed: _enviando ? null : _enviar,

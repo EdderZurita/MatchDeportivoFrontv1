@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 import 'chat_screen.dart';
 import 'perfil_amigo_screen.dart';
@@ -115,7 +116,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                       child: Center(
                         child: Text(
                           'No tienes solicitudes pendientes.',
-                          style: TextStyle(color: Color(0xFF5B6A60), fontSize: 16),
+                          style: TextStyle(color: AppColors.muted, fontSize: 16),
                         ),
                       ),
                     )
@@ -132,11 +133,11 @@ class _AmigosScreenState extends State<AmigosScreen> {
 
                           return ListTile(
                             leading: CircleAvatar(
-                              backgroundColor: Colors.deepOrange.shade100,
+                              backgroundColor: AppColors.primarySoft,
                               child: Text(
                                 username.isNotEmpty ? username[0].toUpperCase() : 'U',
                                 style: TextStyle(
-                                  color: Colors.deepOrange.shade900,
+                                  color: AppColors.primaryDark,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -268,7 +269,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                     const SizedBox(height: 10),
                     Text(
                       feedback!,
-                      style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.w600),
+                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -291,7 +292,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                               : ElevatedButton(
                             onPressed: () => agregar(username),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.deepOrange,
+                              backgroundColor: AppColors.primary,
                               foregroundColor: Colors.white,
                             ),
                             child: const Text('Agregar'),
@@ -608,25 +609,25 @@ class _AmigosScreenState extends State<AmigosScreen> {
                         );
                       },
                       leading: CircleAvatar(
-                        backgroundColor: Colors.deepOrange.shade100,
+                        backgroundColor: AppColors.primarySoft,
                         child: Text(
                           username.isNotEmpty ? username[0].toUpperCase() : 'A',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: Colors.deepOrange.shade900,
+                            color: AppColors.primaryDark,
                           ),
                         ),
                       ),
                       title: Text(username, style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: const Text(
                         'Toca para ver perfil e historial',
-                        style: TextStyle(fontSize: 12, color: Color(0xFF5B6A60)),
+                        style: TextStyle(fontSize: 12, color: AppColors.muted),
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            icon: const Icon(Icons.chat_bubble_outline, color: Colors.deepOrange),
+                            icon: const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
                             tooltip: 'Enviar mensaje directo',
                             onPressed: () {
                               Navigator.push(
@@ -680,7 +681,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                                   children: [
                                     Icon(Icons.block, color: Colors.red, size: 20),
                                     SizedBox(width: 8),
-                                    Text('Bloquear usuario', style: TextStyle(color: Color(0xFFB3261E))),
+                                    Text('Bloquear usuario', style: TextStyle(color: AppColors.danger)),
                                   ],
                                 ),
                               ),

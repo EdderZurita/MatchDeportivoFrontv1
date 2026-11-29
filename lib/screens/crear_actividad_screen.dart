@@ -1,4 +1,5 @@
-import 'dart:convert';
+import 'dart:convert';
+import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -330,11 +331,11 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Entendido', style: TextStyle(color: Color(0xFF5B6A60))),
+            child: const Text('Entendido', style: TextStyle(color: AppColors.muted)),
           ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.deepOrange,
+              backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
@@ -482,7 +483,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               ),
               icon: _obteniendoGps
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.my_location, color: Colors.deepOrange),
+                  : const Icon(Icons.my_location, color: AppColors.primary),
               label: Text(_obteniendoGps ? 'Obteniendo GPS...' : 'Usar mi ubicación actual'),
               onPressed: _obteniendoGps ? null : _usarUbicacionActual,
             ),
@@ -547,7 +548,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                         final opt = options.elementAt(index);
                         final comuna = opt['comuna'] ?? '';
                         return ListTile(
-                          leading: const Icon(Icons.location_on, color: Colors.deepOrange),
+                          leading: const Icon(Icons.location_on, color: AppColors.primary),
                           title: Text(
                             opt['direccion'],
                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
@@ -660,7 +661,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             const SizedBox(height: 20),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.deepOrange,
+                backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

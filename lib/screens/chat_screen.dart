@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 
@@ -147,7 +148,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       maxWidth: MediaQuery.of(context).size.width * 0.75,
                     ),
                     decoration: BoxDecoration(
-                      color: esMio ? Colors.deepOrange : Colors.grey.shade300,
+                      color: esMio ? AppColors.primary : Colors.grey.shade300,
                       borderRadius: BorderRadius.only(
                         topLeft: const Radius.circular(14),
                         topRight: const Radius.circular(14),
@@ -221,7 +222,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                        : const Icon(Icons.send, color: Colors.deepOrange),
+                        : const Icon(Icons.send, color: AppColors.primary),
                     onPressed: _enviando ? null : _enviar,
                   ),
                 ],

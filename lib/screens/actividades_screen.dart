@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
 import '../utils/geo_utils.dart';
@@ -416,7 +417,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                       width: double.infinity,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.deepOrange,
+                          backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
@@ -468,13 +469,13 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
           _cargarRecomendadas();
         },
         leading: CircleAvatar(
-          backgroundColor: Colors.deepOrange.shade100,
+          backgroundColor: AppColors.primarySoft,
           child: Text(
             act['deporte'] != null && act['deporte'].toString().isNotEmpty
                 ? act['deporte'][0].toUpperCase()
                 : 'D',
             style: TextStyle(
-              color: Colors.deepOrange.shade900,
+              color: AppColors.primaryDark,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -495,8 +496,8 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
                   color: matchPct >= 75
-                      ? const Color(0xFF2E7D32)
-                      : (matchPct >= 50 ? Colors.deepOrange : Colors.blueGrey),
+                      ? AppColors.primary
+                      : (matchPct >= 50 ? AppColors.warning : Colors.blueGrey),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Row(
@@ -631,18 +632,18 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
               margin: const EdgeInsets.fromLTRB(12, 4, 12, 10),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.deepOrange.shade50,
+                color: AppColors.primarySoft,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.deepOrange.shade200),
+                border: Border.all(color: AppColors.primaryBorder),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.auto_awesome, color: Colors.deepOrange, size: 24),
+                  const Icon(Icons.auto_awesome, color: AppColors.primary, size: 24),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       'Partidos ordenados por afinidad según tus deportes favoritos, comuna, nivel y reputación.',
-                      style: TextStyle(fontSize: 12, color: Colors.deepOrange.shade900),
+                      style: TextStyle(fontSize: 12, color: AppColors.primaryDark),
                     ),
                   ),
                 ],
@@ -864,8 +865,8 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
         appBar: AppBar(
           title: const Text('Partidos Deportivos'),
           bottom: const TabBar(
-            indicatorColor: Colors.deepOrange,
-            labelColor: Colors.deepOrange,
+            indicatorColor: AppColors.primary,
+            labelColor: AppColors.primary,
             unselectedLabelColor: Colors.black54,
             tabs: [
               Tab(

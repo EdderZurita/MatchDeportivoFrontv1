@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
@@ -205,11 +206,11 @@ class MapaScreenState extends State<MapaScreen> {
                         label: Text(
                           deporte,
                           style: TextStyle(
-                            color: Colors.deepOrange.shade900,
+                            color: AppColors.primaryDark,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        backgroundColor: Colors.deepOrange.shade100,
+                        backgroundColor: AppColors.primarySoft,
                       ),
                     ],
                   ),
@@ -218,12 +219,12 @@ class MapaScreenState extends State<MapaScreen> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.place, size: 18, color: Colors.deepOrange),
+                  const Icon(Icons.place, size: 18, color: AppColors.primary),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       comuna.isNotEmpty ? '$direccion, $comuna' : direccion,
-                      style: const TextStyle(color: Color(0xFF5B6A60)),
+                      style: const TextStyle(color: AppColors.muted),
                     ),
                   ),
                 ],
@@ -240,7 +241,7 @@ class MapaScreenState extends State<MapaScreen> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  const Icon(Icons.group, size: 20, color: Colors.deepOrange),
+                  const Icon(Icons.group, size: 20, color: AppColors.primary),
                   const SizedBox(width: 6),
                   Text(
                     'Cupos disponibles: $cupos / $totalCupos',
@@ -268,7 +269,7 @@ class MapaScreenState extends State<MapaScreen> {
                   icon: const Icon(Icons.sports_handball),
                   label: const Text('Ver Detalle e Inscribirme'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.deepOrange,
+                    backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
@@ -377,7 +378,7 @@ class MapaScreenState extends State<MapaScreen> {
                         filterQuality: FilterQuality.none,
                         errorBuilder: (context, error, stackTrace) => Icon(
                           Icons.sports_soccer,
-                          color: Colors.deepOrange,
+                          color: AppColors.primary,
                           size: tamanoIcono * 0.7,
                         ),
                       ),

@@ -1,4 +1,5 @@
-import 'dart:async';
+import 'dart:async';
+import '../theme/app_theme.dart';
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -314,7 +315,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
                             SizedBox(height: 4),
                             Text(
                               'Renovación automática cancelable cuando quieras',
-                              style: TextStyle(fontSize: 11, color: Color(0xFF5B6A60)),
+                              style: TextStyle(fontSize: 11, color: AppColors.muted),
                             ),
                           ],
                         ),
