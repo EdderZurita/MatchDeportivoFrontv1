@@ -417,6 +417,16 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     }
   }
 
+  Widget _tituloSeccion(String texto) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 12),
+      child: Text(
+        texto,
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final esEdicion = widget.actividadExistente != null;
@@ -425,11 +435,41 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
       appBar: AppBar(
         title: Text(esEdicion ? 'Editar Partido' : 'Crear Partido'),
       ),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: AppColors.line)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: _guardando ? null : _guardar,
+              child: _guardando
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : Text(
+                      esEdicion ? 'Actualizar partido' : 'Publicar partido',
+                      style: const TextStyle(fontSize: 16),
+                    ),
+            ),
+          ),
+        ),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(16, 16, 16, 32 + MediaQuery.of(context).viewPadding.bottom),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
+            _tituloSeccion('Datos del partido'),
             TextFormField(
               controller: _tituloCtrl,
               decoration: const InputDecoration(labelText: 'Título del Partido *', border: OutlineInputBorder()),
@@ -459,27 +499,53 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               onChanged: (v) => setState(() => _nivel = v!),
             ),
             const SizedBox(height: 12),
-            ListTile(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: const BorderSide(color: Colors.grey)),
-              leading: const Icon(Icons.calendar_today),
-              title: Text('Fecha y Hora: ${_fechaHora.day}/${_fechaHora.month} ${_fechaHora.hour.toString().padLeft(2, '0')}:${_fechaHora.minute.toString().padLeft(2, '0')} hrs'),
-              trailing: const Icon(Icons.edit),
-              onTap: _seleccionarFechaHora,
+            TextFormField(
+              controller: _cuposCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Cupos totales de jugadores *', border: OutlineInputBorder()),
+              validator: (v) => (int.tryParse(v ?? '') ?? 0) <= 0 ? 'Mínimo 1 cupo' : null,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
+
+            _tituloSeccion('Cuándo'),
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: _seleccionarFechaHora,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.primaryBorder),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.event, color: AppColors.primary),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        '${_fechaHora.day}/${_fechaHora.month} · ${_fechaHora.hour.toString().padLeft(2, '0')}:${_fechaHora.minute.toString().padLeft(2, '0')} hrs',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const Text(
+                      'Cambiar',
+                      style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
 
             // SECCIÓN: LOCALIZACIÓN DEL RECINTO
-            const Text(
-              'Ubicación del Partido',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            const SizedBox(height: 8),
+            _tituloSeccion('Dónde'),
 
             // Botón GPS actual
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               icon: _obteniendoGps
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
@@ -577,7 +643,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               decoration: InputDecoration(
                 labelText: 'Dirección / Recinto asignado *',
                 filled: true,
-                fillColor: Colors.grey.shade100,
+                fillColor: AppColors.surface,
                 prefixIcon: const Icon(Icons.place_outlined, color: Colors.grey),
                 border: const OutlineInputBorder(),
               ),
@@ -590,13 +656,13 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               decoration: InputDecoration(
                 labelText: 'Comuna asignada *',
                 filled: true,
-                fillColor: Colors.grey.shade100,
+                fillColor: AppColors.surface,
                 prefixIcon: const Icon(Icons.location_city_outlined, color: Colors.grey),
                 border: const OutlineInputBorder(),
               ),
               validator: (v) => v!.isEmpty ? 'Requerido' : null,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
 
             // Previsualización en Minimapa (MapTiler Streets-v2)
             Row(
@@ -609,7 +675,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 if (_posicionElegida != null)
                   Text(
                     '${_posicionElegida!.latitude.toStringAsFixed(4)}, ${_posicionElegida!.longitude.toStringAsFixed(4)}',
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                    style: const TextStyle(fontSize: 11, color: AppColors.muted),
                   ),
               ],
             ),
@@ -617,8 +683,8 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             Container(
               height: 200,
               decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey.shade400),
-                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.line),
+                borderRadius: BorderRadius.circular(12),
               ),
               clipBehavior: Clip.antiAlias,
               child: FlutterMap(
@@ -651,26 +717,6 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               ),
             ),
 
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _cuposCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Cupos Totales de Jugadores *', border: OutlineInputBorder()),
-              validator: (v) => (int.tryParse(v ?? '') ?? 0) <= 0 ? 'Mínimo 1 cupo' : null,
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              onPressed: _guardando ? null : _guardar,
-              child: _guardando
-                  ? const CircularProgressIndicator(color: Colors.white)
-                  : Text(esEdicion ? 'Actualizar Partido' : 'Publicar Partido'),
-            ),
           ],
         ),
       ),
