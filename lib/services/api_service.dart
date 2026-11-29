@@ -3,9 +3,10 @@
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import '../config/app_config.dart';
 
 class ApiService {
-  static const String baseUrl = 'https://matchdeportivo-back-staging.onrender.com/api'; // STAGING: no subir a produccion
+  static const String baseUrl = AppConfig.apiBaseUrl; // por defecto STAGING; ver lib/config/app_config.dart
   static const _storage = FlutterSecureStorage();
 
   // ==========================================
