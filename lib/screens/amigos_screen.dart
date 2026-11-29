@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 import 'chat_screen.dart';
 import 'perfil_amigo_screen.dart';
@@ -115,7 +116,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                       child: Center(
                         child: Text(
                           'No tienes solicitudes pendientes.',
-                          style: TextStyle(color: Color(0xFF5B6A60), fontSize: 16),
+                          style: TextStyle(color: AppColors.muted, fontSize: 16),
                         ),
                       ),
                     )
@@ -620,7 +621,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                       title: Text(username, style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: const Text(
                         'Toca para ver perfil e historial',
-                        style: TextStyle(fontSize: 12, color: Color(0xFF5B6A60)),
+                        style: TextStyle(fontSize: 12, color: AppColors.muted),
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -680,7 +681,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                                   children: [
                                     Icon(Icons.block, color: Colors.red, size: 20),
                                     SizedBox(width: 8),
-                                    Text('Bloquear usuario', style: TextStyle(color: Color(0xFFB3261E))),
+                                    Text('Bloquear usuario', style: TextStyle(color: AppColors.danger)),
                                   ],
                                 ),
                               ),

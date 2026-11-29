@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 import 'chat_screen.dart';
 
@@ -212,7 +213,7 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                   ),
                   if (bio.isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    const Text('Biografía:', style: TextStyle(fontSize: 12, color: Color(0xFF5B6A60))),
+                    const Text('Biografía:', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                     const SizedBox(height: 2),
                     Text(bio, style: const TextStyle(fontSize: 14)),
                   ],

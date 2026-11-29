@@ -1,4 +1,5 @@
-import 'dart:convert';
+import 'dart:convert';
+import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -330,7 +331,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Entendido', style: TextStyle(color: Color(0xFF5B6A60))),
+            child: const Text('Entendido', style: TextStyle(color: AppColors.muted)),
           ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(

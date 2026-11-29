@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
@@ -223,7 +224,7 @@ class MapaScreenState extends State<MapaScreen> {
                   Expanded(
                     child: Text(
                       comuna.isNotEmpty ? '$direccion, $comuna' : direccion,
-                      style: const TextStyle(color: Color(0xFF5B6A60)),
+                      style: const TextStyle(color: AppColors.muted),
                     ),
                   ),
                 ],

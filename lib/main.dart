@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'screens/admin_usuarios_screen.dart';
@@ -36,23 +37,12 @@ void main() async {
 class MatchDeportivoApp extends StatelessWidget {
   const MatchDeportivoApp({super.key});
 
-  // Paleta Verde Césped Deportivo
-  static const Color pastoVerdePrincipal = Color(0xFF2E7D32); // Verde pasto estándar
-  static const Color pastoVerdeOscuro = Color(0xFF1B5E20);    // Verde césped profundo
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Match Deportivo',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: pastoVerdePrincipal,
-          primary: pastoVerdePrincipal,
-          secondary: const Color(0xFF43A047),
-        ),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light,
       home: const HomeScreen(),
     );
   }
@@ -143,7 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
-                backgroundColor: const Color(0xFF1B5E20),
+                backgroundColor: AppColors.primaryDark,
                 duration: const Duration(seconds: 4),
                 behavior: SnackBarBehavior.floating,
               ),
@@ -274,7 +264,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: pages,
       ),
       floatingActionButton: FloatingActionButton.extended(heroTag: 'fab_home_crear',
-        backgroundColor: const Color(0xFF2E7D32),
+        backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         onPressed: () async {
           final scaffoldMessenger = ScaffoldMessenger.of(context);
@@ -371,7 +361,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: const Row(
             children: [
-              Icon(Icons.gavel_rounded, color: Color(0xFF2E7D32)),
+              Icon(Icons.gavel_rounded, color: AppColors.primary),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -416,7 +406,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2E7D32),
+                backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
@@ -560,7 +550,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
               ElevatedButton(
                 onPressed: _cargando ? null : _solicitarRegistro,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2E7D32),
+                  backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -710,7 +700,7 @@ class _LoginScreenState extends State<LoginScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Correo de soporte copiado: $_correoSoporte'),
-        backgroundColor: Color(0xFF2E7D32),
+        backgroundColor: AppColors.primary,
         duration: Duration(seconds: 2),
       ),
     );
@@ -781,7 +771,7 @@ class _LoginScreenState extends State<LoginScreen> {
         content: Text(exito
             ? '¡Perfil deportivo actualizado con éxito!'
             : 'Error al actualizar el perfil.'),
-        backgroundColor: exito ? const Color(0xFF2E7D32) : Colors.red,
+        backgroundColor: exito ? AppColors.primary : Colors.red,
       ),
     );
 
@@ -873,7 +863,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_cargandoPerfil) {
       return const Padding(
         padding: EdgeInsets.only(top: 80.0),
-        child: Center(child: CircularProgressIndicator(color: Color(0xFF2E7D32))),
+        child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
       );
     }
 
@@ -897,7 +887,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: LinearGradient(
-                    colors: [Color(0xFF43A047), Color(0xFF1B5E20)],
+                    colors: [Color(0xFF43A047), AppColors.primaryDark],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -954,7 +944,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
-                        color: esPremium ? Colors.amber.shade900 : const Color(0xFF1B5E20),
+                        color: esPremium ? Colors.amber.shade900 : AppColors.primaryDark,
                       ),
                     ),
                   ),
@@ -979,8 +969,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 const Divider(height: 20),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.location_on, color: Color(0xFF2E7D32)),
-                  title: const Text('Comuna / Sector habitual', style: TextStyle(fontSize: 12, color: Color(0xFF5B6A60))),
+                  leading: const Icon(Icons.location_on, color: AppColors.primary),
+                  title: const Text('Comuna / Sector habitual', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                   subtitle: Text(
                     comuna.isNotEmpty ? comuna : 'Sin comuna asignada',
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
@@ -988,8 +978,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.sports_soccer, color: Color(0xFF2E7D32)),
-                  title: const Text('Deporte Principal', style: TextStyle(fontSize: 12, color: Color(0xFF5B6A60))),
+                  leading: const Icon(Icons.sports_soccer, color: AppColors.primary),
+                  title: const Text('Deporte Principal', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                   subtitle: Text(
                     deporte,
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
@@ -997,15 +987,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.fitness_center, color: Color(0xFF2E7D32)),
-                  title: const Text('Nivel de Habilidad', style: TextStyle(fontSize: 12, color: Color(0xFF5B6A60))),
+                  leading: const Icon(Icons.fitness_center, color: AppColors.primary),
+                  title: const Text('Nivel de Habilidad', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                   subtitle: Row(
                     children: [
                       Chip(
                         label: Text(nivelDisplay),
                         backgroundColor: Colors.green.shade50,
                         labelStyle: const TextStyle(
-                          color: Color(0xFF1B5E20),
+                          color: AppColors.primaryDark,
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
                         ),
@@ -1016,7 +1006,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text('Biografía Atlética:', style: TextStyle(fontSize: 12, color: Color(0xFF5B6A60))),
+                const Text('Biografía Atlética:', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                 const SizedBox(height: 4),
                 Text(
                   bio.isNotEmpty ? bio : 'No has agregado una descripción atlética aún.',
@@ -1047,7 +1037,7 @@ class _LoginScreenState extends State<LoginScreen> {
               backgroundColor: esPremium ? Colors.amber.shade100 : Colors.green.shade100,
               child: Icon(
                 Icons.workspace_premium,
-                color: esPremium ? Colors.amber.shade900 : const Color(0xFF2E7D32),
+                color: esPremium ? Colors.amber.shade900 : AppColors.primary,
               ),
             ),
             title: Text(
@@ -1083,7 +1073,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: ListTile(
             leading: CircleAvatar(
               backgroundColor: Colors.green.shade50,
-              child: const Icon(Icons.support_agent, color: Color(0xFF2E7D32)),
+              child: const Icon(Icons.support_agent, color: AppColors.primary),
             ),
             title: const Text(
               'Contacto y Soporte',
@@ -1111,12 +1101,12 @@ class _LoginScreenState extends State<LoginScreen> {
             elevation: 2,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: Color(0xFF1B5E20), width: 1.2),
+              side: const BorderSide(color: AppColors.primaryDark, width: 1.2),
             ),
             child: ListTile(
               leading: const CircleAvatar(
                 backgroundColor: Color(0xFFE8F5E9),
-                child: Icon(Icons.admin_panel_settings, color: Color(0xFF1B5E20)),
+                child: Icon(Icons.admin_panel_settings, color: AppColors.primaryDark),
               ),
               title: const Text(
                 'Auditoría y Logs del Sistema',
@@ -1143,12 +1133,12 @@ class _LoginScreenState extends State<LoginScreen> {
             elevation: 2,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: Color(0xFF1B5E20), width: 1.2),
+              side: const BorderSide(color: AppColors.primaryDark, width: 1.2),
             ),
             child: ListTile(
               leading: const CircleAvatar(
                 backgroundColor: Color(0xFFE8F5E9),
-                child: Icon(Icons.manage_accounts, color: Color(0xFF1B5E20)),
+                child: Icon(Icons.manage_accounts, color: AppColors.primaryDark),
               ),
               title: const Text(
                 'Gestión de Cuentas de Usuario',
@@ -1175,7 +1165,7 @@ class _LoginScreenState extends State<LoginScreen> {
           icon: const Icon(Icons.edit),
           label: const Text('Editar Perfil Deportivo', style: TextStyle(fontSize: 16)),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF2E7D32),
+            backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1184,10 +1174,10 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: _cerrarSesion,
-          icon: const Icon(Icons.logout, color: Color(0xFFB3261E)),
-          label: const Text('Cerrar Sesión', style: TextStyle(color: Color(0xFFB3261E))),
+          icon: const Icon(Icons.logout, color: AppColors.danger),
+          label: const Text('Cerrar Sesión', style: TextStyle(color: AppColors.danger)),
           style: OutlinedButton.styleFrom(
-            side: const BorderSide(color: Color(0xFFB3261E)),
+            side: const BorderSide(color: AppColors.danger),
             padding: const EdgeInsets.symmetric(vertical: 12),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
@@ -1283,7 +1273,7 @@ class _LoginScreenState extends State<LoginScreen> {
               : const Icon(Icons.save),
           label: const Text('Guardar Cambios', style: TextStyle(fontSize: 16)),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF2E7D32),
+            backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1307,7 +1297,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.sports_soccer, size: 70, color: Color(0xFF2E7D32)),
+        const Icon(Icons.sports_soccer, size: 70, color: AppColors.primary),
         const SizedBox(height: 16),
         const Text(
           'Bienvenido a MatchDeportivo',
@@ -1335,7 +1325,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ElevatedButton(
           onPressed: _cargando ? null : _hacerLogin,
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF2E7D32),
+            backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(vertical: 16),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1356,7 +1346,7 @@ class _LoginScreenState extends State<LoginScreen> {
           },
           child: const Text(
             '¿Olvidaste tu contraseña?',
-            style: TextStyle(color: Color(0xFF2E7D32)),
+            style: TextStyle(color: AppColors.primary),
           ),
         ),
         if (_mensaje != null) ...[
@@ -1364,7 +1354,7 @@ class _LoginScreenState extends State<LoginScreen> {
           Text(
             _mensaje!,
             style: TextStyle(
-              color: _mensaje!.contains('exitoso') ? const Color(0xFF2E7D32) : Colors.red,
+              color: _mensaje!.contains('exitoso') ? AppColors.primary : Colors.red,
               fontWeight: FontWeight.bold,
             ),
             textAlign: TextAlign.center,
@@ -1388,14 +1378,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.email_outlined, size: 15, color: Color(0xFF2E7D32)),
+                    Icon(Icons.email_outlined, size: 15, color: AppColors.primary),
                     SizedBox(width: 6),
                     Text(
                       _correoSoporte,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF2E7D32),
+                        color: AppColors.primary,
                       ),
                     ),
                   ],

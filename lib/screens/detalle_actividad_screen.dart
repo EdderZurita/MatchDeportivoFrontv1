@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 import '../widgets/calificar_dialog.dart';
 import '../widgets/resena_actividad_dialog.dart';
@@ -506,7 +507,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
               const SizedBox(height: 10),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2E7D32),
+                  backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -572,7 +573,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                   ),
                   child: const Text(
                     'Fuiste retirado de esta convocatoria por el organizador.',
-                    style: TextStyle(color: Color(0xFFB3261E), fontWeight: FontWeight.w600),
+                    style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600),
                     textAlign: TextAlign.center,
                   ),
                 )

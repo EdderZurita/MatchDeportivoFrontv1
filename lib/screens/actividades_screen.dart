@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
 import '../utils/geo_utils.dart';
@@ -495,7 +496,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
                   color: matchPct >= 75
-                      ? const Color(0xFF2E7D32)
+                      ? AppColors.primary
                       : (matchPct >= 50 ? Colors.deepOrange : Colors.blueGrey),
                   borderRadius: BorderRadius.circular(6),
                 ),
