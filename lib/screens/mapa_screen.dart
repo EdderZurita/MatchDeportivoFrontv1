@@ -319,6 +319,7 @@ class MapaScreenState extends State<MapaScreen> {
                 Row(
                   children: [
                     Expanded(
+                      flex: 2,
                       child: OutlinedButton(
                         onPressed: () => abrirDetalle(ctx),
                         style: OutlinedButton.styleFrom(
@@ -332,7 +333,7 @@ class MapaScreenState extends State<MapaScreen> {
                     if (cuposLibres > 0) ...[
                       const SizedBox(width: 10),
                       Expanded(
-                        flex: 13,
+                        flex: 3,
                         child: ElevatedButton(
                           onPressed: () => abrirDetalle(ctx),
                           style: ElevatedButton.styleFrom(
