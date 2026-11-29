@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/api_service.dart';
@@ -14,6 +16,47 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
   bool _cargando = true;
   bool _procesando = false;
   Map<String, dynamic>? _infoSuscripcion;
+  Timer? _temporizadorVencimiento;
+
+  static const _meses = [
+    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+    'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+  ];
+
+  // Cancelada = ya no se cobra, pero conserva Premium hasta el final del período pagado.
+  bool get _cancelada => _infoSuscripcion?['estado'] == 'CANCELADA';
+
+  DateTime? get _vencimiento {
+    final texto = _infoSuscripcion?['fecha_vencimiento'];
+    if (texto is! String) return null;
+    return DateTime.tryParse(texto)?.toLocal();
+  }
+
+  int? get _diasRestantes {
+    final v = _vencimiento;
+    if (v == null) return null;
+    final falta = v.difference(DateTime.now());
+    if (falta.isNegative || falta == Duration.zero) return 0;
+    return (falta.inMinutes / 1440).ceil();
+  }
+
+  String _fechaLarga(DateTime d) => '${d.day} de ${_meses[d.month - 1]} de ${d.year}';
+
+  String _textoDias(int d) => d == 1 ? '1 día' : '$d días';
+
+  // Si el período termina con la pantalla abierta, refresca sola para mostrar el plan gratuito.
+  // (Si la app estaba en segundo plano, ya se refresca al volver: didChangeAppLifecycleState.)
+  void _programarRefrescoAlVencer() {
+    _temporizadorVencimiento?.cancel();
+    if (!_cancelada) return;
+    final v = _vencimiento;
+    if (v == null) return;
+    final falta = v.difference(DateTime.now());
+    if (falta.isNegative || falta > const Duration(hours: 24)) return;
+    _temporizadorVencimiento = Timer(falta + const Duration(seconds: 3), () {
+      if (mounted) _cargarEstado();
+    });
+  }
 
   @override
   void initState() {
@@ -24,6 +67,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
 
   @override
   void dispose() {
+    _temporizadorVencimiento?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -44,6 +88,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
       _infoSuscripcion = data;
       _cargando = false;
     });
+    _programarRefrescoAlVencer();
   }
 
   Future<void> _iniciarPagoFlow() async {
@@ -79,13 +124,16 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
   }
 
   Future<void> _confirmarCancelacion() async {
+    final v = _vencimiento;
+    final dias = _diasRestantes;
+    final detalle = (v != null && dias != null && dias > 0)
+        ? 'Mantendrás Premium hasta el ${_fechaLarga(v)} (${_textoDias(dias)}).'
+        : 'Mantendrás Premium hasta el final del período que ya pagaste.';
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('¿Cancelar Suscripción Premium?'),
-        content: const Text(
-          'Se detendrán los cobros recurrentes de Flow y perderás los beneficios exclusivos.',
-        ),
+        content: Text('No se te volverá a cobrar. $detalle'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -146,9 +194,11 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: esPremium
-                      ? [Colors.deepOrange.shade600, Colors.amber.shade700]
-                      : [Colors.grey.shade800, Colors.grey.shade900],
+                  colors: _cancelada
+                      ? [Colors.blueGrey.shade600, Colors.blueGrey.shade800]
+                      : esPremium
+                          ? [Colors.deepOrange.shade600, Colors.amber.shade700]
+                          : [Colors.grey.shade800, Colors.grey.shade900],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -169,7 +219,9 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        esPremium ? 'PLAN PREMIUM ACTIVO' : 'PLAN ESTÁNDAR (GRATUITO)',
+                        _cancelada
+                            ? 'PREMIUM CANCELADO'
+                            : esPremium ? 'PLAN PREMIUM ACTIVO' : 'PLAN ESTÁNDAR (GRATUITO)',
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 12,
@@ -186,7 +238,9 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    esPremium ? 'Acceso Ilimitado' : 'Mejora tu Experiencia',
+                    _cancelada && _diasRestantes != null
+                        ? 'Te quedan ${_textoDias(_diasRestantes!)}'
+                        : esPremium ? 'Acceso Ilimitado' : 'Mejora tu Experiencia',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 24,
@@ -195,9 +249,11 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    esPremium
-                        ? 'Tu suscripción se encuentra al día mediante Flow Sandbox.'
-                        : 'Conéctate con más jugadores y organiza sin restricciones.',
+                    _cancelada && _vencimiento != null
+                        ? 'Tu suscripción no se renovará. Mantienes todos los beneficios hasta el ${_fechaLarga(_vencimiento!)}.'
+                        : esPremium
+                            ? 'Tu suscripción se encuentra al día mediante Flow.'
+                            : 'Conéctate con más jugadores y organiza sin restricciones.',
                     style: const TextStyle(color: Colors.white70, fontSize: 13),
                   ),
                 ],
@@ -294,8 +350,33 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
                 )
                     : const Icon(Icons.payment),
                 label: Text(
-                  _procesando ? 'Conectando con Flow...' : 'Suscribirme con Flow Sandbox',
+                  _procesando ? 'Conectando con Flow...' : 'Suscribirme con Flow',
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ] else if (_cancelada) ...[
+              Card(
+                elevation: 0,
+                color: Colors.blueGrey.shade50,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: Colors.blueGrey.shade200),
+                ),
+                child: const Padding(
+                  padding: EdgeInsets.all(16.0),
+                  child: Row(
+                    children: [
+                      Icon(Icons.info_outline, color: Colors.blueGrey),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Ya cancelaste tu suscripción: no se te volverá a cobrar. '
+                          'Cuando termine tu período podrás suscribirte de nuevo.',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ] else ...[

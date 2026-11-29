@@ -105,7 +105,10 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
       }
 
       final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 15),
+        ),
       );
 
       final nuevoPunto = LatLng(pos.latitude, pos.longitude);

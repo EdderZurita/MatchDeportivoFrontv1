@@ -77,8 +77,21 @@ class MapaScreenState extends State<MapaScreen> {
         return;
       }
 
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+      // 1) Al abrir el mapa: última ubicación conocida, que es instantánea
+      //    (no existe en la versión web). Si el usuario pulsa el botón de GPS se pide una lectura nueva.
+      Position? position;
+      if (!centrarCamara) {
+        try {
+          position = await Geolocator.getLastKnownPosition();
+        } catch (_) {}
+      }
+      // 2) Lectura nueva con tiempo límite: el GPS puro puede no fijar nunca dentro de un
+      //    edificio y la app se quedaba "buscando" para siempre. Si vence, salta al catch de abajo.
+      position ??= await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 12),
+        ),
       );
 
       final nuevaUbicacion = LatLng(position.latitude, position.longitude);
@@ -104,11 +117,11 @@ class MapaScreenState extends State<MapaScreen> {
       _error = null;
     });
 
-    final data = await ApiService.getActividades();
+    final data = await ApiService.getActividadesOrNull();
 
     if (!mounted) return;
 
-    if (data.isNotEmpty) {
+    if (data != null) {
       setState(() {
         _actividades = data;
         _cargando = false;
@@ -481,6 +494,9 @@ class MapaScreenState extends State<MapaScreen> {
             urlTemplate: 'https://api.maptiler.com/maps/dataviz/{z}/{x}/{y}.png?key=e4xPAyc5rrsbCKddop5Z',
             userAgentPackageName: 'com.example.matchdeportivo',
             maxNativeZoom: 18,
+            errorTileCallback: (tile, error, stackTrace) {
+              debugPrint('Mapa: no se pudo cargar un cuadro del mapa: $error');
+            },
           ),
           MarkerLayer(markers: marcadores),
         ],

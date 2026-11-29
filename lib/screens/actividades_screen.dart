@@ -79,7 +79,10 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
       if (permiso == LocationPermission.deniedForever) return;
 
       final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium),
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 12),
+        ),
       );
       if (mounted) setState(() => _miPosicion = pos);
     } catch (_) {}
