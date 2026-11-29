@@ -215,7 +215,7 @@ class _HomeScreenState extends State<HomeScreen> {
       NavigationDestination(
         icon: Icon(Icons.sports_outlined),
         selectedIcon: Icon(Icons.sports),
-        label: 'Mis Partidos',
+        label: 'Mis partidos',
       ),
       NavigationDestination(
         icon: Icon(Icons.format_list_bulleted),
@@ -230,7 +230,7 @@ class _HomeScreenState extends State<HomeScreen> {
       NavigationDestination(
         icon: Icon(Icons.account_circle_outlined),
         selectedIcon: Icon(Icons.account_circle),
-        label: 'Mi Cuenta',
+        label: 'Mi cuenta',
       ),
     ]
         : const [
@@ -275,8 +275,8 @@ class _HomeScreenState extends State<HomeScreen> {
           if (token == null || token.isEmpty) {
             scaffoldMessenger.showSnackBar(
               const SnackBar(
-                content: Text('Debes iniciar sesión para publicar una actividad.'),
-                backgroundColor: Colors.redAccent,
+                content: Text('Debes iniciar sesión para publicar un partido.'),
+                backgroundColor: AppColors.danger,
               ),
             );
             setState(() => _selectedIndex = estaLogueado ? 4 : 2);
@@ -296,12 +296,11 @@ class _HomeScreenState extends State<HomeScreen> {
             });
           }
         },
-        icon: const Icon(Icons.add_location_alt),
-        label: const Text('Crear Partido'),
+        icon: const Icon(Icons.add),
+        label: const Text('Crear partido'),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: safeIndex,
-        indicatorColor: Colors.green.shade200,
         onDestinationSelected: (index) {
           setState(() {
             _selectedIndex = index;
