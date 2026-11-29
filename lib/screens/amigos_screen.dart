@@ -78,7 +78,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(res['detail'] ?? 'Respuesta procesada'),
-                  backgroundColor: res['exito'] == true ? Colors.green : Colors.redAccent,
+                  backgroundColor: res['exito'] == true ? AppColors.primary : AppColors.danger,
                 ),
               );
 
@@ -148,12 +148,12 @@ class _AmigosScreenState extends State<AmigosScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 IconButton(
-                                  icon: const Icon(Icons.check_circle, color: Colors.green, size: 28),
+                                  icon: const Icon(Icons.check_circle, color: AppColors.primary, size: 28),
                                   tooltip: 'Aceptar',
                                   onPressed: () => responder(id, 'ACEPTAR'),
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.cancel, color: Colors.redAccent, size: 28),
+                                  icon: const Icon(Icons.cancel, color: AppColors.danger, size: 28),
                                   tooltip: 'Rechazar',
                                   onPressed: () => responder(id, 'RECHAZAR'),
                                 ),
@@ -323,7 +323,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
             child: const Text('Cancelar'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Eliminar', style: TextStyle(color: Colors.white)),
           ),
@@ -339,7 +339,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res['detail'] ?? 'Acción realizada'),
-          backgroundColor: res['exito'] == true ? Colors.green : Colors.redAccent,
+          backgroundColor: res['exito'] == true ? AppColors.primary : AppColors.danger,
         ),
       );
 
@@ -416,7 +416,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
+                backgroundColor: AppColors.danger,
                 foregroundColor: Colors.white,
               ),
               onPressed: () async {
@@ -432,7 +432,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                 scaffoldMessenger.showSnackBar(
                   SnackBar(
                     content: Text(res['detail'] ?? 'Reporte procesado'),
-                    backgroundColor: res['exito'] == true ? Colors.green : Colors.red,
+                    backgroundColor: res['exito'] == true ? AppColors.primary : AppColors.danger,
                   ),
                 );
               },
@@ -460,7 +460,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
+              backgroundColor: AppColors.danger,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
@@ -477,7 +477,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(exito ? 'Usuario bloqueado exitosamente.' : 'No se pudo bloquear al usuario.'),
-          backgroundColor: exito ? Colors.black87 : Colors.red,
+          backgroundColor: exito ? AppColors.ink : AppColors.danger,
         ),
       );
 
@@ -508,7 +508,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: const BoxDecoration(
-                      color: Colors.red,
+                      color: AppColors.danger,
                       shape: BoxShape.circle,
                     ),
                     constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
@@ -564,13 +564,13 @@ class _AmigosScreenState extends State<AmigosScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.group_off_outlined, size: 64, color: Colors.grey.shade400),
+                  Icon(Icons.group_off_outlined, size: 64, color: AppColors.primaryBorder),
                   const SizedBox(height: 12),
                   Text(
                     _amigos.isEmpty
                         ? 'Aún no tienes amigos agregados.'
                         : 'No se encontraron resultados.',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 16),
+                    style: TextStyle(color: AppColors.muted, fontSize: 16),
                   ),
                   if (_amigos.isEmpty) ...[
                     const SizedBox(height: 8),
@@ -594,7 +594,12 @@ class _AmigosScreenState extends State<AmigosScreen> {
 
                   return Card(
                     margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                    elevation: 1,
+                    elevation: 0,
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: const BorderSide(color: AppColors.line),
+                    ),
                     child: ListTile(
                       onTap: () {
                         Navigator.push(
@@ -643,7 +648,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                             },
                           ),
                           PopupMenuButton<String>(
-                            icon: const Icon(Icons.more_vert, color: Colors.grey),
+                            icon: const Icon(Icons.more_vert, color: AppColors.muted),
                             tooltip: 'Opciones de amistad',
                             onSelected: (opcion) {
                               if (opcion == 'eliminar') {
@@ -659,7 +664,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                                 value: 'eliminar',
                                 child: Row(
                                   children: [
-                                    Icon(Icons.person_remove_outlined, color: Colors.redAccent, size: 20),
+                                    Icon(Icons.person_remove_outlined, color: AppColors.danger, size: 20),
                                     SizedBox(width: 8),
                                     Text('Eliminar amigo'),
                                   ],
@@ -669,7 +674,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                                 value: 'reportar',
                                 child: Row(
                                   children: [
-                                    Icon(Icons.flag_outlined, color: Colors.orange, size: 20),
+                                    Icon(Icons.flag_outlined, color: AppColors.warning, size: 20),
                                     SizedBox(width: 8),
                                     Text('Reportar usuario'),
                                   ],
@@ -679,7 +684,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                                 value: 'bloquear',
                                 child: Row(
                                   children: [
-                                    Icon(Icons.block, color: Colors.red, size: 20),
+                                    Icon(Icons.block, color: AppColors.danger, size: 20),
                                     SizedBox(width: 8),
                                     Text('Bloquear usuario', style: TextStyle(color: AppColors.danger)),
                                   ],

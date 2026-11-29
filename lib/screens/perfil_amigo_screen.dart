@@ -105,12 +105,16 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
           Center(
             child: Column(
               children: [
-                CircleAvatar(
-                  radius: 44,
-                  backgroundColor: AppColors.primarySoft,
-                  child: Text(
-                    widget.username.isNotEmpty ? widget.username[0].toUpperCase() : 'U',
-                    style: const TextStyle(fontSize: 38, fontWeight: FontWeight.bold, color: AppColors.primary),
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.lime),
+                  child: CircleAvatar(
+                    radius: 42,
+                    backgroundColor: AppColors.primary,
+                    child: Text(
+                      widget.username.isNotEmpty ? widget.username[0].toUpperCase() : 'U',
+                      style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: Colors.white),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -125,16 +129,17 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: Colors.amber.shade100,
-                        borderRadius: BorderRadius.circular(12),
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppColors.line),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.star, size: 16, color: Colors.amber),
+                          const Icon(Icons.star, size: 16, color: AppColors.premium),
                           const SizedBox(width: 4),
                           Text(
                             '$reputacion',
-                            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.amber.shade900),
+                            style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink),
                           ),
                         ],
                       ),
@@ -144,15 +149,15 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: Colors.purple.shade100,
-                          borderRadius: BorderRadius.circular(12),
+                          color: AppColors.premium,
+                          borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           'Premium',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
-                            color: Colors.purple.shade900,
+                            color: AppColors.ink,
                           ),
                         ),
                       ),
@@ -165,8 +170,12 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
 
           // 2. Ficha Deportiva (RF-3)
           Card(
-            elevation: 1,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            elevation: 0,
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: const BorderSide(color: AppColors.line),
+            ),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -228,16 +237,21 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
             children: [
               Expanded(
                 child: Card(
-                  color: Colors.blue.shade50,
+                  elevation: 0,
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: AppColors.line),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Column(
                       children: [
                         Text(
                           '$participadosCount',
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.blue.shade900),
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.ink),
                         ),
-                        const Text('Jugados', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                        const Text('Jugados', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                       ],
                     ),
                   ),
@@ -246,7 +260,12 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Card(
+                  elevation: 0,
                   color: AppColors.primarySoft,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: AppColors.primaryBorder),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Column(
@@ -255,7 +274,7 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                           '$organizadosCount',
                           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
                         ),
-                        const Text('Organizados', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                        const Text('Organizados', style: TextStyle(fontSize: 12, color: AppColors.muted)),
                       ],
                     ),
                   ),
@@ -278,7 +297,7 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
               child: Center(
                 child: Text(
                   'Aún no registra participación en actividades deportivas.',
-                  style: TextStyle(color: Colors.grey.shade600),
+                  style: TextStyle(color: AppColors.muted),
                 ),
               ),
             )
@@ -288,12 +307,18 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
 
               return Card(
                 margin: const EdgeInsets.symmetric(vertical: 5),
+                elevation: 0,
+                color: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: const BorderSide(color: AppColors.line),
+                ),
                 child: ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: esOrganizador ? AppColors.primarySoft : Colors.blue.shade100,
+                    backgroundColor: AppColors.primarySoft,
                     child: Icon(
                       esOrganizador ? Icons.campaign : Icons.sports,
-                      color: esOrganizador ? AppColors.primary : Colors.blue,
+                      color: esOrganizador ? AppColors.primary : AppColors.muted,
                       size: 20,
                     ),
                   ),
@@ -307,17 +332,17 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                       Text('${act['deporte']} • ${act['comuna']}'),
                       Text(
                         _formatearFecha(act['fecha_hora']),
-                        style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                        style: TextStyle(fontSize: 11, color: AppColors.muted),
                       ),
                     ],
                   ),
                   trailing: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: esOrganizador ? AppColors.primarySoft : Colors.blue.shade50,
+                      color: esOrganizador ? AppColors.primarySoft : AppColors.surface,
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
-                        color: esOrganizador ? AppColors.primaryBorder : Colors.blue.shade200,
+                        color: esOrganizador ? AppColors.primaryBorder : AppColors.line,
                       ),
                     ),
                     child: Text(
@@ -325,7 +350,7 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
-                        color: esOrganizador ? AppColors.primaryDark : Colors.blue.shade900,
+                        color: esOrganizador ? AppColors.primaryDark : AppColors.muted,
                       ),
                     ),
                   ),
