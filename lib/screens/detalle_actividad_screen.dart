@@ -178,7 +178,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('¿Cancelar solicitud / abandonar?'),
-        content: const Text('Liberarás tu lugar en esta convocatoria.'),
+        content: const Text('Liberarás tu lugar en este partido.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Volver')),
           ElevatedButton(
@@ -210,7 +210,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
     String accionTexto = 'actualizar a este participante';
     if (nuevoEstado == 'CONFIRMADA') accionTexto = 'aceptar a $nombre en el partido';
     if (nuevoEstado == 'RECHAZADA') accionTexto = 'rechazar la solicitud de $nombre';
-    if (nuevoEstado == 'EXPULSADA') accionTexto = 'expulsar a $nombre de la convocatoria';
+    if (nuevoEstado == 'EXPULSADA') accionTexto = 'expulsar a $nombre del partido';
 
     final bool? confirmar = await showDialog<bool>(
       context: context,
@@ -253,6 +253,28 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
         ),
       );
     }
+  }
+
+  Widget _iconoDato(IconData icono) {
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(icono, color: AppColors.primary, size: 20),
+    );
+  }
+
+  Widget _filaDato(IconData icono, String texto) {
+    return Row(
+      children: [
+        _iconoDato(icono),
+        const SizedBox(width: 12),
+        Expanded(child: Text(texto, style: const TextStyle(fontWeight: FontWeight.w600))),
+      ],
+    );
   }
 
   @override
@@ -309,151 +331,156 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
           : ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // 1. Tarjeta principal de la convocatoria
-          Card(
-            elevation: 2,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: Chip(
-                          label: Text(
-                            _actividad['deporte_display'] ?? _actividad['deporte'] ?? 'DEPORTE',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          backgroundColor: AppColors.primarySoft,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          // 1. Tarjeta principal del partido
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
-                          color: esPasada
-                              ? Colors.blueGrey.shade100
-                              : estado == 'ABIERTA'
-                              ? Colors.green.shade100
-                              : estado == 'LLENA'
-                              ? Colors.amber.shade100
-                              : Colors.red.shade100,
-                          borderRadius: BorderRadius.circular(8),
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          estadoVisual,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: esPasada
-                                ? Colors.blueGrey.shade900
-                                : estado == 'ABIERTA'
-                                ? Colors.green.shade900
+                          _actividad['deporte_display'] ?? _actividad['deporte'] ?? 'DEPORTE',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                            color: AppColors.primaryDark,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: esPasada
+                            ? AppColors.line
+                            : estado == 'ABIERTA'
+                                ? AppColors.lime
                                 : estado == 'LLENA'
-                                ? Colors.brown.shade900
-                                : Colors.red.shade900,
-                          ),
+                                    ? const Color(0xFFFFF1CC)
+                                    : const Color(0xFFFBE4E2),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        estadoVisual,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          color: esPasada
+                              ? AppColors.muted
+                              : estado == 'ABIERTA'
+                                  ? AppColors.primaryDark
+                                  : estado == 'LLENA'
+                                      ? AppColors.warning
+                                      : AppColors.danger,
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _actividad['titulo'] ?? '',
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _actividad['descripcion'] ?? 'Sin descripción adicional.',
-                    style: TextStyle(color: Colors.grey.shade700),
-                  ),
-                  const Divider(height: 24),
-                  Row(
-                    children: [
-                      const Icon(Icons.calendar_month, color: AppColors.primary, size: 20),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '${fecha.day}/${fecha.month}/${fecha.year} a las ${fecha.hour.toString().padLeft(2, '0')}:${fecha.minute.toString().padLeft(2, '0')} hrs',
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Icon(Icons.location_on, color: AppColors.primary, size: 20),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text('${_actividad['direccion']}, ${_actividad['comuna']}')),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Fila del Organizador con opción de calificar si ya concluyó el partido
-                  InkWell(
-                    borderRadius: BorderRadius.circular(6),
-                    onTap: () => _abrirPerfilUsuario(
-                      usuarioId: organizadorId,
-                      username: organizadorNombre,
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2.0),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.person, color: AppColors.primary, size: 20),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text.rich(
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  _actividad['titulo'] ?? '',
+                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.2),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _actividad['descripcion'] ?? 'Sin descripción adicional.',
+                  style: const TextStyle(color: AppColors.muted, height: 1.4),
+                ),
+                const SizedBox(height: 16),
+                _filaDato(
+                  Icons.calendar_month,
+                  '${fecha.day}/${fecha.month}/${fecha.year} a las ${fecha.hour.toString().padLeft(2, '0')}:${fecha.minute.toString().padLeft(2, '0')} hrs',
+                ),
+                const SizedBox(height: 10),
+                _filaDato(Icons.location_on, '${_actividad['direccion']}, ${_actividad['comuna']}'),
+                const SizedBox(height: 10),
+
+                // Fila del Organizador con opción de calificar si ya concluyó el partido
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => _abrirPerfilUsuario(
+                    usuarioId: organizadorId,
+                    username: organizadorNombre,
+                  ),
+                  child: Row(
+                    children: [
+                      _iconoDato(Icons.person),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(
+                            text: 'Organiza ',
+                            style: const TextStyle(color: AppColors.muted),
+                            children: [
                               TextSpan(
-                                text: 'Organizador: ',
-                                children: [
-                                  TextSpan(
-                                    text: organizadorNombre,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      decoration: TextDecoration.underline,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                ],
+                                text: organizadorNombre,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.primary,
+                                ),
                               ),
-                            ),
-                          ),
-                          if (esPasada && !_esOrganizador && _estoyConfirmado && organizadorId > 0)
-                            IconButton(
-                              icon: const Icon(Icons.star_rate, color: Colors.amber),
-                              tooltip: 'Calificar organizador',
-                              onPressed: () => _abrirDialogoCalificacion(
-                                usuarioId: organizadorId,
-                                username: organizadorNombre,
-                              ),
-                            ),
-                          const Icon(Icons.chevron_right, size: 18, color: Colors.grey),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Icon(Icons.group, color: AppColors.primary, size: 20),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Cupos libres: $cuposLibres de $cuposTotales',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: cuposLibres > 0 ? Colors.green.shade800 : Colors.red.shade800,
+                            ],
                           ),
                         ),
                       ),
+                      if (esPasada && !_esOrganizador && _estoyConfirmado && organizadorId > 0)
+                        IconButton(
+                          icon: const Icon(Icons.star_rate, color: AppColors.premium),
+                          tooltip: 'Calificar organizador',
+                          onPressed: () => _abrirDialogoCalificacion(
+                            usuarioId: organizadorId,
+                            username: organizadorNombre,
+                          ),
+                        ),
+                      const Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
                     ],
                   ),
-                ],
-              ),
+                ),
+
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Cupos libres: $cuposLibres de $cuposTotales',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: cuposLibres > 0 ? AppColors.primary : AppColors.danger,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    minHeight: 8,
+                    value: (cuposTotales is num && cuposTotales > 0 && cuposLibres is num)
+                        ? ((cuposTotales - cuposLibres) / cuposTotales).clamp(0.0, 1.0).toDouble()
+                        : 0.0,
+                    backgroundColor: AppColors.line,
+                    color: cuposLibres > 0 ? AppColors.primary : AppColors.danger,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
@@ -525,7 +552,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
             if (_estoyConfirmado)
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.red.shade600,
+                  backgroundColor: AppColors.danger,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
@@ -559,7 +586,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                   const SizedBox(height: 8),
                   OutlinedButton(
                     onPressed: _procesandoAccion ? null : _abandonar,
-                    child: const Text('Cancelar Solicitud de Cupo', style: TextStyle(color: Colors.red)),
+                    child: const Text('Cancelar Solicitud de Cupo', style: TextStyle(color: AppColors.danger)),
                   ),
                 ],
               )
@@ -572,7 +599,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                     border: Border.all(color: Colors.red.shade300),
                   ),
                   child: const Text(
-                    'Fuiste retirado de esta convocatoria por el organizador.',
+                    'Fuiste retirado de este partido por el organizador.',
                     style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600),
                     textAlign: TextAlign.center,
                   ),
@@ -580,7 +607,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
               else if (estado == 'ABIERTA' && cuposLibres > 0)
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green.shade700,
+                      backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
@@ -657,12 +684,12 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.check_circle, color: Colors.green, size: 28),
+                              icon: const Icon(Icons.check_circle, color: AppColors.primary, size: 28),
                               tooltip: 'Aceptar participante',
                               onPressed: () => _moderarParticipante(uId, nombre, 'CONFIRMADA'),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.cancel, color: Colors.redAccent, size: 28),
+                              icon: const Icon(Icons.cancel, color: AppColors.danger, size: 28),
                               tooltip: 'Rechazar solicitud',
                               onPressed: () => _moderarParticipante(uId, nombre, 'RECHAZADA'),
                             ),
@@ -711,9 +738,9 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
           const SizedBox(height: 4),
           Text(
             esPasada
-                ? 'Toca la estrella dorada para calificar a tus compañeros de juego'
+                ? 'Toca la estrella para calificar a tus compañeros de juego'
                 : 'Toca a cualquier jugador para ver su perfil e historial deportivo',
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
           ),
           const SizedBox(height: 8),
 
@@ -733,7 +760,12 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
 
               return Card(
                 margin: const EdgeInsets.symmetric(vertical: 4),
-                elevation: 1,
+                elevation: 0,
+                color: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: const BorderSide(color: AppColors.line),
+                ),
                 child: ListTile(
                   onTap: () => _abrirPerfilUsuario(usuarioId: uId, username: nombre),
                   leading: CircleAvatar(
@@ -775,7 +807,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                     children: [
                       if (esPasada && !soyYo && yoParticipe)
                         IconButton(
-                          icon: const Icon(Icons.star_rate, color: Colors.amber),
+                          icon: const Icon(Icons.star_rate, color: AppColors.premium),
                           tooltip: 'Calificar jugador',
                           onPressed: () => _abrirDialogoCalificacion(
                             usuarioId: uId,
@@ -784,11 +816,11 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                         ),
                       if (_esOrganizador && !esPasada && !soyYo)
                         IconButton(
-                          icon: const Icon(Icons.person_remove, color: Colors.red),
-                          tooltip: 'Expulsar de la convocatoria',
+                          icon: const Icon(Icons.person_remove, color: AppColors.danger),
+                          tooltip: 'Expulsar del partido',
                           onPressed: () => _moderarParticipante(uId, nombre, 'EXPULSADA'),
                         ),
-                      const Icon(Icons.chevron_right, color: Colors.grey),
+                      const Icon(Icons.chevron_right, color: AppColors.muted),
                     ],
                   ),
                 ),
