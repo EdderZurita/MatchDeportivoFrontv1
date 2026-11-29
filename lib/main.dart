@@ -150,11 +150,139 @@ class _HomeScreenState extends State<HomeScreen> {
   void _refrescarPestana(int index, bool estaLogueado) {
     if (index == 0) {
       _mapaKey.currentState?.cargarDatos();
-    } else if (estaLogueado && index == 1) {
-      setState(() => _misPartidosVersion++);
-    } else if ((estaLogueado && index == 2) || (!estaLogueado && index == 1)) {
+    } else if (index == 1) {
       setState(() => _listaVersion++);
+    } else if (estaLogueado && index == 2) {
+      setState(() => _misPartidosVersion++);
     }
+  }
+
+  Future<void> _crearPartido(bool estaLogueado) async {
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final token = await ApiService.getAccessToken();
+    if (!mounted) return;
+
+    if (token == null || token.isEmpty) {
+      scaffoldMessenger.showSnackBar(
+        const SnackBar(
+          content: Text('Debes iniciar sesión para publicar un partido.'),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+      setState(() => _selectedIndex = estaLogueado ? 3 : 2);
+      return;
+    }
+
+    final creada = await navigator.push(
+      MaterialPageRoute(builder: (_) => const CrearActividadScreen()),
+    );
+    if (!mounted) return;
+
+    if (creada == true) {
+      _mapaKey.currentState?.cargarDatos();
+      setState(() {
+        _misPartidosVersion++;
+        _listaVersion++;
+      });
+    }
+  }
+
+  void _irAPestana(int index, bool estaLogueado) {
+    setState(() => _selectedIndex = index);
+    _sincronizarUsuario();
+    _refrescarPestana(index, estaLogueado);
+  }
+
+  Widget _itemNav(IconData icono, IconData iconoActivo, String texto, int index, int actual, bool estaLogueado) {
+    final bool activo = index == actual;
+    final color = activo ? AppColors.primary : AppColors.muted;
+    return Expanded(
+      child: InkWell(
+        onTap: () => _irAPestana(index, estaLogueado),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(activo ? iconoActivo : icono, color: color, size: 26),
+              const SizedBox(height: 2),
+              Text(
+                texto,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: activo ? FontWeight.w700 : FontWeight.w600,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _botonCrearCentral(bool estaLogueado) {
+    return Expanded(
+      child: Center(
+        child: Transform.translate(
+          offset: const Offset(0, -14),
+          child: Semantics(
+            button: true,
+            label: 'Crear partido',
+            child: GestureDetector(
+              onTap: () => _crearPartido(estaLogueado),
+              child: Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 4),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x4D0E4A2A), blurRadius: 10, offset: Offset(0, 4)),
+                  ],
+                ),
+                child: const Icon(Icons.add, color: Colors.white, size: 28),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _barraNavegacion(int actual, bool estaLogueado) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: AppColors.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 62,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: estaLogueado
+                ? [
+                    _itemNav(Icons.map_outlined, Icons.map, 'Mapa', 0, actual, estaLogueado),
+                    _itemNav(Icons.format_list_bulleted, Icons.list_alt, 'Lista', 1, actual, estaLogueado),
+                    _botonCrearCentral(estaLogueado),
+                    _itemNav(Icons.event_outlined, Icons.event, 'Mis partidos', 2, actual, estaLogueado),
+                    _itemNav(Icons.account_circle_outlined, Icons.account_circle, 'Mi cuenta', 3, actual, estaLogueado),
+                  ]
+                : [
+                    _itemNav(Icons.map_outlined, Icons.map, 'Mapa', 0, actual, estaLogueado),
+                    _itemNav(Icons.format_list_bulleted, Icons.list_alt, 'Lista', 1, actual, estaLogueado),
+                    _itemNav(Icons.person_outline, Icons.person, 'Iniciar sesión', 2, actual, estaLogueado),
+                  ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -164,18 +292,19 @@ class _HomeScreenState extends State<HomeScreen> {
     final List<Widget> pages = estaLogueado
         ? [
       MapaScreen(key: _mapaKey),
-      MisActividadesScreen(
-        key: ValueKey('mis_partidos_$_misPartidosVersion'),
-        miUsername: _currentUser,
-      ),
       ActividadesScreen(
         key: ValueKey('lista_$_listaVersion'),
       ),
-      AmigosScreen(
-        key: ValueKey('amigos_$_currentUser'),
+      MisActividadesScreen(
+        key: ValueKey('mis_partidos_$_misPartidosVersion'),
         miUsername: _currentUser,
+        onExplorar: () => _irAPestana(1, true),
       ),
       LoginScreen(
+        onAbrirAmigos: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => AmigosScreen(miUsername: _currentUser)),
+        ),
         onLoginSuccess: () {
           _sincronizarUsuario();
           setState(() {
@@ -205,52 +334,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     ];
 
-    final List<NavigationDestination> destinations = estaLogueado
-        ? const [
-      NavigationDestination(
-        icon: Icon(Icons.map_outlined),
-        selectedIcon: Icon(Icons.map),
-        label: 'Mapa',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.sports_outlined),
-        selectedIcon: Icon(Icons.sports),
-        label: 'Mis partidos',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.format_list_bulleted),
-        selectedIcon: Icon(Icons.list_alt),
-        label: 'Lista',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.people_alt_outlined),
-        selectedIcon: Icon(Icons.people_alt),
-        label: 'Amigos',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.account_circle_outlined),
-        selectedIcon: Icon(Icons.account_circle),
-        label: 'Mi cuenta',
-      ),
-    ]
-        : const [
-      NavigationDestination(
-        icon: Icon(Icons.map_outlined),
-        selectedIcon: Icon(Icons.map),
-        label: 'Mapa',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.format_list_bulleted),
-        selectedIcon: Icon(Icons.list_alt),
-        label: 'Lista',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.person_outline),
-        selectedIcon: Icon(Icons.person),
-        label: 'Entrar',
-      ),
-    ];
-
     final int safeIndex = _selectedIndex < pages.length ? _selectedIndex : 0;
 
     return Scaffold(
@@ -258,53 +341,7 @@ class _HomeScreenState extends State<HomeScreen> {
         index: safeIndex,
         children: pages,
       ),
-      floatingActionButton: FloatingActionButton.extended(heroTag: 'fab_home_crear',
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        onPressed: () async {
-          final scaffoldMessenger = ScaffoldMessenger.of(context);
-          final navigator = Navigator.of(context);
-          final token = await ApiService.getAccessToken();
-          if (!mounted) return;
-
-          if (token == null || token.isEmpty) {
-            scaffoldMessenger.showSnackBar(
-              const SnackBar(
-                content: Text('Debes iniciar sesión para publicar un partido.'),
-                backgroundColor: AppColors.danger,
-              ),
-            );
-            setState(() => _selectedIndex = estaLogueado ? 4 : 2);
-            return;
-          }
-
-          final creada = await navigator.push(
-            MaterialPageRoute(builder: (_) => const CrearActividadScreen()),
-          );
-          if (!mounted) return;
-
-          if (creada == true) {
-            _mapaKey.currentState?.cargarDatos();
-            setState(() {
-              _misPartidosVersion++;
-              _listaVersion++;
-            });
-          }
-        },
-        icon: const Icon(Icons.add),
-        label: const Text('Crear partido'),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: safeIndex,
-        onDestinationSelected: (index) {
-          setState(() {
-            _selectedIndex = index;
-          });
-          _sincronizarUsuario();
-          _refrescarPestana(index, estaLogueado);
-        },
-        destinations: destinations,
-      ),
+      bottomNavigationBar: _barraNavegacion(safeIndex, estaLogueado),
     );
   }
 }
@@ -482,7 +519,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
                 decoration: const InputDecoration(
                   labelText: 'Usuario *',
                   prefixIcon: Icon(Icons.person_outline),
-                  border: OutlineInputBorder(),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
                 ),
                 validator: (val) => val == null || val.trim().isEmpty ? 'Requerido' : null,
               ),
@@ -492,7 +529,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
                 decoration: const InputDecoration(
                   labelText: 'Correo electrónico *',
                   prefixIcon: Icon(Icons.email_outlined),
-                  border: OutlineInputBorder(),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
                 ),
                 keyboardType: TextInputType.emailAddress,
                 validator: (val) {
@@ -508,7 +545,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
                 decoration: InputDecoration(
                   labelText: 'Contraseña (mínimo 8 caracteres) *',
                   prefixIcon: const Icon(Icons.lock_outline),
-                  border: const OutlineInputBorder(),
+                  border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
                   suffixIcon: IconButton(
                     icon: Icon(_ocultarPassword ? Icons.visibility_off : Icons.visibility),
                     onPressed: () => setState(() => _ocultarPassword = !_ocultarPassword),
@@ -525,9 +562,9 @@ class _RegistroScreenState extends State<RegistroScreen> {
                 controller: _confirmPasswordController,
                 obscureText: _ocultarConfirmPassword,
                 decoration: InputDecoration(
-                  labelText: 'Confirmar Contraseña *',
+                  labelText: 'Confirmar contraseña *',
                   prefixIcon: const Icon(Icons.lock_reset),
-                  border: const OutlineInputBorder(),
+                  border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
                   suffixIcon: IconButton(
                     icon: Icon(_ocultarConfirmPassword ? Icons.visibility_off : Icons.visibility),
                     onPressed: () => setState(() => _ocultarConfirmPassword = !_ocultarConfirmPassword),
@@ -543,8 +580,8 @@ class _RegistroScreenState extends State<RegistroScreen> {
               ElevatedButton(
                 onPressed: _cargando ? null : _solicitarRegistro,
                 style: ElevatedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  minimumSize: const Size.fromHeight(54),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(27)),
                 ),
                 child: _cargando
                     ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
@@ -605,19 +642,19 @@ class AccesoScreen extends StatefulWidget {
 }
 
 class _AccesoScreenState extends State<AccesoScreen> {
-  int _modo = 0; // 0 = Ingresar, 1 = Crear cuenta
+  int _modo = 0; // 0 = Iniciar sesión, 1 = Crear cuenta
 
   Widget _pestana(String texto, int valor) {
     final bool activa = _modo == valor;
     return Expanded(
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(24),
         onTap: () => setState(() => _modo = valor),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: 13),
           decoration: BoxDecoration(
             color: activa ? AppColors.primaryDark : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(24),
           ),
           child: Text(
             texto,
@@ -652,30 +689,36 @@ class _AccesoScreenState extends State<AccesoScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.asset(
-                    'assets/icons/logo_app.png',
-                    width: 56,
-                    height: 56,
-                    errorBuilder: (context, error, stackTrace) => const Icon(
-                      Icons.sports_soccer,
-                      size: 48,
-                      color: AppColors.lime,
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Image.asset(
+                        'assets/icons/logo_app.png',
+                        width: 64,
+                        height: 64,
+                        errorBuilder: (context, error, stackTrace) => const Icon(
+                          Icons.sports_soccer,
+                          size: 56,
+                          color: AppColors.lime,
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 14),
+                    const Expanded(
+                      child: Text(
+                        'Juega hoy,\ncerca de ti',
+                        style: TextStyle(
+                          fontSize: 30,
+                          height: 1.1,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Juega hoy,\ncerca de ti',
-                  style: TextStyle(
-                    fontSize: 30,
-                    height: 1.1,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 const Text(
                   'Encuentra o arma partidos en tu comuna.',
                   style: TextStyle(color: Colors.white70),
@@ -688,11 +731,11 @@ class _AccesoScreenState extends State<AccesoScreen> {
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: AppColors.line,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(28),
             ),
             child: Row(
               children: [
-                _pestana('Ingresar', 0),
+                _pestana('Iniciar sesión', 0),
                 _pestana('Crear cuenta', 1),
               ],
             ),
@@ -721,7 +764,8 @@ class _AccesoScreenState extends State<AccesoScreen> {
 class LoginScreen extends StatefulWidget {
   final VoidCallback onLoginSuccess;
   final bool embebido;
-  const LoginScreen({super.key, required this.onLoginSuccess, this.embebido = false});
+  final VoidCallback? onAbrirAmigos;
+  const LoginScreen({super.key, required this.onLoginSuccess, this.embebido = false, this.onAbrirAmigos});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -1233,6 +1277,19 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 10),
 
+        if (widget.onAbrirAmigos != null) ...[
+          _tarjetaAcceso(
+            icono: Icons.people_alt_outlined,
+            fondoIcono: AppColors.primarySoft,
+            colorIcono: AppColors.primary,
+            titulo: 'Amigos',
+            subtitulo: 'Tus amigos, solicitudes e invitaciones',
+            trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
+            onTap: widget.onAbrirAmigos!,
+          ),
+          const SizedBox(height: 10),
+        ],
+
         // Tarjeta de Contacto y Soporte
         _tarjetaAcceso(
           icono: Icons.support_agent,
@@ -1456,7 +1513,7 @@ class _LoginScreenState extends State<LoginScreen> {
             decoration: const InputDecoration(
               labelText: 'Usuario',
               prefixIcon: Icon(Icons.person_outline),
-              border: OutlineInputBorder(),
+              border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
             ),
           ),
           const SizedBox(height: 16),
@@ -1470,7 +1527,7 @@ class _LoginScreenState extends State<LoginScreen> {
             decoration: InputDecoration(
               labelText: 'Contraseña',
               prefixIcon: const Icon(Icons.lock_outline),
-              border: const OutlineInputBorder(),
+              border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
               suffixIcon: IconButton(
                 icon: Icon(_ocultarPassword ? Icons.visibility_off : Icons.visibility),
                 tooltip: _ocultarPassword ? 'Mostrar contraseña' : 'Ocultar contraseña',
@@ -1510,8 +1567,8 @@ class _LoginScreenState extends State<LoginScreen> {
           ElevatedButton(
             onPressed: _cargando ? null : _hacerLogin,
             style: ElevatedButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              minimumSize: const Size.fromHeight(54),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(27)),
             ),
             child: _cargando
                 ? const SizedBox(
@@ -1519,7 +1576,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     height: 22,
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : const Text('Entrar', style: TextStyle(fontSize: 16)),
+                : const Text('Iniciar sesión', style: TextStyle(fontSize: 16)),
           ),
           const SizedBox(height: 20),
           Center(

@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/api_service.dart';
+import '../utils/deporte_icono.dart';
 import 'crear_actividad_screen.dart';
 import 'detalle_actividad_screen.dart';
 
 class MisActividadesScreen extends StatefulWidget {
   final String? miUsername;
+  final VoidCallback? onExplorar;
 
-  const MisActividadesScreen({super.key, this.miUsername});
+  const MisActividadesScreen({super.key, this.miUsername, this.onExplorar});
 
   @override
   State<MisActividadesScreen> createState() => _MisActividadesScreenState();
@@ -18,6 +20,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
   List<dynamic> _inscripciones = [];
   bool _cargando = true;
   String? _usuarioActual;
+  bool _verPasados = false;
 
   @override
   void initState() {
@@ -82,13 +85,6 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     return false;
   }
 
-  String _formatearFecha(String? fechaStr) {
-    if (fechaStr == null) return '';
-    final f = DateTime.tryParse(fechaStr)?.toLocal();
-    if (f == null) return '';
-    return '${f.day.toString().padLeft(2, '0')}/${f.month.toString().padLeft(2, '0')}/${f.year} a las ${f.hour.toString().padLeft(2, '0')}:${f.minute.toString().padLeft(2, '0')} hrs';
-  }
-
   Future<void> _confirmarEliminacion(int id) async {
     final confirmar = await showDialog<bool>(
       context: context,
@@ -114,36 +110,79 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     }
   }
 
+  static const _meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+  String _textoCuando(String? fechaStr, {required bool historica}) {
+    final f = DateTime.tryParse(fechaStr ?? '')?.toLocal();
+    if (f == null) return '';
+    final hoy = DateTime.now();
+    final h = DateTime(hoy.year, hoy.month, hoy.day);
+    final d = DateTime(f.year, f.month, f.day);
+    if (historica) return 'Terminó el ${f.day} ${_meses[f.month - 1]}';
+    if (d == h) return 'Hoy';
+    if (d == h.add(const Duration(days: 1))) return 'Mañana';
+    return '${f.day} ${_meses[f.month - 1]}';
+  }
+
+  String _horaDe(String? fechaStr) {
+    final f = DateTime.tryParse(fechaStr ?? '')?.toLocal();
+    if (f == null) return '';
+    return '${f.hour.toString().padLeft(2, '0')}:${f.minute.toString().padLeft(2, '0')}';
+  }
+
   Widget _buildTarjetaActividad(dynamic act, {required bool esInscripcion}) {
-    final fechaFormateada = _formatearFecha(act['fecha_hora']);
     final bool historica = _esHistorica(act);
-    final String deporte = act['deporte_display'] ?? act['deporte'] ?? 'Deporte';
+    final String deporte = '${act['deporte_display'] ?? act['deporte'] ?? 'Deporte'}';
     final String comuna = act['comuna'] ?? '';
-    final int cuposDisponibles = act['cupos_disponibles'] ?? 0;
-    final int cuposTotales = act['cupos_totales'] ?? 0;
+    final int cuposDisponibles = int.tryParse('${act['cupos_disponibles'] ?? 0}') ?? 0;
+    final int cuposTotales = int.tryParse('${act['cupos_totales'] ?? 0}') ?? 0;
+    final int ocupados = (cuposTotales - cuposDisponibles).clamp(0, cuposTotales).toInt();
     final String? miEstado = act['mi_estado_inscripcion'];
+    final String estadoAct = '${act['estado'] ?? 'ABIERTA'}';
     final bool mostrarAcciones = !esInscripcion && !historica;
+    final bool mostrarEvaluar = esInscripcion && historica && miEstado == 'CONFIRMADA';
+    final cuando = _textoCuando(act['fecha_hora'], historica: historica);
+    final hora = _horaDe(act['fecha_hora']);
+
+    late String estadoTxt;
+    late Color estadoFondo;
+    late Color estadoColor;
+    if (historica) {
+      estadoTxt = estadoAct == 'CANCELADA' ? 'Cancelado' : 'Realizado';
+      estadoFondo = estadoAct == 'CANCELADA' ? const Color(0xFFFBE4E2) : AppColors.line;
+      estadoColor = estadoAct == 'CANCELADA' ? AppColors.danger : AppColors.muted;
+    } else if (esInscripcion) {
+      final conf = miEstado == 'CONFIRMADA';
+      estadoTxt = conf ? 'Confirmado' : 'Pendiente';
+      estadoFondo = conf ? AppColors.lime : const Color(0xFFFFF1CC);
+      estadoColor = conf ? AppColors.primaryDark : AppColors.warning;
+    } else {
+      final llena = estadoAct == 'LLENA' || cuposDisponibles <= 0;
+      estadoTxt = llena ? 'Llena' : 'Abierta';
+      estadoFondo = llena ? const Color(0xFFFBE4E2) : AppColors.lime;
+      estadoColor = llena ? AppColors.danger : AppColors.primaryDark;
+    }
+
+    Future<void> abrirDetalle() async {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => DetalleActividadScreen(actividad: act)),
+      );
+      _cargarTodo();
+    }
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(
         color: historica ? AppColors.surface : Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.line),
       ),
       child: Column(
         children: [
           InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => DetalleActividadScreen(actividad: act),
-                ),
-              );
-              _cargarTodo();
-            },
+            borderRadius: BorderRadius.circular(16),
+            onTap: abrirDetalle,
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -151,88 +190,90 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
                 children: [
                   Row(
                     children: [
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: historica ? AppColors.line : AppColors.primarySoft,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            deporte,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: historica ? AppColors.muted : AppColors.primaryDark,
-                            ),
+                      Expanded(
+                        child: Text(
+                          act['titulo'] ?? 'Sin título',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: historica ? AppColors.muted : AppColors.ink,
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      if (historica)
-                        _pildora('HISTÓRICO', AppColors.line, AppColors.muted)
-                      else if (esInscripcion && miEstado != null)
-                        miEstado == 'CONFIRMADA'
-                            ? _pildora('Confirmado', AppColors.lime, AppColors.primaryDark)
-                            : _pildora('Pendiente', const Color(0xFFFFF1CC), AppColors.warning),
-                      const Spacer(),
-                      if (esInscripcion)
-                        const Icon(Icons.chevron_right, color: AppColors.muted),
+                      _pildora(estadoTxt, estadoFondo, estadoColor),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 3),
                   Text(
-                    act['titulo'] ?? 'Sin título',
+                    [cuando, comuna].where((e) => e.isNotEmpty).join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: historica ? AppColors.muted : AppColors.ink,
-                    ),
+                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
-                  const SizedBox(height: 6),
-                  Row(
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      const Icon(Icons.event, size: 16, color: AppColors.muted),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          fechaFormateada,
-                          style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(5, 3, 9, 3),
+                        decoration: BoxDecoration(
+                          color: historica ? AppColors.line : AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconoDeporte(deporte: deporte, size: 16),
+                            const SizedBox(width: 4),
+                            Text(
+                              deporte,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: historica ? AppColors.muted : AppColors.primaryDark,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(Icons.place_outlined, size: 16, color: AppColors.muted),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          comuna,
-                          style: const TextStyle(fontSize: 13, color: AppColors.muted),
-                        ),
+                      _pildora(
+                        historica ? '$ocupados jugaron' : '$ocupados de $cuposTotales',
+                        const Color(0xFFF0F2EE),
+                        AppColors.ink,
                       ),
+                      if (hora.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: historica ? AppColors.muted : AppColors.ink,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            hora,
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
+                          ),
+                        ),
                     ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Cupos libres: $cuposDisponibles de $cuposTotales',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: historica
-                          ? AppColors.muted
-                          : (cuposDisponibles > 0 ? AppColors.primary : AppColors.danger),
-                    ),
                   ),
                 ],
               ),
             ),
           ),
+          if (mostrarEvaluar) ...[
+            const Divider(height: 1, color: AppColors.line),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                onPressed: abrirDetalle,
+                child: const Text('Evaluar partido y recinto'),
+              ),
+            ),
+          ],
           if (mostrarAcciones) ...[
             const Divider(height: 1, color: AppColors.line),
             Row(
@@ -271,7 +312,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
 
   Widget _pildora(String texto, Color fondo, Color color) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
         color: fondo,
         borderRadius: BorderRadius.circular(20),
@@ -283,39 +324,133 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     );
   }
 
-  Widget _buildVistaVacia({required String mensaje, bool mostrarBotonCrear = false}) {
+  Widget _buildVistaVacia({
+    required String titulo,
+    required String mensaje,
+    bool mostrarBotonCrear = false,
+  }) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
       children: [
-        const SizedBox(height: 100),
-        const Icon(Icons.sports_soccer_outlined, size: 64, color: AppColors.primaryBorder),
+        Center(
+          child: Container(
+            width: 96,
+            height: 96,
+            decoration: const BoxDecoration(color: AppColors.primarySoft, shape: BoxShape.circle),
+            child: const Center(
+              child: Opacity(opacity: 0.55, child: IconoDeporte(deporte: 'Fútbol', size: 62)),
+            ),
+          ),
+        ),
         const SizedBox(height: 16),
+        Text(
+          titulo,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink),
+        ),
+        const SizedBox(height: 6),
         Text(
           mensaje,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 16, color: AppColors.muted),
+          style: const TextStyle(fontSize: 13, height: 1.4, color: AppColors.muted),
         ),
-        if (mostrarBotonCrear) ...[
-          const SizedBox(height: 16),
-          Center(
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            if (widget.onExplorar != null)
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: widget.onExplorar,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    side: const BorderSide(color: AppColors.primaryBorder),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: const Text('Explorar'),
+                ),
               ),
-              onPressed: () async {
-                final creado = await Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const CrearActividadScreen()),
-                );
-                if (creado == true) _cargarTodo();
-              },
-              icon: const Icon(Icons.add),
-              label: const Text('Crear Partido'),
-            ),
-          ),
-        ],
+            if (widget.onExplorar != null && mostrarBotonCrear) const SizedBox(width: 10),
+            if (mostrarBotonCrear)
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () async {
+                    final creado = await Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const CrearActividadScreen()),
+                    );
+                    if (creado == true) _cargarTodo();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: const Text('Crear partido'),
+                ),
+              ),
+          ],
+        ),
       ],
+    );
+  }
+
+  // Próximos (más cercano primero) o pasados (más reciente primero)
+  List<dynamic> _filtrarPorTiempo(List<dynamic> items) {
+    final lista = items.where((a) => _esHistorica(a) == _verPasados).toList();
+    lista.sort((a, b) {
+      final fa = DateTime.tryParse('${a['fecha_hora']}') ?? DateTime.now();
+      final fb = DateTime.tryParse('${b['fecha_hora']}') ?? DateTime.now();
+      return _verPasados ? fb.compareTo(fa) : fa.compareTo(fb);
+    });
+    return lista;
+  }
+
+  Widget _chipTiempo(String texto, bool pasados) {
+    final sel = _verPasados == pasados;
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () => setState(() => _verPasados = pasados),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        decoration: BoxDecoration(
+          color: sel ? AppColors.primary : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: sel ? AppColors.primary : AppColors.line),
+        ),
+        child: Text(
+          texto,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: sel ? Colors.white : AppColors.ink,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _pestanaLista(List<dynamic> origen, {required bool esInscripcion}) {
+    final items = _filtrarPorTiempo(origen);
+    return RefreshIndicator(
+      onRefresh: _cargarTodo,
+      child: items.isEmpty
+          ? _buildVistaVacia(
+              titulo: _verPasados
+                  ? (esInscripcion ? 'Aún no tienes partidos pasados' : 'Aún no has organizado partidos pasados')
+                  : (esInscripcion ? 'No estás inscrito en ningún partido' : 'Aún no has organizado ningún partido'),
+              mensaje: _verPasados
+                  ? 'Cuando termine un partido aparecerá aquí.'
+                  : (esInscripcion
+                      ? 'Busca un partido cerca de ti y solicita unirte.'
+                      : 'Publica tu primer partido y arma el equipo.'),
+              mostrarBotonCrear: !esInscripcion && !_verPasados,
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(0, 4, 0, 24),
+              itemCount: items.length,
+              itemBuilder: (context, index) =>
+                  _buildTarjetaActividad(items[index], esInscripcion: esInscripcion),
+            ),
     );
   }
 
@@ -323,7 +458,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
   Widget build(BuildContext context) {
     if (_usuarioActual == null || _usuarioActual!.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Mis Partidos')),
+        appBar: AppBar(title: const Text('Mis partidos')),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24.0),
@@ -337,10 +472,10 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
-                Text(
+                const Text(
                   'Debes iniciar sesión para ver y administrar tus partidos.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.muted),
+                  style: TextStyle(color: AppColors.muted),
                 ),
               ],
             ),
@@ -366,74 +501,35 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
             labelColor: AppColors.primary,
             unselectedLabelColor: AppColors.muted,
             tabs: [
-              Tab(
-                icon: const Icon(Icons.campaign),
-                text: 'Organizadas (${_organizadas.length})',
-              ),
-              Tab(
-                icon: const Icon(Icons.sports),
-                text: 'Inscrito (${_inscripciones.length})',
-              ),
+              Tab(text: 'Organizo (${_organizadas.length})'),
+              Tab(text: 'Voy (${_inscripciones.length})'),
             ],
           ),
         ),
         body: _cargando
             ? const Center(child: CircularProgressIndicator())
-            : TabBarView(
-          children: [
-            // Pestaña 1: Partidos Organizados por el usuario
-            RefreshIndicator(
-              onRefresh: _cargarTodo,
-              child: _organizadas.isEmpty
-                  ? _buildVistaVacia(
-                mensaje: 'Aún no has organizado ningún partido.',
-                mostrarBotonCrear: true,
-              )
-                  : ListView.builder(
-                padding: const EdgeInsets.fromLTRB(0, 8, 0, 88),
-                itemCount: _organizadas.length,
-                itemBuilder: (context, index) {
-                  return _buildTarjetaActividad(
-                    _organizadas[index],
-                    esInscripcion: false,
-                  );
-                },
+            : Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Row(
+                      children: [
+                        _chipTiempo('Próximos', false),
+                        const SizedBox(width: 8),
+                        _chipTiempo('Pasados', true),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: TabBarView(
+                      children: [
+                        _pestanaLista(_organizadas, esInscripcion: false),
+                        _pestanaLista(_inscripciones, esInscripcion: true),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ),
-
-            // Pestaña 2: Partidos donde está Inscrito o Pendiente
-            RefreshIndicator(
-              onRefresh: _cargarTodo,
-              child: _inscripciones.isEmpty
-                  ? _buildVistaVacia(
-                mensaje: 'No estás inscrito en ningún partido actualmente.',
-              )
-                  : ListView.builder(
-                padding: const EdgeInsets.fromLTRB(0, 8, 0, 88),
-                itemCount: _inscripciones.length,
-                itemBuilder: (context, index) {
-                  return _buildTarjetaActividad(
-                    _inscripciones[index],
-                    esInscripcion: true,
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-        floatingActionButton: FloatingActionButton.extended(heroTag: 'fab_mis_actividades',
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          onPressed: () async {
-            final creado = await Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const CrearActividadScreen()),
-            );
-            if (creado == true) _cargarTodo();
-          },
-          icon: const Icon(Icons.add),
-          label: const Text('Crear Partido'),
-        ),
       ),
     );
   }
