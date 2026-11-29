@@ -1283,14 +1283,15 @@ class _LoginScreenState extends State<LoginScreen> {
       children: [
         const SizedBox(height: 12),
         Center(
-          child: Container(
-            width: 84,
-            height: 84,
-            decoration: BoxDecoration(
-              color: AppColors.primaryDark,
-              borderRadius: BorderRadius.circular(24),
+          child: Image.asset(
+            'assets/icons/logo_app.png',
+            width: 96,
+            height: 96,
+            errorBuilder: (context, error, stackTrace) => const Icon(
+              Icons.sports_soccer,
+              size: 70,
+              color: AppColors.primary,
             ),
-            child: const Icon(Icons.sports_soccer, size: 46, color: AppColors.lime),
           ),
         ),
         const SizedBox(height: 20),
