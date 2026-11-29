@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
+import '../utils/deporte_icono.dart';
 import '../utils/geo_utils.dart';
 import 'detalle_actividad_screen.dart';
 import 'suscripcion_premium_screen.dart';
@@ -439,30 +440,99 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
     );
   }
 
+  static const _mesesCortos = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  static const _diasCortos = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+
+  Widget _pildora(String texto, Color fondo, Color color, {Widget? icono}) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(icono != null ? 5 : 9, 3, 9, 3),
+      decoration: BoxDecoration(color: fondo, borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icono != null) ...[icono, const SizedBox(width: 4)],
+          Text(texto, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+        ],
+      ),
+    );
+  }
+
+  String _textoNivel(Map<String, dynamic> act) {
+    final raw = '${act['nivel_esperado_display'] ?? act['nivel_esperado'] ?? ''}'.trim();
+    if (raw.isEmpty) return '';
+    final low = raw.toLowerCase();
+    return low[0].toUpperCase() + low.substring(1);
+  }
+
+  Widget _encabezadoDia(DateTime dia) {
+    final hoy = DateTime.now();
+    final h = DateTime(hoy.year, hoy.month, hoy.day);
+    String texto;
+    if (dia == h) {
+      texto = 'HOY';
+    } else if (dia == h.add(const Duration(days: 1))) {
+      texto = 'MAÑANA';
+    } else {
+      texto = '${_diasCortos[dia.weekday - 1]} ${dia.day} ${_mesesCortos[dia.month - 1]}'.toUpperCase();
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+      child: Text(
+        texto,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.muted, letterSpacing: 0.4),
+      ),
+    );
+  }
+
+  // Agrupa por día (cronológico); dentro de cada día respeta el orden previo (cercanía).
+  List<Widget> _itemsPorDia(List<dynamic> acts) {
+    final grupos = <DateTime, List<Map<String, dynamic>>>{};
+    for (final a in acts) {
+      final m = Map<String, dynamic>.from(a);
+      final f = DateTime.tryParse('${m['fecha_hora']}')?.toLocal();
+      final k = f == null ? DateTime(2100) : DateTime(f.year, f.month, f.day);
+      grupos.putIfAbsent(k, () => []).add(m);
+    }
+    final dias = grupos.keys.toList()..sort();
+    final out = <Widget>[];
+    for (final d in dias) {
+      out.add(_encabezadoDia(d));
+      for (final m in grupos[d]!) {
+        out.add(_buildTarjetaActividad(m));
+      }
+    }
+    return out;
+  }
+
   // Componente reutilizable para tarjetas de partido activo
   Widget _buildTarjetaActividad(Map<String, dynamic> act, {bool destacarMatch = false}) {
-    final estadoMostrar = act['estado'] ?? 'ABIERTA';
+    final estadoMostrar = '${act['estado'] ?? 'ABIERTA'}';
     final double? distKm = act['_distancia_calculada'];
     final int? matchPct = act['porcentaje_match'] is int
         ? act['porcentaje_match']
         : int.tryParse(act['porcentaje_match']?.toString() ?? '');
     final int cuposLibres = int.tryParse('${act['cupos_disponibles'] ?? 0}') ?? 0;
-    final int cuposTotales = int.tryParse('${act['cupos_totales'] ?? 0}') ?? 0;
     final bool destacada = destacarMatch && matchPct != null && matchPct >= 75;
     final bool abierta = estadoMostrar == 'ABIERTA';
+    final fecha = DateTime.tryParse('${act['fecha_hora']}')?.toLocal();
+    final hora = fecha == null
+        ? ''
+        : '${fecha.hour.toString().padLeft(2, '0')}:${fecha.minute.toString().padLeft(2, '0')}';
+    final nivel = _textoNivel(act);
+    final deporteTxt = '${act['deporte_display'] ?? act['deporte'] ?? 'Deporte'}';
 
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+      margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: destacada ? AppColors.primary : AppColors.line,
           width: destacada ? 1.6 : 1,
         ),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         onTap: () async {
           await Navigator.push(
             context,
@@ -478,116 +548,78 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.primarySoft,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        '${act['deporte_display'] ?? act['deporte'] ?? 'Deporte'}',
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primaryDark,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (matchPct != null) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: matchPct >= 75
-                            ? AppColors.primary
-                            : (matchPct >= 50 ? AppColors.warning : AppColors.muted),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.bolt, color: AppColors.lime, size: 14),
-                          const SizedBox(width: 2),
-                          Text(
-                            '$matchPct% Match',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: abierta ? AppColors.lime : const Color(0xFFFBE4E2),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      estadoMostrar,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: abierta ? AppColors.primaryDark : AppColors.danger,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
               Text(
                 act['titulo'] ?? 'Sin título',
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 4),
-              Text(
-                '${act['comuna'] ?? ''} ${act['direccion'] ?? ''}'.trim(),
-                style: const TextStyle(color: AppColors.muted, fontSize: 13),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 3),
               Row(
                 children: [
-                  Icon(
-                    Icons.group_outlined,
-                    size: 16,
-                    color: cuposLibres > 0 ? AppColors.primary : AppColors.danger,
-                  ),
-                  const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      'Cupos libres: $cuposLibres de $cuposTotales',
-                      style: TextStyle(
-                        color: cuposLibres > 0 ? AppColors.primary : AppColors.danger,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
-                      ),
+                      '${act['comuna'] ?? ''} ${act['direccion'] ?? ''}'.trim(),
+                      style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   if (distKm != null) ...[
-                    const Icon(Icons.near_me, size: 14, color: AppColors.muted),
+                    const SizedBox(width: 8),
+                    const Icon(Icons.near_me, size: 13, color: AppColors.muted),
                     const SizedBox(width: 3),
                     Text(
                       GeoUtils.formatearDistancia(distKm),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.muted,
-                      ),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted),
                     ),
                   ],
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _pildora(
+                    deporteTxt,
+                    AppColors.primarySoft,
+                    AppColors.primaryDark,
+                    icono: IconoDeporte(deporte: '${act['deporte_display'] ?? act['deporte'] ?? ''}', size: 16),
+                  ),
+                  if (nivel.isNotEmpty) _pildora(nivel, const Color(0xFFF0F2EE), AppColors.ink),
+                  if (matchPct != null)
+                    _pildora(
+                      '$matchPct% match',
+                      matchPct >= 75
+                          ? AppColors.primary
+                          : (matchPct >= 50 ? AppColors.warning : AppColors.muted),
+                      Colors.white,
+                      icono: const Icon(Icons.bolt, color: AppColors.lime, size: 14),
+                    ),
+                  if (!abierta)
+                    _pildora(estadoMostrar, const Color(0xFFFBE4E2), AppColors.danger)
+                  else if (cuposLibres <= 0)
+                    _pildora('Llena', const Color(0xFFFBE4E2), AppColors.danger)
+                  else
+                    _pildora(
+                      cuposLibres == 1 ? '1 cupo' : '$cuposLibres cupos',
+                      cuposLibres <= 2 ? const Color(0xFFFFF1CC) : AppColors.primarySoft,
+                      cuposLibres <= 2 ? AppColors.warning : AppColors.primaryDark,
+                    ),
+                  if (hora.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppColors.ink,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        hora,
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
+                      ),
+                    ),
                 ],
               ),
             ],
@@ -829,6 +861,49 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
           ),
         ),
 
+        // Chips rápidos de deporte (con pixel art)
+        SizedBox(
+          height: 46,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            itemCount: _deportes.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (_, i) {
+              final dep = _deportes[i];
+              final sel = _deporteSeleccionado == dep;
+              return InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => setState(() => _deporteSeleccionado = dep),
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(dep == 'TODOS' ? 14 : 8, 0, 14, 0),
+                  decoration: BoxDecoration(
+                    color: sel ? AppColors.primary : Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: sel ? AppColors.primary : AppColors.line),
+                  ),
+                  child: Row(
+                    children: [
+                      if (dep != 'TODOS') ...[
+                        IconoDeporte(deporte: dep, size: 22),
+                        const SizedBox(width: 6),
+                      ],
+                      Text(
+                        dep == 'TODOS' ? 'Todos' : dep,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: sel ? Colors.white : AppColors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+
         // Indicador de proximidad GPS
         if (_miPosicion != null)
           Padding(
@@ -839,7 +914,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Ordenado por proximidad GPS',
+                    'Por día · más cerca primero',
                     style: const TextStyle(fontSize: 12, color: AppColors.muted),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -860,13 +935,9 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
           )
               : RefreshIndicator(
             onRefresh: _inicializarDatos,
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              itemCount: actividadesFiltradas.length,
-              itemBuilder: (context, index) {
-                final act = actividadesFiltradas[index];
-                return _buildTarjetaActividad(act);
-              },
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 88),
+              children: _itemsPorDia(actividadesFiltradas),
             ),
           ),
         ),
@@ -888,14 +959,8 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
             labelColor: AppColors.primary,
             unselectedLabelColor: AppColors.muted,
             tabs: [
-              Tab(
-                icon: Icon(Icons.bolt),
-                text: 'Para ti (Match)',
-              ),
-              Tab(
-                icon: Icon(Icons.explore_outlined),
-                text: 'Explorar',
-              ),
+              Tab(text: 'Para ti'),
+              Tab(text: 'Explorar'),
             ],
           ),
           actions: [
