@@ -256,28 +256,6 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
     }
   }
 
-  Widget _iconoDato(IconData icono) {
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: AppColors.primarySoft,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Icon(icono, color: AppColors.primary, size: 20),
-    );
-  }
-
-  Widget _filaDato(IconData icono, String texto) {
-    return Row(
-      children: [
-        _iconoDato(icono),
-        const SizedBox(width: 12),
-        Expanded(child: Text(texto, style: const TextStyle(fontWeight: FontWeight.w600))),
-      ],
-    );
-  }
-
   (int, String) _idNombre(dynamic p) {
     final int uId = (p['usuario'] is int)
         ? p['usuario']
@@ -469,7 +447,6 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
     final estado = _actividad['estado'] ?? 'ABIERTA';
 
     final esPasada = fecha.isBefore(DateTime.now()) || estado == 'FINALIZADA';
-    final estadoVisual = esPasada ? 'REALIZADO' : estado;
 
     final int organizadorId = (_actividad['organizador'] is int)
         ? _actividad['organizador']
