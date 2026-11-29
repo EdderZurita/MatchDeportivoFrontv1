@@ -412,18 +412,18 @@ class MapaScreenState extends State<MapaScreen> {
 
           if (_zoomActual < 11.5) {
             // Vista muy lejana (región / varias comunas): iconos miniatura sin estrella
-            tamanoMarcador = 26.0;
-            tamanoIcono = 24.0;
+            tamanoMarcador = 20.0;
+            tamanoIcono = 18.0;
             mostrarEstrella = false;
           } else if (_zoomActual < 13.5) {
             // Vista intermedia (comuna): tamaño mediano sin estrella
-            tamanoMarcador = 46.0;
-            tamanoIcono = 42.0;
+            tamanoMarcador = 32.0;
+            tamanoIcono = 28.0;
             mostrarEstrella = false;
           } else {
             // Vista cercana (calles y recintos deportivos): tamaño completo con estrella VIP
-            tamanoMarcador = 76.0;
-            tamanoIcono = 70.0;
+            tamanoMarcador = 46.0;
+            tamanoIcono = 40.0;
             mostrarEstrella = esPremium;
           }
 
