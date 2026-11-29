@@ -5,6 +5,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
+import '../utils/deporte_icono.dart';
+import '../utils/geo_utils.dart';
 import 'detalle_actividad_screen.dart';
 
 class MapaScreen extends StatefulWidget {
@@ -27,6 +29,13 @@ class MapaScreenState extends State<MapaScreen> {
   // Nivel de zoom dinámico en tiempo real
   double _zoomActual = 13.0;
 
+  // Filtros rápidos sobre el mapa
+  String _busqueda = '';
+  String _deporteFiltro = 'TODOS';
+  static const List<String> _deportesFiltro = [
+    'TODOS', 'Fútbol', 'Básquetbol', 'Pádel', 'Tenis', 'Voleibol', 'Running',
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -35,25 +44,7 @@ class MapaScreenState extends State<MapaScreen> {
   }
 
   // Selección de icono pixel art según el deporte de la actividad
-  String _obtenerRutaIcono(String? deporte) {
-    final dep = (deporte ?? '').toLowerCase().trim();
-
-    if (dep.contains('fútbol') || dep.contains('futbol') || dep.contains('soccer')) {
-      return 'assets/icons/marker_futbol.png';
-    } else if (dep.contains('básquet') || dep.contains('basquet') || dep.contains('basket')) {
-      return 'assets/icons/marker_basquet.png';
-    } else if (dep.contains('tenis') || dep.contains('tennis')) {
-      return 'assets/icons/marker_tenis.png';
-    } else if (dep.contains('pádel') || dep.contains('padel')) {
-      return 'assets/icons/marker_padel.png';
-    } else if (dep.contains('voleibol') || dep.contains('voley') || dep.contains('vóley') || dep.contains('volleyball')) {
-      return 'assets/icons/marker_voleibol.png';
-    } else if (dep.contains('running') || dep.contains('correr') || dep.contains('trote')) {
-      return 'assets/icons/marker_running.png';
-    } else {
-      return 'assets/icons/marker_default.png';
-    }
-  }
+  String _obtenerRutaIcono(String? deporte) => rutaIconoDeporte(deporte);
 
   // 1. Manejo de Permisos y lectura de GPS
   Future<void> _determinarPosicionInicial({bool centrarCamara = false}) async {
@@ -136,18 +127,77 @@ class MapaScreenState extends State<MapaScreen> {
     }
   }
 
-  void _mostrarDetalle(Map<String, dynamic> actividad) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+  bool _pasaFiltros(Map<String, dynamic> item) {
+    if (_deporteFiltro != 'TODOS') {
+      final dep = '${item['deporte_display'] ?? item['deporte'] ?? ''}'.toLowerCase();
+      if (!dep.contains(_deporteFiltro.toLowerCase())) return false;
+    }
+    if (_busqueda.isNotEmpty) {
+      final q = _busqueda.toLowerCase();
+      final texto =
+          '${item['titulo'] ?? ''} ${item['comuna'] ?? ''} ${item['direccion'] ?? ''}'.toLowerCase();
+      if (!texto.contains(q)) return false;
+    }
+    return true;
+  }
 
+  Widget _pildoraMapa(String texto, Color fondo, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(color: fondo, borderRadius: BorderRadius.circular(20)),
+      child: Text(texto, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+    );
+  }
+
+  void _mostrarDetalle(Map<String, dynamic> actividad) {
     final titulo = actividad['titulo'] ?? actividad['nombre'] ?? 'Actividad';
-    final descripcion = actividad['descripcion'] ?? 'Sin descripción adicional.';
-    final deporte = actividad['deporte_display'] ?? actividad['deporte'] ?? 'Deporte';
-    final cupos = actividad['cupos_disponibles'] ?? 0;
-    final totalCupos = actividad['cupos_totales'] ?? 0;
-    final direccion = actividad['direccion'] ?? actividad['ubicacion'] ?? 'Santiago';
-    final comuna = actividad['comuna'] ?? '';
+    final deporte = '${actividad['deporte_display'] ?? actividad['deporte'] ?? 'Deporte'}';
+    final direccion = '${actividad['direccion'] ?? actividad['ubicacion'] ?? 'Santiago'}';
+    final comuna = '${actividad['comuna'] ?? ''}';
     final bool esPremium = actividad['organizador_es_premium'] == true;
+    final int cuposLibres = int.tryParse('${actividad['cupos_disponibles'] ?? 0}') ?? 0;
+    final int cuposTot = int.tryParse('${actividad['cupos_totales'] ?? 0}') ?? 0;
+    final int ocupados = (cuposTot - cuposLibres).clamp(0, cuposTot).toInt();
+
+    final fecha = DateTime.tryParse('${actividad['fecha_hora']}')?.toLocal();
+    String cuando = '';
+    if (fecha != null) {
+      final hoy = DateTime.now();
+      final h = DateTime(hoy.year, hoy.month, hoy.day);
+      final d = DateTime(fecha.year, fecha.month, fecha.day);
+      final hh = fecha.hour.toString().padLeft(2, '0');
+      final mm = fecha.minute.toString().padLeft(2, '0');
+      final dia = d == h
+          ? 'Hoy'
+          : (d == h.add(const Duration(days: 1)) ? 'Mañana' : '${fecha.day}/${fecha.month}');
+      cuando = '$dia $hh:$mm';
+    }
+
+    String? distancia;
+    final lat = double.tryParse('${actividad['latitud'] ?? actividad['latitude']}');
+    final lng = double.tryParse('${actividad['longitud'] ?? actividad['longitude']}');
+    if (_miUbicacion != null && lat != null && lng != null) {
+      distancia = GeoUtils.formatearDistancia(GeoUtils.calcularDistanciaHaversine(
+        _miUbicacion!.latitude,
+        _miUbicacion!.longitude,
+        lat,
+        lng,
+      ));
+    }
+    final lugar = [
+      if (cuando.isNotEmpty) cuando,
+      comuna.isNotEmpty ? '$direccion, $comuna' : direccion,
+      ?distancia,
+    ].join(' · ');
+
+    Future<void> abrirDetalle(BuildContext ctx) async {
+      Navigator.pop(ctx);
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => DetalleActividadScreen(actividad: actividad)),
+      );
+      cargarDatos();
+    }
 
     showModalBottomSheet(
       context: context,
@@ -156,9 +206,6 @@ class MapaScreenState extends State<MapaScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
-        final int cuposLibres = int.tryParse('$cupos') ?? 0;
-        final int cuposTot = int.tryParse('$totalCupos') ?? 0;
-
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
@@ -179,125 +226,124 @@ class MapaScreenState extends State<MapaScreen> {
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    Flexible(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: AppColors.primarySoft,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          deporte,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.primaryDark,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.line),
+                      ),
+                      child: Center(child: IconoDeporte(deporte: deporte, size: 40)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            titulo,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                           ),
-                        ),
+                          const SizedBox(height: 2),
+                          Text(
+                            lugar,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                          ),
+                        ],
                       ),
                     ),
-                    if (esPremium) ...[
-                      const SizedBox(width: 8),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    _pildoraMapa(deporte, AppColors.primarySoft, AppColors.primaryDark),
+                    if (esPremium)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Colors.amber, Colors.deepOrange],
+                            colors: [AppColors.premium, Colors.deepOrange],
                           ),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.workspace_premium, size: 14, color: Colors.white),
+                            Icon(Icons.workspace_premium, size: 13, color: Colors.white),
                             SizedBox(width: 4),
                             Text(
                               'ORGANIZADOR VIP',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
                       ),
-                    ],
                   ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  titulo,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Icon(Icons.place, size: 18, color: AppColors.primary),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        comuna.isNotEmpty ? '$direccion, $comuna' : direccion,
-                        style: const TextStyle(color: AppColors.muted),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  descripcion,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: isDark ? Colors.grey.shade300 : AppColors.muted,
-                  ),
                 ),
                 const SizedBox(height: 14),
-                Text(
-                  'Cupos libres: $cuposLibres de $cuposTot',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: cuposLibres > 0 ? AppColors.primary : AppColors.danger,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    minHeight: 8,
-                    value: cuposTot > 0
-                        ? ((cuposTot - cuposLibres) / cuposTot).clamp(0.0, 1.0).toDouble()
-                        : 0.0,
-                    backgroundColor: AppColors.line,
-                    color: cuposLibres > 0 ? AppColors.primary : AppColors.danger,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      Navigator.pop(ctx);
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => DetalleActividadScreen(actividad: actividad),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: LinearProgressIndicator(
+                          minHeight: 8,
+                          value: cuposTot > 0 ? (ocupados / cuposTot).clamp(0.0, 1.0).toDouble() : 0.0,
+                          backgroundColor: AppColors.line,
+                          color: cuposLibres > 0 ? AppColors.primary : AppColors.danger,
                         ),
-                      );
-                      cargarDatos();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
-                      'Ver detalle e inscribirme',
-                      style: TextStyle(fontSize: 16),
+                    const SizedBox(width: 10),
+                    Text(
+                      cuposLibres > 0
+                          ? '$ocupados de $cuposTot · ${cuposLibres == 1 ? '1 cupo' : '$cuposLibres cupos'}'
+                          : 'Partido lleno',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: cuposLibres > 0 ? AppColors.ink : AppColors.danger,
+                      ),
                     ),
-                  ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => abrirDetalle(ctx),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                          side: const BorderSide(color: AppColors.primaryBorder),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: const Text('Ver detalle'),
+                      ),
+                    ),
+                    if (cuposLibres > 0) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 13,
+                        child: ElevatedButton(
+                          onPressed: () => abrirDetalle(ctx),
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          child: const Text('Solicitar unirme'),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ],
             ),
@@ -343,6 +389,7 @@ class MapaScreenState extends State<MapaScreen> {
 
         if (estado == 'CANCELADA' || estado == 'FINALIZADA') continue;
         if (fecha != null && fecha.isBefore(DateTime.now())) continue;
+        if (!_pasaFiltros(item)) continue;
 
         final latRaw = item['latitud'] ?? item['latitude'];
         final lngRaw = item['longitud'] ?? item['longitude'];
@@ -415,7 +462,7 @@ class MapaScreenState extends State<MapaScreen> {
                           padding: const EdgeInsets.all(2.5),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Colors.amber, Colors.deepOrange],
+                              colors: [AppColors.premium, Colors.deepOrange],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
@@ -492,7 +539,9 @@ class MapaScreenState extends State<MapaScreen> {
           ),
         ],
       ),
-      body: FlutterMap(
+      body: Stack(
+        children: [
+      FlutterMap(
         mapController: _mapController,
         options: MapOptions(
           initialCenter: _miUbicacion ?? (marcadores.isNotEmpty ? marcadores.first.point : _centroInicial),
@@ -521,6 +570,77 @@ class MapaScreenState extends State<MapaScreen> {
             },
           ),
           MarkerLayer(markers: marcadores),
+        ],
+      ),
+          Positioned(
+            left: 12,
+            right: 12,
+            top: 10,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Material(
+                  elevation: 3,
+                  borderRadius: BorderRadius.circular(24),
+                  child: TextField(
+                    decoration: InputDecoration(
+                      hintText: 'Buscar comuna o recinto',
+                      prefixIcon: const Icon(Icons.search),
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                    onChanged: (v) => setState(() => _busqueda = v.trim()),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 38,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _deportesFiltro.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (_, i) {
+                      final dep = _deportesFiltro[i];
+                      final sel = _deporteFiltro == dep;
+                      return Material(
+                        color: sel ? AppColors.primary : Colors.white,
+                        elevation: 2,
+                        borderRadius: BorderRadius.circular(19),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(19),
+                          onTap: () => setState(() => _deporteFiltro = dep),
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(dep == 'TODOS' ? 14 : 8, 0, 14, 0),
+                            child: Row(
+                              children: [
+                                if (dep != 'TODOS') ...[
+                                  IconoDeporte(deporte: dep, size: 20),
+                                  const SizedBox(width: 6),
+                                ],
+                                Text(
+                                  dep == 'TODOS' ? 'Todos' : dep,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: sel ? Colors.white : AppColors.ink,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
       floatingActionButton: Padding(
