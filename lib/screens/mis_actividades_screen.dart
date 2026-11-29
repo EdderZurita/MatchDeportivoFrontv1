@@ -93,12 +93,12 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('¿Eliminar actividad?'),
-        content: const Text('Esta acción cancelará la convocatoria deportiva.'),
+        title: const Text('¿Eliminar partido?'),
+        content: const Text('Esta acción cancelará el partido.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Eliminar', style: TextStyle(color: Colors.white)),
           ),
@@ -122,123 +122,163 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     final int cuposDisponibles = act['cupos_disponibles'] ?? 0;
     final int cuposTotales = act['cupos_totales'] ?? 0;
     final String? miEstado = act['mi_estado_inscripcion'];
+    final bool mostrarAcciones = !esInscripcion && !historica;
 
-    return Card(
+    return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      elevation: historica ? 0.5 : 2,
-      color: historica ? Colors.grey.shade100 : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: historica ? Colors.grey.shade300 : Colors.transparent,
-        ),
+      decoration: BoxDecoration(
+        color: historica ? AppColors.surface : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.line),
       ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        title: Text(
-          act['titulo'] ?? 'Sin título',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: historica ? Colors.grey.shade700 : Colors.black87,
-          ),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 4),
-            Text(
-              '$deporte • $comuna',
-              style: TextStyle(fontSize: 13, color: Colors.grey.shade800),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              fechaFormateada,
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Text(
-                  'Cupos libres: $cuposDisponibles de $cuposTotales',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: cuposDisponibles > 0 ? Colors.green.shade800 : Colors.red.shade800,
-                  ),
+      child: Column(
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => DetalleActividadScreen(actividad: act),
                 ),
-                if (esInscripcion && miEstado != null) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: miEstado == 'CONFIRMADA' ? Colors.green.shade100 : Colors.amber.shade100,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      miEstado == 'CONFIRMADA' ? 'Confirmado' : 'Pendiente',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: miEstado == 'CONFIRMADA' ? Colors.green.shade900 : Colors.brown.shade900,
+              );
+              _cargarTodo();
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: historica ? AppColors.line : AppColors.primarySoft,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            deporte,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: historica ? AppColors.muted : AppColors.primaryDark,
+                            ),
+                          ),
+                        ),
                       ),
+                      const SizedBox(width: 8),
+                      if (historica)
+                        _pildora('HISTÓRICO', AppColors.line, AppColors.muted)
+                      else if (esInscripcion && miEstado != null)
+                        miEstado == 'CONFIRMADA'
+                            ? _pildora('Confirmado', AppColors.lime, AppColors.primaryDark)
+                            : _pildora('Pendiente', const Color(0xFFFFF1CC), AppColors.warning),
+                      const Spacer(),
+                      if (esInscripcion)
+                        const Icon(Icons.chevron_right, color: AppColors.muted),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    act['titulo'] ?? 'Sin título',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: historica ? AppColors.muted : AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(Icons.event, size: 16, color: AppColors.muted),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          fechaFormateada,
+                          style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(Icons.place_outlined, size: 16, color: AppColors.muted),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          comuna,
+                          style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Cupos libres: $cuposDisponibles de $cuposTotales',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: historica
+                          ? AppColors.muted
+                          : (cuposDisponibles > 0 ? AppColors.primary : AppColors.danger),
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+          if (mostrarAcciones) ...[
+            const Divider(height: 1, color: AppColors.line),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.edit_outlined, size: 20),
+                    label: const Text('Editar'),
+                    onPressed: () async {
+                      final res = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CrearActividadScreen(actividadExistente: act),
+                        ),
+                      );
+                      if (res == true) _cargarTodo();
+                    },
+                  ),
+                ),
+                Container(width: 1, height: 24, color: AppColors.line),
+                Expanded(
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                    icon: const Icon(Icons.delete_outline, size: 20),
+                    label: const Text('Eliminar'),
+                    onPressed: () => _confirmarEliminacion(act['id']),
+                  ),
+                ),
               ],
             ),
           ],
-        ),
-        isThreeLine: true,
-        onTap: () async {
-          await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => DetalleActividadScreen(actividad: act),
-            ),
-          );
-          _cargarTodo();
-        },
-        trailing: esInscripcion
-            ? const Icon(Icons.chevron_right, color: Colors.grey)
-            : (historica
-            ? Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: Colors.blueGrey.shade100,
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Text(
-            'HISTÓRICO',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              color: Colors.blueGrey.shade900,
-            ),
-          ),
-        )
-            : Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.edit, color: Colors.blue, size: 22),
-              tooltip: 'Editar partido',
-              onPressed: () async {
-                final res = await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => CrearActividadScreen(actividadExistente: act),
-                  ),
-                );
-                if (res == true) _cargarTodo();
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete, color: Colors.red, size: 22),
-              tooltip: 'Eliminar partido',
-              onPressed: () => _confirmarEliminacion(act['id']),
-            ),
-          ],
-        )),
+        ],
+      ),
+    );
+  }
+
+  Widget _pildora(String texto, Color fondo, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: fondo,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        texto,
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color),
       ),
     );
   }
@@ -248,12 +288,12 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         const SizedBox(height: 100),
-        Icon(Icons.sports_soccer_outlined, size: 64, color: Colors.grey.shade400),
+        const Icon(Icons.sports_soccer_outlined, size: 64, color: AppColors.primaryBorder),
         const SizedBox(height: 16),
         Text(
           mensaje,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
+          style: const TextStyle(fontSize: 16, color: AppColors.muted),
         ),
         if (mostrarBotonCrear) ...[
           const SizedBox(height: 16),
@@ -290,7 +330,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.lock_outline, size: 72, color: Colors.grey.shade400),
+                const Icon(Icons.lock_outline, size: 72, color: AppColors.primaryBorder),
                 const SizedBox(height: 16),
                 const Text(
                   'Sesión requerida',
@@ -300,7 +340,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
                 Text(
                   'Debes iniciar sesión para ver y administrar tus partidos.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey.shade600),
+                  style: const TextStyle(color: AppColors.muted),
                 ),
               ],
             ),
@@ -313,7 +353,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: Text('Mis Partidos ($_usuarioActual)'),
+          title: const Text('Mis partidos'),
           actions: [
             IconButton(
               icon: const Icon(Icons.refresh),
@@ -324,7 +364,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
           bottom: TabBar(
             indicatorColor: AppColors.primary,
             labelColor: AppColors.primary,
-            unselectedLabelColor: Colors.grey.shade600,
+            unselectedLabelColor: AppColors.muted,
             tabs: [
               Tab(
                 icon: const Icon(Icons.campaign),
@@ -350,7 +390,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
                 mostrarBotonCrear: true,
               )
                   : ListView.builder(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.fromLTRB(0, 8, 0, 88),
                 itemCount: _organizadas.length,
                 itemBuilder: (context, index) {
                   return _buildTarjetaActividad(
@@ -369,7 +409,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
                 mensaje: 'No estás inscrito en ningún partido actualmente.',
               )
                   : ListView.builder(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.fromLTRB(0, 8, 0, 88),
                 itemCount: _inscripciones.length,
                 itemBuilder: (context, index) {
                   return _buildTarjetaActividad(
