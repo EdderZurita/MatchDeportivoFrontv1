@@ -477,7 +477,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Partido'),
+        title: const SizedBox.shrink(),
         backgroundColor: colorCabecera,
         foregroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
@@ -528,6 +528,16 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: IconoDeporte(deporte: deporteTxt, size: 36),
+                    ),
+                    const SizedBox(width: 12),
+                    const Text(
+                      'Partido',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        height: 1,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const Spacer(),
                     Container(
