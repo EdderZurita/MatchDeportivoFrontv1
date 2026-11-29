@@ -150,135 +150,156 @@ class MapaScreenState extends State<MapaScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: theme.scaffoldBackgroundColor,
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      titulo,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+        final int cuposLibres = int.tryParse('$cupos') ?? 0;
+        final int cuposTot = int.tryParse('$totalCupos') ?? 0;
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.line,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (esPremium) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Colors.amber, Colors.deepOrange],
-                            ),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.workspace_premium, size: 14, color: Colors.white),
-                              SizedBox(width: 4),
-                              Text(
-                                'ORGANIZADOR VIP',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                        const SizedBox(width: 6),
-                      ],
-                      Chip(
-                        label: Text(
+                        child: Text(
                           deporte,
-                          style: TextStyle(
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
                             color: AppColors.primaryDark,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
                           ),
                         ),
-                        backgroundColor: AppColors.primarySoft,
+                      ),
+                    ),
+                    if (esPremium) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Colors.amber, Colors.deepOrange],
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.workspace_premium, size: 14, color: Colors.white),
+                            SizedBox(width: 4),
+                            Text(
+                              'ORGANIZADOR VIP',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  const Icon(Icons.place, size: 18, color: AppColors.primary),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      comuna.isNotEmpty ? '$direccion, $comuna' : direccion,
-                      style: const TextStyle(color: AppColors.muted),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                descripcion,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: isDark ? Colors.grey.shade300 : Colors.grey.shade800,
+                  ],
                 ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  const Icon(Icons.group, size: 20, color: AppColors.primary),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Cupos disponibles: $cupos / $totalCupos',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: cupos > 0 ? Colors.green.shade700 : Colors.red.shade700,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () async {
-                    Navigator.pop(ctx);
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => DetalleActividadScreen(actividad: actividad),
+                const SizedBox(height: 12),
+                Text(
+                  titulo,
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(Icons.place, size: 18, color: AppColors.primary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        comuna.isNotEmpty ? '$direccion, $comuna' : direccion,
+                        style: const TextStyle(color: AppColors.muted),
                       ),
-                    );
-                    cargarDatos();
-                  },
-                  icon: const Icon(Icons.sports_handball),
-                  label: const Text('Ver Detalle e Inscribirme'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  descripcion,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: isDark ? Colors.grey.shade300 : AppColors.muted,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Cupos libres: $cuposLibres de $cuposTot',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: cuposLibres > 0 ? AppColors.primary : AppColors.danger,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    minHeight: 8,
+                    value: cuposTot > 0
+                        ? ((cuposTot - cuposLibres) / cuposTot).clamp(0.0, 1.0).toDouble()
+                        : 0.0,
+                    backgroundColor: AppColors.line,
+                    color: cuposLibres > 0 ? AppColors.primary : AppColors.danger,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      Navigator.pop(ctx);
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => DetalleActividadScreen(actividad: actividad),
+                        ),
+                      );
+                      cargarDatos();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Text(
+                      'Ver detalle e inscribirme',
+                      style: TextStyle(fontSize: 16),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -461,8 +482,7 @@ class MapaScreenState extends State<MapaScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mapa de Actividades'),
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        title: const Text('Mapa'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -509,7 +529,7 @@ class MapaScreenState extends State<MapaScreen> {
           onPressed: _obteniendoGps ? null : () => _determinarPosicionInicial(centrarCamara: true),
           tooltip: 'Mi ubicación',
           backgroundColor: Colors.white,
-          foregroundColor: Colors.blueAccent,
+          foregroundColor: AppColors.primary,
           child: _obteniendoGps
               ? const SizedBox(
             width: 16,
