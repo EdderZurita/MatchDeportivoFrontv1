@@ -1,6 +1,7 @@
 import 'dart:convert';
 import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import '../config/app_config.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:http/http.dart' as http;
@@ -698,7 +699,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 ),
                 children: [
                   TileLayer(
-                    urlTemplate: 'https://api.maptiler.com/maps/dataviz/{z}/{x}/{y}.png?key=e4xPAyc5rrsbCKddop5Z',
+                    urlTemplate: AppConfig.mapTilesUrl,
                     userAgentPackageName: 'com.example.matchdeportivo',
                     maxNativeZoom: 19,
                   ),
