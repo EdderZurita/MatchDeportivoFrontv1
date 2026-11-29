@@ -980,7 +980,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.location_on, color: Color(0xFF2E7D32)),
-                  title: const Text('Comuna / Sector habitual', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  title: const Text('Comuna / Sector habitual', style: TextStyle(fontSize: 12, color: Color(0xFF5B6A60))),
                   subtitle: Text(
                     comuna.isNotEmpty ? comuna : 'Sin comuna asignada',
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
@@ -989,7 +989,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.sports_soccer, color: Color(0xFF2E7D32)),
-                  title: const Text('Deporte Principal', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  title: const Text('Deporte Principal', style: TextStyle(fontSize: 12, color: Color(0xFF5B6A60))),
                   subtitle: Text(
                     deporte,
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
@@ -998,7 +998,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.fitness_center, color: Color(0xFF2E7D32)),
-                  title: const Text('Nivel de Habilidad', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                  title: const Text('Nivel de Habilidad', style: TextStyle(fontSize: 12, color: Color(0xFF5B6A60))),
                   subtitle: Row(
                     children: [
                       Chip(
@@ -1016,7 +1016,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text('Biografía Atlética:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                const Text('Biografía Atlética:', style: TextStyle(fontSize: 12, color: Color(0xFF5B6A60))),
                 const SizedBox(height: 4),
                 Text(
                   bio.isNotEmpty ? bio : 'No has agregado una descripción atlética aún.',
@@ -1184,10 +1184,10 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: _cerrarSesion,
-          icon: const Icon(Icons.logout, color: Colors.red),
-          label: const Text('Cerrar Sesión', style: TextStyle(color: Colors.red)),
+          icon: const Icon(Icons.logout, color: Color(0xFFB3261E)),
+          label: const Text('Cerrar Sesión', style: TextStyle(color: Color(0xFFB3261E))),
           style: OutlinedButton.styleFrom(
-            side: const BorderSide(color: Colors.red),
+            side: const BorderSide(color: Color(0xFFB3261E)),
             padding: const EdgeInsets.symmetric(vertical: 12),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),

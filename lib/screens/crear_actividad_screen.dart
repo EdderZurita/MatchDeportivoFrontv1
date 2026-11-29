@@ -330,7 +330,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Entendido', style: TextStyle(color: Colors.grey)),
+            child: const Text('Entendido', style: TextStyle(color: Color(0xFF5B6A60))),
           ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
@@ -422,12 +422,12 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(esEdicion ? 'Editar Actividad' : 'Nueva Convocatoria'),
+        title: Text(esEdicion ? 'Editar Partido' : 'Crear Partido'),
       ),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 32 + MediaQuery.of(context).viewPadding.bottom),
           children: [
             TextFormField(
               controller: _tituloCtrl,
@@ -469,7 +469,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
 
             // SECCIÓN: LOCALIZACIÓN DEL RECINTO
             const Text(
-              'Ubicación del Encuentro',
+              'Ubicación del Partido',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 8),
@@ -668,7 +668,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               onPressed: _guardando ? null : _guardar,
               child: _guardando
                   ? const CircularProgressIndicator(color: Colors.white)
-                  : Text(esEdicion ? 'Actualizar Actividad' : 'Publicar Actividad'),
+                  : Text(esEdicion ? 'Actualizar Partido' : 'Publicar Partido'),
             ),
           ],
         ),

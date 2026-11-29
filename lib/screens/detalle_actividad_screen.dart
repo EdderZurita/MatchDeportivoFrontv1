@@ -277,16 +277,16 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
       appBar: AppBar(
         title: Text(_actividad['titulo'] ?? 'Detalle del Partido'),
         actions: [
-          if (_puedeChatear)
+          if (_puedeChatear && !(esPasada && confirmados.isEmpty))
             IconButton(
               icon: const Icon(Icons.chat_bubble_outline),
-              tooltip: 'Chat de la Convocatoria',
+              tooltip: 'Chat del Partido',
               onPressed: _abrirChat,
             ),
           if (_esOrganizador && !esPasada)
             IconButton(
               icon: const Icon(Icons.edit),
-              tooltip: 'Editar Convocatoria',
+              tooltip: 'Editar Partido',
               onPressed: () async {
                 final editado = await Navigator.push(
                   context,
@@ -442,7 +442,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Cupos Disponibles: $cuposLibres / $cuposTotales',
+                          'Cupos libres: $cuposLibres de $cuposTotales',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color: cuposLibres > 0 ? Colors.green.shade800 : Colors.red.shade800,
@@ -458,7 +458,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
           const SizedBox(height: 16),
 
           // 2. Botón de Chat del Partido (RF-16)
-          if (_puedeChatear) ...[
+          if (_puedeChatear && !(esPasada && confirmados.isEmpty)) ...[
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.deepOrange,
@@ -478,19 +478,31 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
 
           // 3. Botones de acción del participante
           if (esPasada) ...[
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blueGrey.shade700,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.blueGrey.shade50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.blueGrey.shade200),
               ),
-              onPressed: null,
-              icon: const Icon(Icons.event_available),
-              label: const Text('Partido Concluido • Califica a tus compañeros abajo'),
+              child: Row(
+                children: [
+                  Icon(Icons.event_available, color: Colors.blueGrey.shade800),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      confirmados.isEmpty
+                          ? 'Este partido ya terminó.'
+                          : 'Partido concluido. Califica a tus compañeros más abajo.',
+                      style: TextStyle(color: Colors.blueGrey.shade900, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
             ),
 
             // RF-27: Botón para calificar y dejar reseña sobre el partido, recinto y organización
-            if (yoParticipe) ...[
+            if (yoParticipe && (confirmados.isNotEmpty || !_esOrganizador)) ...[
               const SizedBox(height: 10),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
@@ -501,7 +513,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                 ),
                 icon: const Icon(Icons.rate_review_outlined),
                 label: const Text(
-                  'Evaluar Encuentro y Recinto',
+                  'Evaluar Partido y Recinto',
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                 ),
                 onPressed: _abrirDialogoResenaActividad,
@@ -560,7 +572,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                   ),
                   child: const Text(
                     'Fuiste retirado de esta convocatoria por el organizador.',
-                    style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: Color(0xFFB3261E), fontWeight: FontWeight.w600),
                     textAlign: TextAlign.center,
                   ),
                 )
@@ -581,7 +593,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     onPressed: null,
-                    child: Text(estado == 'LLENA' ? 'Cupos Agotados' : 'Convocatoria Finalizada'),
+                    child: Text(estado == 'LLENA' ? 'Cupos Agotados' : 'Partido Finalizado'),
                   ),
             const SizedBox(height: 20),
           ],
@@ -639,7 +651,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                           ),
                         ),
                         title: Text(nombre, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: const Text('Toca para ver perfil'),
+                        
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -756,7 +768,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                       ],
                     ],
                   ),
-                  subtitle: const Text('Confirmado • Toca para ver perfil'),
+                  subtitle: const Text('Confirmado'),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

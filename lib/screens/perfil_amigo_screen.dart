@@ -212,7 +212,7 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                   ),
                   if (bio.isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    const Text('Biografía:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    const Text('Biografía:', style: TextStyle(fontSize: 12, color: Color(0xFF5B6A60))),
                     const SizedBox(height: 2),
                     Text(bio, style: const TextStyle(fontSize: 14)),
                   ],
@@ -266,7 +266,7 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
 
           // 4. Historial de Participación Deportiva (RF-7)
           Text(
-            'Historial de Convocatorias (${_historial.length})',
+            'Historial de Partidos (${_historial.length})',
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
