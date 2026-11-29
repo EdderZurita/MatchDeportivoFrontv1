@@ -6,6 +6,7 @@ import '../widgets/resena_actividad_dialog.dart';
 import 'crear_actividad_screen.dart';
 import 'chat_screen.dart';
 import 'perfil_amigo_screen.dart';
+import '../utils/deporte_icono.dart';
 
 class DetalleActividadScreen extends StatefulWidget {
   final Map<String, dynamic> actividad;
@@ -73,7 +74,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Debes iniciar sesión para ingresar al chat.'),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
         ),
       );
       return;
@@ -139,7 +140,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Ya enviaste tu reseña general para este encuentro.'),
-          backgroundColor: Colors.blueGrey,
+          backgroundColor: AppColors.muted,
         ),
       );
       return;
@@ -167,7 +168,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(res['detail']),
-        backgroundColor: res['exito'] ? Colors.green : Colors.red,
+        backgroundColor: res['exito'] ? AppColors.primary : AppColors.danger,
       ),
     );
     if (res['exito']) _recargarDetalles();
@@ -182,7 +183,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Volver')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Confirmar', style: TextStyle(color: Colors.white)),
           ),
@@ -200,7 +201,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(res['detail']),
-        backgroundColor: res['exito'] ? Colors.orange : Colors.red,
+        backgroundColor: res['exito'] ? AppColors.warning : AppColors.danger,
       ),
     );
     if (res['exito']) _recargarDetalles();
@@ -221,7 +222,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: nuevoEstado == 'CONFIRMADA' ? Colors.green : Colors.red,
+              backgroundColor: nuevoEstado == 'CONFIRMADA' ? AppColors.primary : AppColors.danger,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Confirmar', style: TextStyle(color: Colors.white)),
@@ -241,7 +242,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Participante actualizado: $nuevoEstado'),
-          backgroundColor: nuevoEstado == 'CONFIRMADA' ? Colors.green : Colors.orange,
+          backgroundColor: nuevoEstado == 'CONFIRMADA' ? AppColors.primary : AppColors.warning,
         ),
       );
       _recargarDetalles();
@@ -249,7 +250,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('No se pudo modificar al participante o no quedan cupos libres.'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
         ),
       );
     }
@@ -277,6 +278,189 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
     );
   }
 
+  (int, String) _idNombre(dynamic p) {
+    final int uId = (p['usuario'] is int)
+        ? p['usuario']
+        : (p['usuario'] is Map ? p['usuario']['id'] : int.tryParse(p['usuario'].toString()) ?? 0);
+    final String nombre = p['usuario_nombre'] ??
+        (p['usuario'] is Map ? p['usuario']['username'] : 'Jugador');
+    return (uId, nombre);
+  }
+
+  static const List<String> _meses = [
+    'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+  ];
+
+  Widget _contenedorBarra(Widget hijo) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: AppColors.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: hijo,
+        ),
+      ),
+    );
+  }
+
+  Widget _botonChat() {
+    return SizedBox(
+      width: 52,
+      height: 52,
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          padding: EdgeInsets.zero,
+          side: const BorderSide(color: AppColors.primary),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        onPressed: _abrirChat,
+        child: const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
+      ),
+    );
+  }
+
+  /// Barra fija inferior con la acción principal según el estado del usuario.
+  Widget? _barraAcciones({
+    required bool esPasada,
+    required String estado,
+    required int cuposLibres,
+    required List<dynamic> confirmados,
+    required bool yoParticipe,
+  }) {
+    final bool hayChat = _puedeChatear && !(esPasada && confirmados.isEmpty);
+    final estiloPrincipal = ElevatedButton.styleFrom(
+      minimumSize: const Size.fromHeight(52),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    );
+    final estiloPeligro = OutlinedButton.styleFrom(
+      foregroundColor: AppColors.danger,
+      side: const BorderSide(color: AppColors.danger),
+      minimumSize: const Size.fromHeight(52),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    );
+
+    if (esPasada) {
+      final bool puedeEvaluar = yoParticipe && (confirmados.isNotEmpty || !_esOrganizador);
+      if (!puedeEvaluar && !hayChat) return null;
+      return _contenedorBarra(
+        Row(
+          children: [
+            Expanded(
+              child: puedeEvaluar
+                  ? ElevatedButton(
+                      style: estiloPrincipal,
+                      onPressed: _abrirDialogoResenaActividad,
+                      child: const Text('Evaluar partido y recinto', style: TextStyle(fontSize: 16)),
+                    )
+                  : OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      onPressed: _abrirChat,
+                      child: const Text('Ver chat', style: TextStyle(fontSize: 16)),
+                    ),
+            ),
+            if (puedeEvaluar && hayChat) ...[
+              const SizedBox(width: 10),
+              _botonChat(),
+            ],
+          ],
+        ),
+      );
+    }
+
+    if (_esOrganizador) {
+      if (!hayChat) return null;
+      return _contenedorBarra(
+        ElevatedButton.icon(
+          style: estiloPrincipal,
+          onPressed: _abrirChat,
+          icon: const Icon(Icons.forum_outlined),
+          label: const Text('Abrir chat del partido', style: TextStyle(fontSize: 16)),
+        ),
+      );
+    }
+
+    if (_estoyConfirmado) {
+      return _contenedorBarra(
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                style: estiloPeligro,
+                onPressed: _procesandoAccion ? null : _abandonar,
+                child: const Text('Abandonar partido', style: TextStyle(fontSize: 16)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            _botonChat(),
+          ],
+        ),
+      );
+    }
+
+    if (_estoyPendiente) {
+      return _contenedorBarra(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Tu solicitud fue enviada. Esperando aprobación del organizador.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: AppColors.warning),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              style: estiloPeligro,
+              onPressed: _procesandoAccion ? null : _abandonar,
+              child: const Text('Cancelar solicitud de cupo', style: TextStyle(fontSize: 16)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_fuiExpulsado) {
+      return _contenedorBarra(
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFBE4E2),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const Text(
+            'Fuiste retirado de este partido por el organizador.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700),
+          ),
+        ),
+      );
+    }
+
+    if (estado == 'ABIERTA' && cuposLibres > 0) {
+      return _contenedorBarra(
+        ElevatedButton(
+          style: estiloPrincipal,
+          onPressed: _procesandoAccion ? null : _inscribirme,
+          child: const Text('Solicitar unirme al partido', style: TextStyle(fontSize: 16)),
+        ),
+      );
+    }
+
+    return _contenedorBarra(
+      ElevatedButton(
+        style: estiloPrincipal,
+        onPressed: null,
+        child: Text(estado == 'LLENA' ? 'Cupos agotados' : 'Partido finalizado', style: const TextStyle(fontSize: 16)),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final fecha = DateTime.tryParse(_actividad['fecha_hora'] ?? '') ?? DateTime.now();
@@ -295,21 +479,36 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
     final confirmados = _participantes.where((p) => p['estado'] == 'CONFIRMADA').toList();
     final pendientes = _participantes.where((p) => p['estado'] == 'PENDIENTE').toList();
     final bool yoParticipe = _esOrganizador || _estoyConfirmado;
+    final int cuposLibresN = int.tryParse('$cuposLibres') ?? 0;
+    final int cuposTotalesN = int.tryParse('$cuposTotales') ?? 0;
+    final bool mostrarGestion = confirmados.isNotEmpty &&
+        ((esPasada && yoParticipe) || (_esOrganizador && !esPasada));
+    final Color colorCabecera = esPasada ? const Color(0xFF37474F) : AppColors.primaryDark;
+    final String deporteTxt = '${_actividad['deporte_display'] ?? _actividad['deporte'] ?? 'Deporte'}';
+    final String nivelTxt = {
+      'PRINCIPIANTE': 'Principiante',
+      'INTERMEDIO': 'Intermedio',
+      'AVANZADO': 'Avanzado',
+    }['${_actividad['nivel_esperado'] ?? ''}'] ?? '';
+    final String etiquetaEstado = esPasada
+        ? 'Terminó el ${fecha.day} ${_meses[fecha.month - 1]}'
+        : estado == 'ABIERTA'
+            ? 'Abierta · $cuposLibresN ${cuposLibresN == 1 ? 'cupo' : 'cupos'}'
+            : estado == 'LLENA'
+                ? 'Llena'
+                : '$estado';
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_actividad['titulo'] ?? 'Detalle del Partido'),
+        title: const Text('Partido'),
+        backgroundColor: colorCabecera,
+        foregroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
         actions: [
-          if (_puedeChatear && !(esPasada && confirmados.isEmpty))
-            IconButton(
-              icon: const Icon(Icons.chat_bubble_outline),
-              tooltip: 'Chat del Partido',
-              onPressed: _abrirChat,
-            ),
           if (_esOrganizador && !esPasada)
             IconButton(
               icon: const Icon(Icons.edit),
-              tooltip: 'Editar Partido',
+              tooltip: 'Editar partido',
               onPressed: () async {
                 final editado = await Navigator.push(
                   context,
@@ -322,6 +521,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
             ),
           IconButton(
             icon: const Icon(Icons.refresh),
+            tooltip: 'Actualizar',
             onPressed: _recargarDetalles,
           ),
         ],
@@ -329,46 +529,35 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
       body: _cargando
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.zero,
         children: [
-          // 1. Tarjeta principal del partido
+          // Cabecera con lo que se decide primero: qué, cuándo y dónde
           Container(
-            padding: const EdgeInsets.all(18),
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 22),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.line),
+              color: colorCabecera,
+              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Flexible(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: AppColors.primarySoft,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          _actividad['deporte_display'] ?? _actividad['deporte'] ?? 'DEPORTE',
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                            color: AppColors.primaryDark,
-                          ),
-                        ),
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
                       ),
+                      child: IconoDeporte(deporte: deporteTxt, size: 36),
                     ),
-                    const SizedBox(width: 8),
+                    const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: esPasada
-                            ? AppColors.line
+                            ? Colors.white
                             : estado == 'ABIERTA'
                                 ? AppColors.lime
                                 : estado == 'LLENA'
@@ -377,12 +566,12 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        estadoVisual,
+                        etiquetaEstado,
                         style: TextStyle(
-                          fontWeight: FontWeight.w800,
                           fontSize: 12,
+                          fontWeight: FontWeight.w800,
                           color: esPasada
-                              ? AppColors.muted
+                              ? const Color(0xFF37474F)
                               : estado == 'ABIERTA'
                                   ? AppColors.primaryDark
                                   : estado == 'LLENA'
@@ -395,235 +584,143 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  _actividad['titulo'] ?? '',
-                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.2),
+                  (nivelTxt.isEmpty ? deporteTxt : '$deporteTxt · $nivelTxt').toUpperCase(),
+                  style: const TextStyle(
+                    color: AppColors.lime,
+                    fontSize: 12,
+                    letterSpacing: 1,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
                 Text(
-                  _actividad['descripcion'] ?? 'Sin descripción adicional.',
-                  style: const TextStyle(color: AppColors.muted, height: 1.4),
-                ),
-                const SizedBox(height: 16),
-                _filaDato(
-                  Icons.calendar_month,
-                  '${fecha.day}/${fecha.month}/${fecha.year} a las ${fecha.hour.toString().padLeft(2, '0')}:${fecha.minute.toString().padLeft(2, '0')} hrs',
-                ),
-                const SizedBox(height: 10),
-                _filaDato(Icons.location_on, '${_actividad['direccion']}, ${_actividad['comuna']}'),
-                const SizedBox(height: 10),
-
-                // Fila del Organizador con opción de calificar si ya concluyó el partido
-                InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => _abrirPerfilUsuario(
-                    usuarioId: organizadorId,
-                    username: organizadorNombre,
-                  ),
-                  child: Row(
-                    children: [
-                      _iconoDato(Icons.person),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text.rich(
-                          TextSpan(
-                            text: 'Organiza ',
-                            style: const TextStyle(color: AppColors.muted),
-                            children: [
-                              TextSpan(
-                                text: organizadorNombre,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      if (esPasada && !_esOrganizador && _estoyConfirmado && organizadorId > 0)
-                        IconButton(
-                          icon: const Icon(Icons.star_rate, color: AppColors.premium),
-                          tooltip: 'Calificar organizador',
-                          onPressed: () => _abrirDialogoCalificacion(
-                            usuarioId: organizadorId,
-                            username: organizadorNombre,
-                          ),
-                        ),
-                      const Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
-                    ],
+                  _actividad['titulo'] ?? '',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 26,
+                    height: 1.15,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 Row(
                   children: [
+                    const Icon(Icons.calendar_month, size: 18, color: Colors.white70),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${fecha.day}/${fecha.month} · ${fecha.hour.toString().padLeft(2, '0')}:${fecha.minute.toString().padLeft(2, '0')} hrs',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(Icons.place, size: 18, color: Colors.white70),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Cupos libres: $cuposLibres de $cuposTotales',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: cuposLibres > 0 ? AppColors.primary : AppColors.danger,
-                        ),
+                        '${_actividad['direccion']}, ${_actividad['comuna']}',
+                        style: const TextStyle(color: Colors.white),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    minHeight: 8,
-                    value: (cuposTotales is num && cuposTotales > 0 && cuposLibres is num)
-                        ? ((cuposTotales - cuposLibres) / cuposTotales).clamp(0.0, 1.0).toDouble()
-                        : 0.0,
-                    backgroundColor: AppColors.line,
-                    color: cuposLibres > 0 ? AppColors.primary : AppColors.danger,
-                  ),
-                ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-
-          // 2. Botón de Chat del Partido (RF-16)
-          if (_puedeChatear && !(esPasada && confirmados.isEmpty)) ...[
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              onPressed: _abrirChat,
-              icon: const Icon(Icons.forum_outlined),
-              label: const Text(
-                'Abrir Chat del Partido',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+          if ('${_actividad['descripcion'] ?? ''}'.trim().isNotEmpty) ...[
+            Text(
+              '${_actividad['descripcion']}',
+              style: const TextStyle(color: AppColors.muted, height: 1.4),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
           ],
 
-          // 3. Botones de acción del participante
+          // Organizador, con opción de calificar si ya concluyó el partido
+          InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => _abrirPerfilUsuario(
+              usuarioId: organizadorId,
+              username: organizadorNombre,
+            ),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 18,
+                    backgroundColor: AppColors.primarySoft,
+                    child: Text(
+                      organizadorNombre.isNotEmpty ? organizadorNombre[0].toUpperCase() : 'O',
+                      style: const TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        text: organizadorNombre,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                        children: const [
+                          TextSpan(
+                            text: ' organiza',
+                            style: TextStyle(fontWeight: FontWeight.w400, color: AppColors.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (esPasada && !_esOrganizador && _estoyConfirmado && organizadorId > 0)
+                    IconButton(
+                      icon: const Icon(Icons.star_rate, color: AppColors.premium),
+                      tooltip: 'Calificar organizador',
+                      onPressed: () => _abrirDialogoCalificacion(
+                        usuarioId: organizadorId,
+                        username: organizadorNombre,
+                      ),
+                    ),
+                  const Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+
           if (esPasada) ...[
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.blueGrey.shade50,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.blueGrey.shade200),
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.line),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.event_available, color: Colors.blueGrey.shade800),
+                  const Icon(Icons.event_available, color: AppColors.muted),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       confirmados.isEmpty
                           ? 'Este partido ya terminó.'
                           : 'Partido concluido. Califica a tus compañeros más abajo.',
-                      style: TextStyle(color: Colors.blueGrey.shade900, fontWeight: FontWeight.w600),
+                      style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],
               ),
             ),
-
-            // RF-27: Botón para calificar y dejar reseña sobre el partido, recinto y organización
-            if (yoParticipe && (confirmados.isNotEmpty || !_esOrganizador)) ...[
-              const SizedBox(height: 10),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-                icon: const Icon(Icons.rate_review_outlined),
-                label: const Text(
-                  'Evaluar Partido y Recinto',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                ),
-                onPressed: _abrirDialogoResenaActividad,
-              ),
-            ],
-            const SizedBox(height: 20),
-          ] else if (!_esOrganizador) ...[
-            if (_estoyConfirmado)
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.danger,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                onPressed: _procesandoAccion ? null : _abandonar,
-                icon: const Icon(Icons.exit_to_app),
-                label: const Text('Abandonar Partido (Liberar Cupo)'),
-              )
-            else if (_estoyPendiente)
-              Column(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.amber.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.amber.shade300),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.hourglass_top, color: Colors.amber),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Tu solicitud fue enviada. Esperando aprobación del organizador.',
-                            style: TextStyle(fontSize: 13, color: Colors.brown),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton(
-                    onPressed: _procesandoAccion ? null : _abandonar,
-                    child: const Text('Cancelar Solicitud de Cupo', style: TextStyle(color: AppColors.danger)),
-                  ),
-                ],
-              )
-            else if (_fuiExpulsado)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.red.shade300),
-                  ),
-                  child: const Text(
-                    'Fuiste retirado de este partido por el organizador.',
-                    style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600),
-                    textAlign: TextAlign.center,
-                  ),
-                )
-              else if (estado == 'ABIERTA' && cuposLibres > 0)
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    onPressed: _procesandoAccion ? null : _inscribirme,
-                    icon: const Icon(Icons.check_circle_outline),
-                    label: const Text('Solicitar Inscripción al Partido'),
-                  )
-                else
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    onPressed: null,
-                    child: Text(estado == 'LLENA' ? 'Cupos Agotados' : 'Partido Finalizado'),
-                  ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
           ],
 
           // 4. APARTADO RF-14: SOLICITUDES PENDIENTES (Solo para el Organizador)
@@ -704,52 +801,89 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
             const SizedBox(height: 18),
           ],
 
-          // 5. LISTA DE PARTICIPANTES CONFIRMADOS (RF-18: Calificaciones post-partido)
+          // 5. JUGADORES: avatares (con cupos libres vacíos) y, si hay acciones, la lista
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
+              const Expanded(
                 child: Text(
-                  'Jugadores Confirmados (${confirmados.length})',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  'Jugadores',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                 ),
               ),
-              if (_esOrganizador) ...[
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: AppColors.primaryBorder),
-                  ),
-                  child: Text(
-                    'Organizador',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primaryDark,
-                    ),
-                  ),
-                ),
-              ],
+              Text(
+                esPasada ? 'Jugaron ${confirmados.length}' : '${confirmados.length} de $cuposTotalesN',
+                style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary),
+              ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            esPasada
-                ? 'Toca la estrella para calificar a tus compañeros de juego'
-                : 'Toca a cualquier jugador para ver su perfil e historial deportivo',
-            style: const TextStyle(fontSize: 12, color: AppColors.muted),
-          ),
-          const SizedBox(height: 8),
-
-          if (confirmados.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16.0),
-              child: Text('Aún no hay jugadores confirmados en este partido.', textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          if (esPasada && confirmados.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: const Text(
+                'Nadie se inscribió en este partido. Calificar no está disponible.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.muted),
+              ),
             )
           else
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                ...confirmados.map((p) {
+                  final (uId, nombre) = _idNombre(p);
+                  return InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => _abrirPerfilUsuario(usuarioId: uId, username: nombre),
+                    child: Tooltip(
+                      message: nombre,
+                      child: CircleAvatar(
+                        radius: 22,
+                        backgroundColor: AppColors.primary,
+                        child: Text(
+                          nombre.isNotEmpty ? nombre[0].toUpperCase() : 'J',
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+                if (!esPasada)
+                  ...List.generate(
+                    cuposLibresN.clamp(0, 20),
+                    (_) => Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.primaryBorder, width: 1.6),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          if (mostrarGestion) ...[
+            const SizedBox(height: 18),
+            Text(
+              esPasada ? 'Calificar jugadores' : 'Gestionar jugadores',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              esPasada
+                  ? 'Toca la estrella para calificar a tus compañeros de juego'
+                  : 'Toca a un jugador para ver su perfil e historial deportivo',
+              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            ),
+            const SizedBox(height: 8),
+          ],
+
+          if (mostrarGestion)
             ...confirmados.map((p) {
               final int uId = (p['usuario'] is int)
                   ? p['usuario']
@@ -826,8 +960,20 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                 ),
               );
             }),
+              ],
+            ),
+          ),
         ],
       ),
+      bottomNavigationBar: _cargando
+          ? null
+          : _barraAcciones(
+              esPasada: esPasada,
+              estado: '$estado',
+              cuposLibres: cuposLibresN,
+              confirmados: confirmados,
+              yoParticipe: yoParticipe,
+            ),
     );
   }
 }
