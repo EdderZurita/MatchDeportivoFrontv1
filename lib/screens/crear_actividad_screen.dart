@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:http/http.dart' as http;
 import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
+import '../utils/deporte_icono.dart';
 import 'suscripcion_premium_screen.dart';
 
 class CrearActividadScreen extends StatefulWidget {
@@ -39,7 +40,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
   bool _obteniendoGps = false;
 
   final List<Map<String, String>> _deportes = [
-    {'val': 'FUTBOL', 'label': 'Fútbol / Pichanga'},
+    {'val': 'FUTBOL', 'label': 'Fútbol'},
     {'val': 'BASKETBOL', 'label': 'Básquetbol'},
     {'val': 'PADEL', 'label': 'Pádel'},
     {'val': 'TENIS', 'label': 'Tenis'},
@@ -297,7 +298,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('La hora seleccionada ya pasó. Elige un horario futuro.'),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
         ),
       );
       return;
@@ -315,7 +316,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Row(
           children: [
-            Icon(Icons.workspace_premium, color: Colors.amber, size: 28),
+            Icon(Icons.workspace_premium, color: AppColors.premium, size: 28),
             SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -368,7 +369,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('No puedes crear o editar partidos con fechas en el pasado.'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
         ),
       );
       return;
@@ -411,12 +412,222 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(mensajeError),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.danger,
           ),
         );
       }
     }
   }
+
+  static const _meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  static const _dias = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+
+  int get _cupos => int.tryParse(_cuposCtrl.text.trim()) ?? 10;
+
+  void _cambiarCupos(int delta) {
+    final nuevo = (_cupos + delta).clamp(1, 50);
+    setState(() => _cuposCtrl.text = nuevo.toString());
+  }
+
+  void _fijarFecha(DateTime d) => setState(() => _fechaHora = d);
+
+  bool _mismaFecha(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  String _textoFecha() {
+    final hoy = DateTime.now();
+    final manana = hoy.add(const Duration(days: 1));
+    final hh = _fechaHora.hour.toString().padLeft(2, '0');
+    final mm = _fechaHora.minute.toString().padLeft(2, '0');
+    String dia;
+    if (_mismaFecha(_fechaHora, hoy)) {
+      dia = 'Hoy';
+    } else if (_mismaFecha(_fechaHora, manana)) {
+      dia = 'Mañana';
+    } else {
+      dia = '${_dias[_fechaHora.weekday - 1]} ${_fechaHora.day} ${_meses[_fechaHora.month - 1]}';
+    }
+    return '$dia · $hh:$mm hrs';
+  }
+
+  Widget _chipSeleccion({
+    required bool activo,
+    required VoidCallback? onTap,
+    required Widget hijo,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: activo ? AppColors.primarySoft : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: activo ? AppColors.primary : AppColors.line,
+            width: activo ? 1.6 : 1,
+          ),
+        ),
+        child: hijo,
+      ),
+    );
+  }
+
+  Widget _selectorDeporte() {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: _deportes.map((d) {
+        final activo = _deporte == d['val'];
+        return _chipSeleccion(
+          activo: activo,
+          onTap: () => setState(() => _deporte = d['val']!),
+          hijo: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconoDeporte(deporte: d['val'], size: 28),
+              const SizedBox(width: 8),
+              Text(
+                d['label']!,
+                style: TextStyle(
+                  fontWeight: activo ? FontWeight.w800 : FontWeight.w600,
+                  color: activo ? AppColors.primaryDark : AppColors.ink,
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _selectorNivel() {
+    const niveles = [
+      ['PRINCIPIANTE', 'Principiante'],
+      ['INTERMEDIO', 'Intermedio'],
+      ['AVANZADO', 'Avanzado'],
+    ];
+    return Row(
+      children: [
+        for (int i = 0; i < niveles.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: _chipSeleccion(
+              activo: _nivel == niveles[i][0],
+              onTap: () => setState(() => _nivel = niveles[i][0]),
+              hijo: Center(
+                child: Text(
+                  niveles[i][1],
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: _nivel == niveles[i][0] ? FontWeight.w800 : FontWeight.w600,
+                    color: _nivel == niveles[i][0] ? AppColors.primaryDark : AppColors.ink,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _botonRedondo(IconData icono, VoidCallback? onTap) {
+    return InkWell(
+      customBorder: const CircleBorder(),
+      onTap: onTap,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: onTap == null ? AppColors.line : AppColors.primarySoft,
+          border: Border.all(color: onTap == null ? AppColors.line : AppColors.primaryBorder),
+        ),
+        child: Icon(icono, color: onTap == null ? AppColors.muted : AppColors.primary),
+      ),
+    );
+  }
+
+  Widget _selectorCupos() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.groups_outlined, color: AppColors.primary),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Text('Cupos de jugadores',
+                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+          ),
+          _botonRedondo(Icons.remove, _cupos > 1 ? () => _cambiarCupos(-1) : null),
+          SizedBox(
+            width: 48,
+            child: Text(
+              '$_cupos',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink),
+            ),
+          ),
+          _botonRedondo(Icons.add, _cupos < 50 ? () => _cambiarCupos(1) : null),
+        ],
+      ),
+    );
+  }
+
+  Widget _atajosHora() {
+    final ahora = DateTime.now();
+    final hoy20 = DateTime(ahora.year, ahora.month, ahora.day, 20, 0);
+    final man = ahora.add(const Duration(days: 1));
+    final man20 = DateTime(man.year, man.month, man.day, 20, 0);
+    final en2h = DateTime(ahora.year, ahora.month, ahora.day, ahora.hour + 2, 0);
+
+    bool es(DateTime d) => _fechaHora.year == d.year && _fechaHora.month == d.month &&
+        _fechaHora.day == d.day && _fechaHora.hour == d.hour && _fechaHora.minute == d.minute;
+
+    Widget atajo(String texto, DateTime d) => _chipSeleccion(
+          activo: es(d),
+          onTap: () => _fijarFecha(d),
+          hijo: Text(texto,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: es(d) ? FontWeight.w800 : FontWeight.w600,
+                color: es(d) ? AppColors.primaryDark : AppColors.ink,
+              )),
+        );
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        if (en2h.isAfter(ahora)) atajo('En 2 horas', en2h),
+        if (hoy20.isAfter(ahora)) atajo('Hoy 20:00', hoy20),
+        atajo('Mañana 20:00', man20),
+        _chipSeleccion(
+          activo: false,
+          onTap: _seleccionarFechaHora,
+          hijo: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.edit_calendar_outlined, size: 18, color: AppColors.primary),
+              SizedBox(width: 6),
+              Text('Elegir', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _etiqueta(String t) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.muted)),
+      );
 
   Widget _tituloSeccion(String texto) {
     return Padding(
@@ -477,64 +688,37 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               validator: (v) => v!.isEmpty ? 'Ingresa un título' : null,
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _deporte,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Deporte *', border: OutlineInputBorder()),
-              items: _deportes.map((d) => DropdownMenuItem(
-                value: d['val'],
-                child: Text(d['label']!, overflow: TextOverflow.ellipsis),
-              )).toList(),
-              onChanged: (v) => setState(() => _deporte = v!),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _nivel,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Nivel esperado *', border: OutlineInputBorder()),
-              items: const [
-                DropdownMenuItem(value: 'PRINCIPIANTE', child: Text('Principiante')),
-                DropdownMenuItem(value: 'INTERMEDIO', child: Text('Intermedio')),
-                DropdownMenuItem(value: 'AVANZADO', child: Text('Avanzado')),
-              ],
-              onChanged: (v) => setState(() => _nivel = v!),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _cuposCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Cupos totales de jugadores *', border: OutlineInputBorder()),
-              validator: (v) => (int.tryParse(v ?? '') ?? 0) <= 0 ? 'Mínimo 1 cupo' : null,
-            ),
+            const SizedBox(height: 16),
+            _etiqueta('Deporte'),
+            _selectorDeporte(),
+            const SizedBox(height: 16),
+            _etiqueta('Nivel esperado'),
+            _selectorNivel(),
+            const SizedBox(height: 16),
+            _selectorCupos(),
             const SizedBox(height: 24),
 
             _tituloSeccion('Cuándo'),
-            InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: _seleccionarFechaHora,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                decoration: BoxDecoration(
-                  color: AppColors.primarySoft,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.primaryBorder),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.event, color: AppColors.primary),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        '${_fechaHora.day}/${_fechaHora.month} · ${_fechaHora.hour.toString().padLeft(2, '0')}:${_fechaHora.minute.toString().padLeft(2, '0')} hrs',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                      ),
+            _atajosHora(),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.primaryBorder),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.event, color: AppColors.primary),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      _textoFecha(),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
                     ),
-                    const Text(
-                      'Cambiar',
-                      style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 24),
@@ -645,7 +829,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 labelText: 'Dirección / Recinto asignado *',
                 filled: true,
                 fillColor: AppColors.surface,
-                prefixIcon: const Icon(Icons.place_outlined, color: Colors.grey),
+                prefixIcon: const Icon(Icons.place_outlined, color: AppColors.muted),
                 border: const OutlineInputBorder(),
               ),
               validator: (v) => v!.isEmpty ? 'Selecciona una ubicación arriba' : null,
@@ -658,7 +842,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 labelText: 'Comuna asignada *',
                 filled: true,
                 fillColor: AppColors.surface,
-                prefixIcon: const Icon(Icons.location_city_outlined, color: Colors.grey),
+                prefixIcon: const Icon(Icons.location_city_outlined, color: AppColors.muted),
                 border: const OutlineInputBorder(),
               ),
               validator: (v) => v!.isEmpty ? 'Requerido' : null,
@@ -710,7 +894,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                           point: _posicionElegida!,
                           width: 45,
                           height: 45,
-                          child: const Icon(Icons.location_on, color: Colors.red, size: 45),
+                          child: const Icon(Icons.location_on, color: AppColors.primary, size: 45),
                         ),
                       ],
                     ),
