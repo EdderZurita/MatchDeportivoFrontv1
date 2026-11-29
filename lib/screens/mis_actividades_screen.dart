@@ -158,7 +158,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
             Row(
               children: [
                 Text(
-                  'Cupos: $cuposDisponibles/$cuposTotales',
+                  'Cupos libres: $cuposDisponibles de $cuposTotales',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -270,7 +270,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
                 if (creado == true) _cargarTodo();
               },
               icon: const Icon(Icons.add),
-              label: const Text('Crear Convocatoria'),
+              label: const Text('Crear Partido'),
             ),
           ),
         ],
@@ -282,7 +282,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
   Widget build(BuildContext context) {
     if (_usuarioActual == null || _usuarioActual!.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Mis Convocatorias')),
+        appBar: AppBar(title: const Text('Mis Partidos')),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24.0),

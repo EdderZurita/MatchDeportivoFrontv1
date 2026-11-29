@@ -223,7 +223,7 @@ class MapaScreenState extends State<MapaScreen> {
                   Expanded(
                     child: Text(
                       comuna.isNotEmpty ? '$direccion, $comuna' : direccion,
-                      style: const TextStyle(color: Colors.grey),
+                      style: const TextStyle(color: Color(0xFF5B6A60)),
                     ),
                   ),
                 ],

@@ -115,7 +115,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                       child: Center(
                         child: Text(
                           'No tienes solicitudes pendientes.',
-                          style: TextStyle(color: Colors.grey, fontSize: 16),
+                          style: TextStyle(color: Color(0xFF5B6A60), fontSize: 16),
                         ),
                       ),
                     )
@@ -620,7 +620,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                       title: Text(username, style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: const Text(
                         'Toca para ver perfil e historial',
-                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                        style: TextStyle(fontSize: 12, color: Color(0xFF5B6A60)),
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -680,7 +680,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                                   children: [
                                     Icon(Icons.block, color: Colors.red, size: 20),
                                     SizedBox(width: 8),
-                                    Text('Bloquear usuario', style: TextStyle(color: Colors.red)),
+                                    Text('Bloquear usuario', style: TextStyle(color: Color(0xFFB3261E))),
                                   ],
                                 ),
                               ),

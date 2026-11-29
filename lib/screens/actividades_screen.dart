@@ -532,7 +532,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
             Row(
               children: [
                 Text(
-                  'Cupos: ${act['cupos_disponibles'] ?? 0}/${act['cupos_totales'] ?? 0}',
+                  'Cupos libres: ${act['cupos_disponibles'] ?? 0} de ${act['cupos_totales'] ?? 0}',
                   style: TextStyle(
                     color: (act['cupos_disponibles'] ?? 0) > 0
                         ? Colors.green.shade800
@@ -862,7 +862,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Convocatorias Deportivas'),
+          title: const Text('Partidos Deportivos'),
           bottom: const TabBar(
             indicatorColor: Colors.deepOrange,
             labelColor: Colors.deepOrange,

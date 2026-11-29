@@ -185,7 +185,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
       body: _cargando
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
-        padding: const EdgeInsets.all(20.0),
+        padding: EdgeInsets.fromLTRB(20, 20, 20, 24 + MediaQuery.of(context).viewPadding.bottom),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -269,7 +269,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
 
             _ItemBeneficio(
               icono: Icons.all_inclusive,
-              titulo: 'Convocatorias Ilimitadas',
+              titulo: 'Partidos Ilimitados',
               subtitulo: 'Crea tantos partidos simultáneos como desees sin topes mensuales.',
             ),
             _ItemBeneficio(
@@ -314,7 +314,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
                             SizedBox(height: 4),
                             Text(
                               'Renovación automática cancelable cuando quieras',
-                              style: TextStyle(fontSize: 11, color: Colors.grey),
+                              style: TextStyle(fontSize: 11, color: Color(0xFF5B6A60)),
                             ),
                           ],
                         ),
