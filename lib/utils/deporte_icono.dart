@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Ruta del ícono pixel art de cada deporte (los mismos del mapa).
+/// Ruta del ícono pixel art de cada deporte (versión recortada de los del mapa, sin margen transparente).
 String rutaIconoDeporte(String? deporte) {
   final dep = (deporte ?? '').toLowerCase().trim();
   if (dep.contains('fútbol') || dep.contains('futbol') || dep.contains('soccer')) {
-    return 'assets/icons/marker_futbol.png';
+    return 'assets/icons/icono_futbol.png';
   } else if (dep.contains('básquet') || dep.contains('basquet') || dep.contains('basket')) {
-    return 'assets/icons/marker_basquet.png';
+    return 'assets/icons/icono_basquet.png';
   } else if (dep.contains('tenis') || dep.contains('tennis')) {
-    return 'assets/icons/marker_tenis.png';
+    return 'assets/icons/icono_tenis.png';
   } else if (dep.contains('pádel') || dep.contains('padel')) {
-    return 'assets/icons/marker_padel.png';
+    return 'assets/icons/icono_padel.png';
   } else if (dep.contains('voleibol') || dep.contains('voley') || dep.contains('vóley') || dep.contains('volleyball')) {
-    return 'assets/icons/marker_voleibol.png';
+    return 'assets/icons/icono_voleibol.png';
   } else if (dep.contains('running') || dep.contains('correr') || dep.contains('trote')) {
-    return 'assets/icons/marker_running.png';
+    return 'assets/icons/icono_running.png';
   }
   return '';
 }
