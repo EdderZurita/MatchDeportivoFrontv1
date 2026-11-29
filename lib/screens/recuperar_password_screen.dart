@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 
 class RecuperarPasswordScreen extends StatefulWidget {
@@ -97,7 +98,7 @@ class _RecuperarPasswordScreenState extends State<RecuperarPasswordScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(Icons.lock_reset, size: 72, color: Colors.deepOrange),
+            const Icon(Icons.lock_reset, size: 72, color: AppColors.primary),
             const SizedBox(height: 16),
             Text(
               !_codigoEnviado

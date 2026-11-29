@@ -7,6 +7,9 @@ class AppColors {
 
   static const Color primary = Color(0xFF1F7A3E); // verde de marca
   static const Color primaryDark = Color(0xFF0E4A2A); // verde profundo
+  static const Color primarySoft = Color(0xFFE4F3E4); // fondos suaves (antes naranja claro)
+  static const Color primaryBorder = Color(0xFFB7D9C0); // bordes suaves
+  static const Color warning = Color(0xFF8A5A00); // aviso (texto blanco encima: 6 a 1)
   static const Color lime = Color(0xFFC6F04A); // acento (indicadores, chips activos)
   static const Color premium = Color(0xFFFFC107); // ámbar Premium (texto oscuro encima)
   static const Color ink = Color(0xFF14201A); // texto principal

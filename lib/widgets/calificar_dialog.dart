@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 
 class CalificarJugadorDialog extends StatefulWidget {
@@ -110,7 +111,7 @@ class _CalificarJugadorDialogState extends State<CalificarJugadorDialog> {
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.deepOrange,
+            backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
           ),
           onPressed: _enviando ? null : _enviar,

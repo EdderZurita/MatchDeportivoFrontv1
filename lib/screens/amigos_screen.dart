@@ -133,11 +133,11 @@ class _AmigosScreenState extends State<AmigosScreen> {
 
                           return ListTile(
                             leading: CircleAvatar(
-                              backgroundColor: Colors.deepOrange.shade100,
+                              backgroundColor: AppColors.primarySoft,
                               child: Text(
                                 username.isNotEmpty ? username[0].toUpperCase() : 'U',
                                 style: TextStyle(
-                                  color: Colors.deepOrange.shade900,
+                                  color: AppColors.primaryDark,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -269,7 +269,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                     const SizedBox(height: 10),
                     Text(
                       feedback!,
-                      style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.w600),
+                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -292,7 +292,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                               : ElevatedButton(
                             onPressed: () => agregar(username),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.deepOrange,
+                              backgroundColor: AppColors.primary,
                               foregroundColor: Colors.white,
                             ),
                             child: const Text('Agregar'),
@@ -609,12 +609,12 @@ class _AmigosScreenState extends State<AmigosScreen> {
                         );
                       },
                       leading: CircleAvatar(
-                        backgroundColor: Colors.deepOrange.shade100,
+                        backgroundColor: AppColors.primarySoft,
                         child: Text(
                           username.isNotEmpty ? username[0].toUpperCase() : 'A',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: Colors.deepOrange.shade900,
+                            color: AppColors.primaryDark,
                           ),
                         ),
                       ),
@@ -627,7 +627,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            icon: const Icon(Icons.chat_bubble_outline, color: Colors.deepOrange),
+                            icon: const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
                             tooltip: 'Enviar mensaje directo',
                             onPressed: () {
                               Navigator.push(

@@ -327,7 +327,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                             _actividad['deporte_display'] ?? _actividad['deporte'] ?? 'DEPORTE',
                             overflow: TextOverflow.ellipsis,
                           ),
-                          backgroundColor: Colors.deepOrange.shade100,
+                          backgroundColor: AppColors.primarySoft,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -372,7 +372,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                   const Divider(height: 24),
                   Row(
                     children: [
-                      const Icon(Icons.calendar_month, color: Colors.deepOrange, size: 20),
+                      const Icon(Icons.calendar_month, color: AppColors.primary, size: 20),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -384,7 +384,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(Icons.location_on, color: Colors.deepOrange, size: 20),
+                      const Icon(Icons.location_on, color: AppColors.primary, size: 20),
                       const SizedBox(width: 8),
                       Expanded(child: Text('${_actividad['direccion']}, ${_actividad['comuna']}')),
                     ],
@@ -402,7 +402,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 2.0),
                       child: Row(
                         children: [
-                          const Icon(Icons.person, color: Colors.deepOrange, size: 20),
+                          const Icon(Icons.person, color: AppColors.primary, size: 20),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text.rich(
@@ -414,7 +414,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                       decoration: TextDecoration.underline,
-                                      color: Colors.deepOrange,
+                                      color: AppColors.primary,
                                     ),
                                   ),
                                 ],
@@ -439,7 +439,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(Icons.group, color: Colors.deepOrange, size: 20),
+                      const Icon(Icons.group, color: AppColors.primary, size: 20),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -462,7 +462,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
           if (_puedeChatear && !(esPasada && confirmados.isEmpty)) ...[
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.deepOrange,
+                backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -692,16 +692,16 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: Colors.deepOrange.shade50,
+                    color: AppColors.primarySoft,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: Colors.deepOrange.shade200),
+                    border: Border.all(color: AppColors.primaryBorder),
                   ),
                   child: Text(
                     'Organizador',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: Colors.deepOrange.shade900,
+                      color: AppColors.primaryDark,
                     ),
                   ),
                 ),
@@ -737,7 +737,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                 child: ListTile(
                   onTap: () => _abrirPerfilUsuario(usuarioId: uId, username: nombre),
                   leading: CircleAvatar(
-                    backgroundColor: Colors.deepOrange.shade100,
+                    backgroundColor: AppColors.primarySoft,
                     child: Text(nombre.isNotEmpty ? nombre[0].toUpperCase() : 'J'),
                   ),
                   title: Row(
@@ -754,14 +754,14 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                           decoration: BoxDecoration(
-                            color: Colors.deepOrange.shade50,
+                            color: AppColors.primarySoft,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
                             'Tú',
                             style: TextStyle(
                               fontSize: 10,
-                              color: Colors.deepOrange.shade800,
+                              color: AppColors.primaryDark,
                               fontWeight: FontWeight.bold,
                             ),
                           ),

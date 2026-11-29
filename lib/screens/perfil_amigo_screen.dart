@@ -107,10 +107,10 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
               children: [
                 CircleAvatar(
                   radius: 44,
-                  backgroundColor: Colors.deepOrange.shade100,
+                  backgroundColor: AppColors.primarySoft,
                   child: Text(
                     widget.username.isNotEmpty ? widget.username[0].toUpperCase() : 'U',
-                    style: const TextStyle(fontSize: 38, fontWeight: FontWeight.bold, color: Colors.deepOrange),
+                    style: const TextStyle(fontSize: 38, fontWeight: FontWeight.bold, color: AppColors.primary),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -179,7 +179,7 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                   const Divider(height: 18),
                   Row(
                     children: [
-                      const Icon(Icons.location_on, size: 18, color: Colors.deepOrange),
+                      const Icon(Icons.location_on, size: 18, color: AppColors.primary),
                       const SizedBox(width: 8),
                       Expanded(child: Text('Comuna: $comuna')),
                     ],
@@ -187,7 +187,7 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(Icons.sports_soccer, size: 18, color: Colors.deepOrange),
+                      const Icon(Icons.sports_soccer, size: 18, color: AppColors.primary),
                       const SizedBox(width: 8),
                       Expanded(child: Text('Deporte: $deporte')),
                     ],
@@ -195,16 +195,16 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(Icons.fitness_center, size: 18, color: Colors.deepOrange),
+                      const Icon(Icons.fitness_center, size: 18, color: AppColors.primary),
                       const SizedBox(width: 8),
                       Text('Nivel: '),
                       Chip(
                         label: Text(nivelDisplay),
-                        backgroundColor: Colors.deepOrange.shade50,
+                        backgroundColor: AppColors.primarySoft,
                         padding: EdgeInsets.zero,
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         labelStyle: TextStyle(
-                          color: Colors.deepOrange.shade900,
+                          color: AppColors.primaryDark,
                           fontWeight: FontWeight.bold,
                           fontSize: 11,
                         ),
@@ -246,14 +246,14 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Card(
-                  color: Colors.deepOrange.shade50,
+                  color: AppColors.primarySoft,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Column(
                       children: [
                         Text(
                           '$organizadosCount',
-                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.deepOrange.shade900),
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
                         ),
                         const Text('Organizados', style: TextStyle(fontSize: 12, color: Colors.black54)),
                       ],
@@ -290,10 +290,10 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                 margin: const EdgeInsets.symmetric(vertical: 5),
                 child: ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: esOrganizador ? Colors.deepOrange.shade100 : Colors.blue.shade100,
+                    backgroundColor: esOrganizador ? AppColors.primarySoft : Colors.blue.shade100,
                     child: Icon(
                       esOrganizador ? Icons.campaign : Icons.sports,
-                      color: esOrganizador ? Colors.deepOrange : Colors.blue,
+                      color: esOrganizador ? AppColors.primary : Colors.blue,
                       size: 20,
                     ),
                   ),
@@ -314,10 +314,10 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                   trailing: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: esOrganizador ? Colors.deepOrange.shade50 : Colors.blue.shade50,
+                      color: esOrganizador ? AppColors.primarySoft : Colors.blue.shade50,
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
-                        color: esOrganizador ? Colors.deepOrange.shade200 : Colors.blue.shade200,
+                        color: esOrganizador ? AppColors.primaryBorder : Colors.blue.shade200,
                       ),
                     ),
                     child: Text(
@@ -325,7 +325,7 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
-                        color: esOrganizador ? Colors.deepOrange.shade900 : Colors.blue.shade900,
+                        color: esOrganizador ? AppColors.primaryDark : Colors.blue.shade900,
                       ),
                     ),
                   ),

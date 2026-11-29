@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 import 'crear_actividad_screen.dart';
 import 'detalle_actividad_screen.dart';
@@ -259,7 +260,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
           Center(
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.deepOrange,
+                backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
               ),
               onPressed: () async {
@@ -321,8 +322,8 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
             ),
           ],
           bottom: TabBar(
-            indicatorColor: Colors.deepOrange,
-            labelColor: Colors.deepOrange,
+            indicatorColor: AppColors.primary,
+            labelColor: AppColors.primary,
             unselectedLabelColor: Colors.grey.shade600,
             tabs: [
               Tab(
@@ -381,7 +382,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
           ],
         ),
         floatingActionButton: FloatingActionButton.extended(heroTag: 'fab_mis_actividades',
-          backgroundColor: Colors.deepOrange,
+          backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
           onPressed: () async {
             final creado = await Navigator.push(
