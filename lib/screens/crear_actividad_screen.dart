@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
 import '../utils/deporte_icono.dart';
+import '../utils/regiones_chile.dart';
 import 'suscripcion_premium_screen.dart';
 
 class CrearActividadScreen extends StatefulWidget {
@@ -38,6 +39,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
   LatLng? _posicionElegida;
   bool _guardando = false;
   bool _obteniendoGps = false;
+  String _regionSel = regionPorDefecto;
 
   final List<Map<String, String>> _deportes = [
     {'val': 'FUTBOL', 'label': 'Fútbol'},
@@ -57,6 +59,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     _direccionCtrl = TextEditingController(text: a?['direccion'] ?? '');
     _comunaCtrl = TextEditingController(text: a?['comuna'] ?? '');
     _cuposCtrl = TextEditingController(text: a != null ? a['cupos_totales'].toString() : '10');
+    _sincronizarRegion();
 
     if (a != null) {
       _deporte = a['deporte'] ?? 'FUTBOL';
@@ -154,6 +157,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
         _posicionElegida = nuevoPunto;
         if (direccionDetectada.isNotEmpty) _direccionCtrl.text = direccionDetectada;
         if (comunaDetectada.isNotEmpty) _comunaCtrl.text = comunaDetectada;
+        _sincronizarRegion();
 
         // Sincronizar el texto del buscador arriba para evitar desfaces
         if (_autocompleteTextCtrl != null) {
@@ -274,9 +278,18 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     }
   }
 
-  Future<void> _seleccionarFechaHora() async {
-    final ahora = DateTime.now();
+  void _avisoHoraPasada() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('La hora seleccionada ya pasó. Elige un horario futuro.'),
+        backgroundColor: AppColors.danger,
+      ),
+    );
+  }
 
+  Future<void> _elegirFecha() async {
+    final ahora = DateTime.now();
     final fecha = await showDatePicker(
       context: context,
       initialDate: _fechaHora.isBefore(ahora) ? ahora : _fechaHora,
@@ -284,29 +297,26 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
       lastDate: ahora.add(const Duration(days: 90)),
     );
     if (fecha == null || !mounted) return;
+    final nueva = DateTime(fecha.year, fecha.month, fecha.day, _fechaHora.hour, _fechaHora.minute);
+    if (nueva.isBefore(DateTime.now())) {
+      _avisoHoraPasada();
+      return;
+    }
+    setState(() => _fechaHora = nueva);
+  }
 
+  Future<void> _elegirHora() async {
     final hora = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(_fechaHora),
     );
-    if (hora == null) return;
-
-    final seleccion = DateTime(fecha.year, fecha.month, fecha.day, hora.hour, hora.minute);
-
-    if (seleccion.isBefore(DateTime.now())) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('La hora seleccionada ya pasó. Elige un horario futuro.'),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+    if (hora == null || !mounted) return;
+    final nueva = DateTime(_fechaHora.year, _fechaHora.month, _fechaHora.day, hora.hour, hora.minute);
+    if (nueva.isBefore(DateTime.now())) {
+      _avisoHoraPasada();
       return;
     }
-
-    setState(() {
-      _fechaHora = seleccion;
-    });
+    setState(() => _fechaHora = nueva);
   }
 
   void _mostrarModalLimitePremium(String mensaje) {
@@ -425,14 +435,90 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
   int get _cupos => int.tryParse(_cuposCtrl.text.trim()) ?? 10;
 
   void _cambiarCupos(int delta) {
-    final nuevo = (_cupos + delta).clamp(1, 50);
+    final nuevo = (_cupos + delta).clamp(2, 50);
     setState(() => _cuposCtrl.text = nuevo.toString());
   }
 
-  void _fijarFecha(DateTime d) => setState(() => _fechaHora = d);
-
   bool _mismaFecha(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
+
+  String _textoDia() {
+    final hoy = DateTime.now();
+    final manana = hoy.add(const Duration(days: 1));
+    if (_mismaFecha(_fechaHora, hoy)) return 'Hoy';
+    if (_mismaFecha(_fechaHora, manana)) return 'Mañana';
+    return '${_dias[_fechaHora.weekday - 1]} ${_fechaHora.day} ${_meses[_fechaHora.month - 1]}';
+  }
+
+  String _textoHora() =>
+      '${_fechaHora.hour.toString().padLeft(2, '0')}:${_fechaHora.minute.toString().padLeft(2, '0')}';
+
+  Widget _campoCuando({required IconData icono, required String etiqueta, required String valor, required VoidCallback onTap}) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 60),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.primaryBorder),
+          ),
+          child: Row(
+            children: [
+              Icon(icono, color: AppColors.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(etiqueta,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.muted)),
+                    Text(valor,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Región de la comuna ya escrita (editar un partido, GPS o búsqueda); si no calza, queda la actual.
+  void _sincronizarRegion() {
+    final r = regionDeComuna(_comunaCtrl.text.trim());
+    if (r != null) _regionSel = r;
+  }
+
+  // La etiqueta va sobre el campo (ver _etiqueta), no flotando dentro: `etiqueta` queda
+  // en la firma solo para no tocar todos los usos.
+  InputDecoration _decoracionTexto(String etiqueta, String pista, {Widget? prefijo, Widget? sufijo}) {
+    OutlineInputBorder borde(Color c, [double w = 1]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: c, width: w),
+        );
+    return InputDecoration(
+      hintText: pista,
+      prefixIcon: prefijo,
+      suffixIcon: sufijo,
+      alignLabelWithHint: true,
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: borde(AppColors.fieldBorder),
+      enabledBorder: borde(AppColors.fieldBorder),
+      focusedBorder: borde(AppColors.primary, 1.6),
+      errorBorder: borde(AppColors.danger),
+      focusedErrorBorder: borde(AppColors.danger, 1.6),
+    );
+  }
 
   String _textoFecha() {
     final hoy = DateTime.now();
@@ -519,7 +605,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 child: Text(
                   niveles[i][1],
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: _nivel == niveles[i][0] ? FontWeight.w800 : FontWeight.w600,
                     color: _nivel == niveles[i][0] ? AppColors.primaryDark : AppColors.ink,
                   ),
@@ -561,11 +647,18 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
         children: [
           const Icon(Icons.groups_outlined, color: AppColors.primary),
           const SizedBox(width: 10),
-          const Expanded(
-            child: Text('Cupos de jugadores',
-                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Cupos totales',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+                Text('Contándote a ti · ${(_cupos - 1).clamp(0, 49)} libres para otros',
+                    style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              ],
+            ),
           ),
-          _botonRedondo(Icons.remove, _cupos > 1 ? () => _cambiarCupos(-1) : null),
+          _botonRedondo(Icons.remove, _cupos > 2 ? () => _cambiarCupos(-1) : null),
           SizedBox(
             width: 48,
             child: Text(
@@ -580,53 +673,57 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     );
   }
 
-  Widget _atajosHora() {
-    final ahora = DateTime.now();
-    final hoy20 = DateTime(ahora.year, ahora.month, ahora.day, 20, 0);
-    final man = ahora.add(const Duration(days: 1));
-    final man20 = DateTime(man.year, man.month, man.day, 20, 0);
-    final en2h = DateTime(ahora.year, ahora.month, ahora.day, ahora.hour + 2, 0);
-
-    bool es(DateTime d) => _fechaHora.year == d.year && _fechaHora.month == d.month &&
-        _fechaHora.day == d.day && _fechaHora.hour == d.hour && _fechaHora.minute == d.minute;
-
-    Widget atajo(String texto, DateTime d) => _chipSeleccion(
-          activo: es(d),
-          onTap: () => _fijarFecha(d),
-          hijo: Text(texto,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: es(d) ? FontWeight.w800 : FontWeight.w600,
-                color: es(d) ? AppColors.primaryDark : AppColors.ink,
-              )),
-        );
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        if (en2h.isAfter(ahora)) atajo('En 2 horas', en2h),
-        if (hoy20.isAfter(ahora)) atajo('Hoy 20:00', hoy20),
-        atajo('Mañana 20:00', man20),
-        _chipSeleccion(
-          activo: false,
-          onTap: _seleccionarFechaHora,
-          hijo: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.edit_calendar_outlined, size: 18, color: AppColors.primary),
-              SizedBox(width: 6),
-              Text('Elegir', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
-            ],
+  Widget _resumen() {
+    final lugar = _direccionCtrl.text.trim().isEmpty
+        ? 'Aún sin ubicación'
+        : '${_direccionCtrl.text.trim()}${_comunaCtrl.text.trim().isEmpty ? '' : ', ${_comunaCtrl.text.trim()}'}';
+    final titulo = _tituloCtrl.text.trim().isEmpty ? 'Tu partido' : _tituloCtrl.text.trim();
+    final nivel = _nivel[0] + _nivel.substring(1).toLowerCase();
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.primaryDark,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+            child: IconoDeporte(deporte: _deporte, size: 36),
           ),
-        ),
-      ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('RESUMEN',
+                    style: TextStyle(color: AppColors.lime, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                const SizedBox(height: 2),
+                Text(titulo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text('${_textoFecha()} · $_cupos cupos (contándote) · $nivel',
+                    style: const TextStyle(color: Colors.white, fontSize: 14)),
+                const SizedBox(height: 2),
+                Text(lugar,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _etiqueta(String t) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.muted)),
+        child: Text(t, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.muted)),
       );
 
   Widget _tituloSeccion(String texto) {
@@ -645,7 +742,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(esEdicion ? 'Editar Partido' : 'Crear Partido'),
+        title: Text(esEdicion ? 'Editar partido' : 'Crear partido'),
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
@@ -682,10 +779,21 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             _tituloSeccion('Datos del partido'),
+            _etiqueta('Título del partido *'),
             TextFormField(
               controller: _tituloCtrl,
-              decoration: const InputDecoration(labelText: 'Título del Partido *', border: OutlineInputBorder()),
-              validator: (v) => v!.isEmpty ? 'Ingresa un título' : null,
+              decoration: _decoracionTexto('Título del partido *', 'Ej: Pichanga 7 vs 7'),
+              onChanged: (_) => setState(() {}),
+              textCapitalization: TextCapitalization.sentences,
+              validator: (v) => v!.trim().isEmpty ? 'Ingresa un título' : null,
+            ),
+            const SizedBox(height: 12),
+            _etiqueta('Detalles (opcional)'),
+            TextFormField(
+              controller: _descCtrl,
+              maxLines: 3,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: _decoracionTexto('Detalles (opcional)', 'Qué llevar, tipo de cancha, reglas...'),
             ),
             const SizedBox(height: 12),
             const SizedBox(height: 16),
@@ -699,27 +807,22 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             const SizedBox(height: 24),
 
             _tituloSeccion('Cuándo'),
-            _atajosHora(),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              decoration: BoxDecoration(
-                color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.primaryBorder),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.event, color: AppColors.primary),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      _textoFecha(),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
-                    ),
-                  ),
-                ],
-              ),
+            Row(
+              children: [
+                _campoCuando(
+                  icono: Icons.calendar_today_outlined,
+                  etiqueta: 'Fecha',
+                  valor: _textoDia(),
+                  onTap: _elegirFecha,
+                ),
+                const SizedBox(width: 10),
+                _campoCuando(
+                  icono: Icons.schedule,
+                  etiqueta: 'Hora',
+                  valor: _textoHora(),
+                  onTap: _elegirHora,
+                ),
+              ],
             ),
             const SizedBox(height: 24),
 
@@ -741,6 +844,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             const SizedBox(height: 12),
 
             // Buscador predictivo sincronizado
+            _etiqueta('Buscar recinto o calle por nombre'),
             Autocomplete<Map<String, dynamic>>(
             displayStringForOption: (opt) => opt['direccion'] ?? '',
             optionsBuilder: (TextEditingValue textVal) async {
@@ -755,6 +859,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 _posicionElegida = punto;
                 _direccionCtrl.text = seleccion['direccion'] ?? '';
                 _comunaCtrl.text = seleccion['comuna'] ?? '';
+                _sincronizarRegion();
               });
 
               _mapController.move(punto, 15.5);
@@ -766,20 +871,20 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               return TextField(
                 controller: controller,
                 focusNode: focusNode,
-                decoration: InputDecoration(
-                  labelText: 'Buscar recinto o calle por nombre',
-                  hintText: 'Ej: Santa Pilar 11091, Cancha San Miguel...',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: controller.text.isNotEmpty
+                decoration: _decoracionTexto(
+                  'Buscar recinto o calle por nombre',
+                  'Ej: Santa Pilar 11091, Cancha San Miguel...',
+                  prefijo: const Icon(Icons.search),
+                  sufijo: controller.text.isNotEmpty
                       ? IconButton(
-                    icon: const Icon(Icons.clear, size: 20),
-                    onPressed: () {
-                      controller.clear();
-                      setState(() {});
-                    },
-                  )
+                          tooltip: 'Borrar',
+                          icon: const Icon(Icons.clear, size: 20),
+                          onPressed: () {
+                            controller.clear();
+                            setState(() {});
+                          },
+                        )
                       : null,
-                  border: const OutlineInputBorder(),
                 ),
               );
             },
@@ -802,13 +907,13 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                           leading: const Icon(Icons.location_on, color: AppColors.primary),
                           title: Text(
                             opt['direccion'],
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                           ),
                           subtitle: Text(
                             comuna.isNotEmpty ? '$comuna • ${opt['display_name']}' : opt['display_name'],
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11),
+                            style: const TextStyle(fontSize: 12),
                           ),
                           onTap: () => onSelected(opt),
                         );
@@ -822,30 +927,56 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             const SizedBox(height: 12),
 
             // Campos de autocompletado ordenados verticalmente (evita cortes)
+            _etiqueta('Dirección / recinto *'),
             TextFormField(
               controller: _direccionCtrl,
               readOnly: true,
-              decoration: InputDecoration(
-                labelText: 'Dirección / Recinto asignado *',
-                filled: true,
-                fillColor: AppColors.surface,
-                prefixIcon: const Icon(Icons.place_outlined, color: AppColors.muted),
-                border: const OutlineInputBorder(),
+              decoration: _decoracionTexto(
+                'Dirección / Recinto asignado *',
+                '',
+                prefijo: const Icon(Icons.place_outlined, color: AppColors.muted),
               ),
               validator: (v) => v!.isEmpty ? 'Selecciona una ubicación arriba' : null,
             ),
             const SizedBox(height: 10),
-            TextFormField(
-              controller: _comunaCtrl,
-              readOnly: true,
-              decoration: InputDecoration(
-                labelText: 'Comuna asignada *',
-                filled: true,
-                fillColor: AppColors.surface,
-                prefixIcon: const Icon(Icons.location_city_outlined, color: AppColors.muted),
-                border: const OutlineInputBorder(),
-              ),
-              validator: (v) => v!.isEmpty ? 'Requerido' : null,
+            _etiqueta('Región'),
+            DropdownButtonFormField<String>(
+              key: ValueKey('region_$_regionSel'),
+              initialValue: _regionSel,
+              isExpanded: true,
+              menuMaxHeight: 360,
+              decoration: _decoracionTexto('Región', '', prefijo: const Icon(Icons.map_outlined, color: AppColors.primary)),
+              items: comunasPorRegion.keys
+                  .map((reg) => DropdownMenuItem(value: reg, child: Text(reg)))
+                  .toList(),
+              onChanged: (val) {
+                if (val != null && val != _regionSel) {
+                  // Al cambiar de región hay que volver a elegir la comuna.
+                  setState(() {
+                    _regionSel = val;
+                    _comunaCtrl.text = '';
+                  });
+                }
+              },
+            ),
+            const SizedBox(height: 10),
+            _etiqueta('Comuna *'),
+            DropdownButtonFormField<String>(
+              key: ValueKey('comuna_${_regionSel}_${_comunaCtrl.text}'),
+              initialValue: (comunasPorRegion[_regionSel] ?? const <String>[]).contains(_comunaCtrl.text)
+                  ? _comunaCtrl.text
+                  : null,
+              isExpanded: true,
+              menuMaxHeight: 360,
+              hint: const Text('Elige la comuna'),
+              decoration: _decoracionTexto('Comuna', '', prefijo: const Icon(Icons.location_city_outlined, color: AppColors.primary)),
+              items: (comunasPorRegion[_regionSel] ?? const <String>[])
+                  .map((com) => DropdownMenuItem(value: com, child: Text(com)))
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) setState(() => _comunaCtrl.text = val);
+              },
+              validator: (v) => (v == null || v.isEmpty) ? 'Elige la comuna' : null,
             ),
             const SizedBox(height: 16),
 
@@ -855,12 +986,12 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               children: [
                 const Text(
                   'Previsualización en mapa:',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                 ),
                 if (_posicionElegida != null)
                   Text(
                     '${_posicionElegida!.latitude.toStringAsFixed(4)}, ${_posicionElegida!.longitude.toStringAsFixed(4)}',
-                    style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
               ],
             ),
@@ -901,7 +1032,8 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 ],
               ),
             ),
-
+            const SizedBox(height: 20),
+            _resumen(),
           ],
         ),
       ),

@@ -46,9 +46,10 @@ class _AdminLogsScreenState extends State<AdminLogsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Auditoría del Sistema'),
+        title: const Text('Auditoría del sistema'),
         actions: [
           IconButton(
+            tooltip: 'Actualizar',
             icon: const Icon(Icons.refresh),
             onPressed: _cargarLogs,
           ),
@@ -101,7 +102,7 @@ class _AdminLogsScreenState extends State<AdminLogsScreen> {
                       style: TextStyle(
                         color: _obtenerColorNivel(nivel),
                         fontWeight: FontWeight.bold,
-                        fontSize: 11,
+                        fontSize: 12,
                       ),
                     ),
                   ),
@@ -115,12 +116,12 @@ class _AdminLogsScreenState extends State<AdminLogsScreen> {
                       const SizedBox(height: 3),
                       Text(
                         log['descripcion'] ?? '',
-                        style: const TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: 14),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Usuario: ${log['usuario_username'] ?? 'Sistema'} • IP: ${log['ip_origen'] ?? 'N/A'} • $fechaFormateada hrs',
-                        style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
+                        style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
                       ),
                     ],
                   ),

@@ -237,7 +237,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
                             child: Text(
                               'Ya cancelaste tu suscripción: no se te volverá a cobrar. '
                               'Cuando termine tu período podrás suscribirte de nuevo.',
-                              style: TextStyle(fontSize: 13),
+                              style: TextStyle(fontSize: 14),
                             ),
                           ),
                         ],
@@ -301,14 +301,14 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
             titulo,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 26,
+              fontSize: 24,
               fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             detalle,
-            style: const TextStyle(color: Colors.white70, fontSize: 13),
+            style: const TextStyle(color: Colors.white70, fontSize: 14),
           ),
         ],
       ),
@@ -455,9 +455,9 @@ class _ItemBeneficio extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                Text(titulo, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                 const SizedBox(height: 2),
-                Text(subtitulo, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                Text(subtitulo, style: const TextStyle(color: AppColors.muted, fontSize: 14)),
               ],
             ),
           ),

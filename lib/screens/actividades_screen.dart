@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../widgets/estados.dart';
+import 'mapa_screen.dart' show MapaScreenState;
 import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
 import '../utils/deporte_icono.dart';
@@ -8,7 +10,10 @@ import 'detalle_actividad_screen.dart';
 import 'suscripcion_premium_screen.dart';
 
 class ActividadesScreen extends StatefulWidget {
-  const ActividadesScreen({super.key});
+  /// Sin sesión solo se muestra «Explorar»; con sesión se suma «Para ti».
+  final bool conSesion;
+
+  const ActividadesScreen({super.key, this.conSesion = false});
 
   @override
   State<ActividadesScreen> createState() => _ActividadesScreenState();
@@ -19,6 +24,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
   List<dynamic> _todasActividades = [];
   List<dynamic> _actividadesRecomendadas = [];
   bool _cargando = true;
+  bool _errorCarga = false;
   bool _esPremium = true;
   Position? _miPosicion;
 
@@ -63,6 +69,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
     // La ubicación solo sirve para calcular distancias: no debe frenar la lista.
     // (Antes se esperaba hasta 12 s al GPS ANTES de pedir los partidos.)
     final ubicacion = _obtenerUbicacionActual();
+    _errorCarga = false;
     await Future.wait([
       _cargarActividades(),
       _cargarRecomendadas(),
@@ -87,6 +94,10 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
 
   Future<void> _obtenerUbicacionActual() async {
     try {
+      // El Mapa pide primero el permiso de ubicación; Android no admite dos diálogos
+      // de permisos a la vez, así que se espera a que termine.
+      await MapaScreenState.permisosListos.future
+          .timeout(const Duration(seconds: 120), onTimeout: () {});
       final habilitado = await Geolocator.isLocationServiceEnabled();
       if (!habilitado) return;
 
@@ -133,8 +144,13 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
   }
 
   Future<void> _cargarActividades() async {
-    final data = await ApiService.getActividades();
+    final lista = await ApiService.getActividadesOrNull();
     if (!mounted) return;
+    if (lista == null) {
+      setState(() => _errorCarga = true);
+      return;
+    }
+    final data = lista;
     setState(() {
       _todasActividades = data
           .where((a) => a is Map && _esActividadActiva(Map<String, dynamic>.from(a)))
@@ -478,7 +494,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icono != null) ...[icono, const SizedBox(width: 4)],
-          Text(texto, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+          Text(texto, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color)),
         ],
       ),
     );
@@ -506,7 +522,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
       child: Text(
         texto,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.muted, letterSpacing: 0.4),
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.muted, letterSpacing: 0.4),
       ),
     );
   }
@@ -644,7 +660,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                       ),
                       child: Text(
                         hora,
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
                       ),
                     ),
                 ],
@@ -687,7 +703,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
               Text(
                 'Asegúrate de configurar tus deportes preferidos, comuna y nivel de juego en tu perfil.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                style: const TextStyle(color: AppColors.muted, fontSize: 14),
               ),
             ],
           ),
@@ -749,7 +765,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                   color: Colors.amber.shade100,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.workspace_premium, size: 50, color: Colors.deepOrange),
+                child: const Icon(Icons.workspace_premium, size: 50, color: AppColors.premiumDark),
               ),
               const SizedBox(height: 16),
               const Text(
@@ -769,7 +785,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
-                    fontSize: 11,
+                    fontSize: 12,
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -777,7 +793,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
               const SizedBox(height: 14),
               Text(
                 'Nuestro motor de compatibilidad analiza en tiempo real tu deporte favorito, nivel de habilidad, cercanía GPS y reputación para sugerirte los partidos ideales para ti.',
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade700, height: 1.4),
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade700, height: 1.4),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 20),
@@ -805,7 +821,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.deepOrange,
+                    backgroundColor: AppColors.premiumDark,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -835,7 +851,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
   Widget _buildBeneficioItem(IconData icono, String texto) {
     return Row(
       children: [
-        Icon(icono, size: 18, color: Colors.deepOrange),
+        Icon(icono, size: 18, color: AppColors.premiumDark),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
@@ -868,11 +884,11 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColors.line),
+                      borderSide: const BorderSide(color: AppColors.fieldBorder),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColors.line),
+                      borderSide: const BorderSide(color: AppColors.fieldBorder),
                     ),
                   ),
                   onChanged: (val) => setState(() => _busquedaTexto = val.trim()),
@@ -918,7 +934,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                       Text(
                         dep == 'TODOS' ? 'Todos' : dep,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: sel ? Colors.white : AppColors.ink,
                         ),
@@ -954,12 +970,11 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
         // Listado filtrado
         Expanded(
           child: actividadesFiltradas.isEmpty
-              ? Center(
-            child: Text(
-              'No se encontraron partidos activos con los filtros seleccionados.',
-              style: const TextStyle(color: AppColors.muted),
-            ),
-          )
+              ? const EstadoVacio(
+                  icono: Icons.search_off,
+                  titulo: 'No hay partidos con esos filtros',
+                  mensaje: 'Prueba quitando algún filtro o buscando en otra comuna.',
+                )
               : RefreshIndicator(
             onRefresh: _inicializarDatos,
             child: ListView(
@@ -976,18 +991,38 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
   Widget build(BuildContext context) {
     final actividadesFiltradas = _filtrarYOrdenar();
 
+    final acciones = [
+      IconButton(
+        icon: const Icon(Icons.refresh),
+        tooltip: 'Actualizar',
+        onPressed: _inicializarDatos,
+      )
+    ];
+
+    // Sin sesión: solo la lista para explorar, sin pestañas.
+    if (!widget.conSesion) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Lista de partidos'), actions: acciones),
+        body: _cargando
+            ? const EsqueletoLista()
+            : _errorCarga
+                ? EstadoError(onReintentar: _inicializarDatos)
+                : _buildTabExplorar(actividadesFiltradas),
+      );
+    }
+
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Partidos'),
+          title: const Text('Lista de partidos'),
           bottom: const TabBar(
             indicatorColor: AppColors.primary,
             labelColor: AppColors.primary,
             unselectedLabelColor: AppColors.muted,
             tabs: [
-              Tab(text: 'Para ti'),
               Tab(text: 'Explorar'),
+              Tab(text: 'Para ti'),
             ],
           ),
           actions: [
@@ -999,11 +1034,13 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
           ],
         ),
         body: _cargando
-            ? const Center(child: CircularProgressIndicator())
-            : TabBarView(
+            ? const EsqueletoLista()
+            : _errorCarga
+                ? EstadoError(onReintentar: _inicializarDatos)
+                : TabBarView(
           children: [
-            _buildTabMatchmaking(),
             _buildTabExplorar(actividadesFiltradas),
+            _buildTabMatchmaking(),
           ],
         ),
       ),

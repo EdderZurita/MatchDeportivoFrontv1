@@ -72,11 +72,12 @@ class _CalificarJugadorDialogState extends State<CalificarJugadorDialog> {
               final valor = i + 1;
               return IconButton(
                 padding: const EdgeInsets.symmetric(horizontal: 3),
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                tooltip: '$valor ${valor == 1 ? 'estrella' : 'estrellas'}',
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                isSelected: valor <= valorActual,
+                tooltip: '$valor de 5 estrellas',
                 icon: Icon(
                   Icons.star_rounded,
-                  color: valor <= valorActual ? AppColors.premium : AppColors.primaryBorder,
+                  color: valor <= valorActual ? AppColors.premium : AppColors.fieldBorder,
                   size: 38,
                 ),
                 onPressed: () => alElegir(valor),
@@ -87,7 +88,7 @@ class _CalificarJugadorDialogState extends State<CalificarJugadorDialog> {
         Text(
           _etiquetasEstrellas[valorActual - 1],
           style: const TextStyle(
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: FontWeight.w800,
             color: AppColors.primaryDark,
           ),
@@ -121,7 +122,7 @@ class _CalificarJugadorDialogState extends State<CalificarJugadorDialog> {
             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
           )
         : Text(texto);
-    const estiloTexto = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
+    const estiloTexto = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
     if (lleno) {
       return FilledButton(
         onPressed: onPressed,
@@ -178,7 +179,7 @@ class _CalificarJugadorDialogState extends State<CalificarJugadorDialog> {
             const Text(
               '¿Qué tal fue su juego limpio y puntualidad?',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: AppColors.muted),
+              style: TextStyle(fontSize: 14, color: AppColors.muted),
             ),
             const SizedBox(height: 8),
             _estrellasSelector(_estrellas, (v) => setState(() => _estrellas = v)),

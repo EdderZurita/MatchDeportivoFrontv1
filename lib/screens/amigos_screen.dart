@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import '../config/app_config.dart';
 import '../theme/app_theme.dart';
+import '../widgets/estados.dart';
 import '../services/api_service.dart';
 import 'chat_screen.dart';
 import 'perfil_amigo_screen.dart';
@@ -20,6 +21,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
   List<dynamic> _amigosFiltrados = [];
   List<dynamic> _solicitudesPendientes = [];
   bool _cargando = true;
+  bool _errorCarga = false;
   final _busquedaLocalCtrl = TextEditingController();
 
   @override
@@ -35,15 +37,22 @@ class _AmigosScreenState extends State<AmigosScreen> {
   }
 
   Future<void> _cargarTodo() async {
-    setState(() => _cargando = true);
-    final amigosData = await ApiService.getMisAmigos();
-    final solicitudesData = await ApiService.getSolicitudesRecibidas();
+    setState(() {
+      _cargando = true;
+      _errorCarga = false;
+    });
+    final amigosData = await ApiService.getMisAmigosOrNull();
+    final solicitudesData = await ApiService.getSolicitudesRecibidasOrNull();
 
     if (mounted) {
       setState(() {
-        _amigos = amigosData;
-        _amigosFiltrados = amigosData;
-        _solicitudesPendientes = solicitudesData;
+        if (amigosData == null || solicitudesData == null) {
+          _errorCarga = true;
+        } else {
+          _amigos = amigosData;
+          _amigosFiltrados = amigosData;
+          _solicitudesPendientes = solicitudesData;
+        }
         _cargando = false;
       });
     }
@@ -63,8 +72,15 @@ class _AmigosScreenState extends State<AmigosScreen> {
   }
 
   // --- SOLICITUDES PENDIENTES ---
+  final Set<int> _respondiendo = {}; // evita doble toque mientras se procesa
   Future<void> _responderSolicitud(int solicitudId, String accion) async {
-    final res = await ApiService.responderSolicitud(solicitudId, accion);
+    if (!_respondiendo.add(solicitudId)) return;
+    final Map<String, dynamic> res;
+    try {
+      res = await ApiService.responderSolicitud(solicitudId, accion);
+    } finally {
+      _respondiendo.remove(solicitudId);
+    }
 
     if (!mounted) return;
 
@@ -137,7 +153,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
           const SizedBox(height: 6),
           const Text(
             'Mándales tu usuario por WhatsApp u otra app para que te encuentren y jueguen contigo.',
-            style: TextStyle(color: AppColors.muted, fontSize: 13),
+            style: TextStyle(color: AppColors.muted, fontSize: 14),
           ),
           const SizedBox(height: 12),
           Row(
@@ -199,7 +215,8 @@ class _AmigosScreenState extends State<AmigosScreen> {
   }
 
   Widget _pestanaAmigos() {
-    if (_cargando) return const Center(child: CircularProgressIndicator());
+    if (_cargando) return const EsqueletoLista();
+    if (_errorCarga) return EstadoError(onReintentar: _cargarTodo);
 
     final vacio = _amigosFiltrados.isEmpty;
 
@@ -218,6 +235,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _busquedaLocalCtrl.text.isNotEmpty
                     ? IconButton(
+                        tooltip: 'Borrar búsqueda',
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _busquedaLocalCtrl.clear();
@@ -229,11 +247,11 @@ class _AmigosScreenState extends State<AmigosScreen> {
                 fillColor: Colors.white,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
-                  borderSide: const BorderSide(color: AppColors.line),
+                  borderSide: const BorderSide(color: AppColors.fieldBorder),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
-                  borderSide: const BorderSide(color: AppColors.line),
+                  borderSide: const BorderSide(color: AppColors.fieldBorder),
                 ),
                 isDense: true,
               ),
@@ -371,7 +389,8 @@ class _AmigosScreenState extends State<AmigosScreen> {
   }
 
   Widget _pestanaSolicitudes() {
-    if (_cargando) return const Center(child: CircularProgressIndicator());
+    if (_cargando) return const EsqueletoLista();
+    if (_errorCarga) return EstadoError(onReintentar: _cargarTodo);
 
     return RefreshIndicator(
       onRefresh: _cargarTodo,
@@ -424,7 +443,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                 children: [
                   Text(
                     username,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                     overflow: TextOverflow.ellipsis,
                   ),
                   if (perfil != null)
@@ -483,6 +502,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
     List<dynamic> resultados = [];
     bool buscando = false;
     String? feedback;
+    final enviando = <String>{}; // evita enviar dos veces la misma solicitud
 
     showModalBottomSheet(
       context: context,
@@ -512,7 +532,9 @@ class _AmigosScreenState extends State<AmigosScreen> {
             }
 
             Future<void> agregar(String targetUser) async {
+              if (!enviando.add(targetUser)) return;
               final resp = await ApiService.enviarSolicitudAmistad(targetUser);
+              enviando.remove(targetUser);
               setModalState(() {
                 feedback = resp['detail'];
               });
@@ -537,6 +559,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                       IconButton(
+                        tooltip: 'Cerrar',
                         icon: const Icon(Icons.close),
                         onPressed: () => Navigator.pop(context),
                       ),

@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
 import '../utils/deporte_icono.dart';
 import '../utils/geo_utils.dart';
+import '../widgets/estados.dart';
 import 'detalle_actividad_screen.dart';
 
 class MapaScreen extends StatefulWidget {
@@ -25,7 +26,16 @@ class MapaScreenState extends State<MapaScreen> {
   String? _error;
 
   LatLng? _miUbicacion;
+  String? _miUsuario; // para no ofrecer "Solicitar unirme" en tus propios partidos
   bool _obteniendoGps = false;
+
+  /// Se completa cuando termina la fase de permisos de ubicación. El registro de push
+  /// la espera: Android no admite dos diálogos de permisos a la vez (ubicación y
+  /// notificaciones) y uno de los dos puede quedar colgado para siempre.
+  static final Completer<void> permisosListos = Completer<void>();
+  static void _liberarPermisos() {
+    if (!permisosListos.isCompleted) permisosListos.complete();
+  }
   final LatLng _centroInicial = const LatLng(-33.4489, -70.6693); // Santiago Centro por defecto
 
   // Nivel de zoom dinámico en tiempo real
@@ -43,6 +53,9 @@ class MapaScreenState extends State<MapaScreen> {
     super.initState();
     cargarDatos();
     _determinarPosicionInicial();
+    ApiService.getUsername().then((u) {
+      if (mounted) setState(() => _miUsuario = u);
+    });
   }
 
   // Selección de icono pixel art según el deporte de la actividad
@@ -95,6 +108,7 @@ class MapaScreenState extends State<MapaScreen> {
     setState(() => _obteniendoGps = true);
 
     void falla(String texto, {String? accion, VoidCallback? alPulsar}) {
+      _liberarPermisos();
       if (mounted) setState(() => _obteniendoGps = false);
       if (centrarCamara) _aviso(texto, accion: accion, alPulsar: alPulsar);
     }
@@ -112,7 +126,9 @@ class MapaScreenState extends State<MapaScreen> {
     }
 
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) {
+      debugPrint('Mapa GPS: inicio');
+      if (!await Geolocator.isLocationServiceEnabled()
+          .timeout(const Duration(seconds: 8))) {
         falla(
           'La ubicación del teléfono está apagada.',
           accion: 'Activar',
@@ -121,9 +137,11 @@ class MapaScreenState extends State<MapaScreen> {
         return;
       }
 
-      var permiso = await Geolocator.checkPermission();
+      var permiso = await Geolocator.checkPermission().timeout(const Duration(seconds: 8));
+      debugPrint('Mapa GPS: permiso=$permiso');
       if (permiso == LocationPermission.denied) {
-        permiso = await Geolocator.requestPermission();
+        permiso = await Geolocator.requestPermission().timeout(const Duration(seconds: 90));
+        debugPrint('Mapa GPS: permiso tras pedirlo=$permiso');
       }
       if (permiso == LocationPermission.denied) {
         falla('Sin permiso de ubicación no podemos mostrarte partidos cerca de ti.');
@@ -138,29 +156,46 @@ class MapaScreenState extends State<MapaScreen> {
         return;
       }
 
+      _liberarPermisos(); // permisos resueltos: ya pueden pedirse los de notificaciones
+
       // 1) Última ubicación conocida: instantánea (no existe en la versión web).
       Position? ultima;
       try {
-        ultima = await Geolocator.getLastKnownPosition();
-      } catch (_) {}
+        ultima = await Geolocator.getLastKnownPosition().timeout(const Duration(seconds: 5));
+      } catch (e) {
+        debugPrint('Mapa GPS: sin última ubicación conocida ($e)');
+      }
+      debugPrint('Mapa GPS: última conocida=${ultima != null}');
       if (ultima != null) aplicar(ultima);
 
       // 2) Lectura nueva, solo si no había una conocida o si se pulsó el botón (afina).
-      //    Con tiempo límite: el GPS puro puede no fijar nunca dentro de un edificio.
+      //    La primera vez el teléfono no tiene ninguna ubicación guardada y el GPS en
+      //    frío tarda: se pide primero precisión baja (red/wifi, rápida) y, si no llega,
+      //    se espera la primera posición del flujo hasta 45 s antes de rendirse.
       if (ultima == null || centrarCamara) {
+        Position? nueva;
         try {
-          final nueva = await Geolocator.getCurrentPosition(
+          nueva = await Geolocator.getCurrentPosition(
             locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.medium,
-              timeLimit: Duration(seconds: 12),
+              accuracy: LocationAccuracy.low,
+              timeLimit: Duration(seconds: 10),
             ),
           );
-          aplicar(nueva);
         } on TimeoutException {
-          if (ultima == null) {
-            falla('No pudimos fijar tu ubicación. Prueba al aire libre o con la ubicación en "Alta precisión".');
-            return;
+          debugPrint('Mapa GPS: precisión baja sin respuesta, espero el flujo');
+          try {
+            nueva = await Geolocator.getPositionStream(
+              locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium),
+            ).first.timeout(const Duration(seconds: 45));
+          } on TimeoutException {
+            debugPrint('Mapa GPS: sin posición tras 55 s');
           }
+        }
+        if (nueva != null) {
+          aplicar(nueva);
+        } else if (ultima == null) {
+          falla('No pudimos fijar tu ubicación. Prueba al aire libre o con la ubicación en "Alta precisión".');
+          return;
         }
       }
 
@@ -212,7 +247,7 @@ class MapaScreenState extends State<MapaScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(color: fondo, borderRadius: BorderRadius.circular(20)),
-      child: Text(texto, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+      child: Text(texto, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color)),
     );
   }
 
@@ -225,6 +260,8 @@ class MapaScreenState extends State<MapaScreen> {
     final int cuposLibres = int.tryParse('${actividad['cupos_disponibles'] ?? 0}') ?? 0;
     final int cuposTot = int.tryParse('${actividad['cupos_totales'] ?? 0}') ?? 0;
     final int ocupados = (cuposTot - cuposLibres).clamp(0, cuposTot).toInt();
+    final bool esMio = _miUsuario != null &&
+        '${actividad['organizador_nombre'] ?? ''}'.toLowerCase() == _miUsuario!.toLowerCase();
 
     final fecha = DateTime.tryParse('${actividad['fecha_hora']}')?.toLocal();
     String cuando = '';
@@ -336,19 +373,17 @@ class MapaScreenState extends State<MapaScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [AppColors.premium, Colors.deepOrange],
-                          ),
+                          color: AppColors.premium,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.workspace_premium, size: 13, color: Colors.white),
+                            Icon(Icons.workspace_premium, size: 14, color: AppColors.ink),
                             SizedBox(width: 4),
                             Text(
                               'ORGANIZADOR VIP',
-                              style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: AppColors.ink, fontSize: 12, fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
@@ -397,7 +432,7 @@ class MapaScreenState extends State<MapaScreen> {
                         child: const Text('Ver detalle'),
                       ),
                     ),
-                    if (cuposLibres > 0) ...[
+                    if (esMio || cuposLibres > 0) ...[
                       const SizedBox(width: 10),
                       Expanded(
                         flex: 3,
@@ -407,7 +442,7 @@ class MapaScreenState extends State<MapaScreen> {
                             minimumSize: const Size.fromHeight(48),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
-                          child: const Text('Solicitar unirme'),
+                          child: Text(esMio ? 'Gestionar partido' : 'Solicitar unirme'),
                         ),
                       ),
                     ],
@@ -424,27 +459,11 @@ class MapaScreenState extends State<MapaScreen> {
   @override
   Widget build(BuildContext context) {
     if (_cargando) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: EsqueletoLista());
     }
 
     if (_error != null) {
-      return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(_error!),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: cargarDatos,
-                child: const Text('Reintentar'),
-              ),
-            ],
-          ),
-        ),
-      );
+      return Scaffold(body: EstadoError(onReintentar: cargarDatos));
     }
 
     final List<Marker> marcadores = [];
@@ -499,7 +518,10 @@ class MapaScreenState extends State<MapaScreen> {
               point: LatLng(lat, lng),
               width: tamanoMarcador,
               height: tamanoMarcador,
-              child: GestureDetector(
+              child: Semantics(
+                button: true,
+                label: 'Partido de $deporte. Ver detalle',
+                child: GestureDetector(
                 onTap: () => _mostrarDetalle(item),
                 child: Stack(
                   clipBehavior: Clip.none,
@@ -530,7 +552,7 @@ class MapaScreenState extends State<MapaScreen> {
                           padding: const EdgeInsets.all(2.5),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [AppColors.premium, Colors.deepOrange],
+                              colors: [AppColors.premium, AppColors.premiumDark],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
@@ -553,7 +575,7 @@ class MapaScreenState extends State<MapaScreen> {
                       ),
                   ],
                 ),
-              ),
+              )),
             ),
           );
         }
@@ -693,7 +715,7 @@ class MapaScreenState extends State<MapaScreen> {
                                 Text(
                                   dep == 'TODOS' ? 'Todos' : dep,
                                   style: TextStyle(
-                                    fontSize: 13,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w700,
                                     color: sel ? Colors.white : AppColors.ink,
                                   ),

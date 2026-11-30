@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../widgets/estados.dart';
 import '../services/api_service.dart';
 import '../utils/deporte_icono.dart';
 import 'crear_actividad_screen.dart';
@@ -19,17 +20,22 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
   List<dynamic> _organizadas = [];
   List<dynamic> _inscripciones = [];
   bool _cargando = true;
+  bool _errorCarga = false;
   String? _usuarioActual;
   bool _verPasados = false;
 
   @override
   void initState() {
     super.initState();
+    _usuarioActual = widget.miUsername;
     _cargarTodo();
   }
 
   Future<void> _cargarTodo() async {
-    setState(() => _cargando = true);
+    setState(() {
+      _cargando = true;
+      _errorCarga = false;
+    });
     try {
       final user = await ApiService.getUsername();
       _usuarioActual = user ?? widget.miUsername;
@@ -44,20 +50,27 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
       }
 
       final resultados = await Future.wait([
-        ApiService.getMisActividades(),
-        ApiService.getMisInscripciones(),
+        ApiService.getMisActividadesOrNull(),
+        ApiService.getMisInscripcionesOrNull(),
       ]);
 
       if (mounted) {
         setState(() {
-          _organizadas = resultados[0];
-          _inscripciones = resultados[1];
+          if (resultados[0] == null || resultados[1] == null) {
+            _errorCarga = true;
+          } else {
+            _organizadas = resultados[0]!;
+            _inscripciones = resultados[1]!;
+          }
           _cargando = false;
         });
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _cargando = false);
+        setState(() {
+          _errorCarga = true;
+          _cargando = false;
+        });
       }
     }
   }
@@ -224,7 +237,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
                             Text(
                               deporte,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: historica ? AppColors.muted : AppColors.primaryDark,
                               ),
@@ -246,7 +259,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
                           ),
                           child: Text(
                             hora,
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
                           ),
                         ),
                     ],
@@ -310,7 +323,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
       ),
       child: Text(
         texto,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color),
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: color),
       ),
     );
   }
@@ -338,13 +351,13 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
         Text(
           titulo,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink),
         ),
         const SizedBox(height: 6),
         Text(
           mensaje,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, height: 1.4, color: AppColors.muted),
+          style: const TextStyle(fontSize: 14, height: 1.4, color: AppColors.muted),
         ),
         const SizedBox(height: 20),
         Row(
@@ -411,7 +424,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
         child: Text(
           texto,
           style: TextStyle(
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: FontWeight.w700,
             color: sel ? Colors.white : AppColors.ink,
           ),
@@ -447,9 +460,20 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_usuarioActual == null || _usuarioActual!.isEmpty) {
+    final sinUsuario = _usuarioActual == null || _usuarioActual!.isEmpty;
+    // Mientras se confirma la sesión (justo después de iniciar sesión) solo se ve una barra de carga.
+    if (sinUsuario && _cargando) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Mis partidos')),
+        appBar: AppBar(title: const Text('Partidos')),
+        body: const Align(
+          alignment: Alignment.topCenter,
+          child: LinearProgressIndicator(minHeight: 3, color: AppColors.primary),
+        ),
+      );
+    }
+    if (sinUsuario) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Partidos')),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24.0),
@@ -479,7 +503,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Mis partidos'),
+          title: const Text('Partidos'),
           actions: [
             IconButton(
               icon: const Icon(Icons.refresh),
@@ -498,8 +522,10 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
           ),
         ),
         body: _cargando
-            ? const Center(child: CircularProgressIndicator())
-            : Column(
+            ? const EsqueletoLista()
+            : _errorCarga
+                ? EstadoError(onReintentar: _cargarTodo)
+                : Column(
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),

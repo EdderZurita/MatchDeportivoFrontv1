@@ -157,7 +157,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 17,
+                      fontSize: 16,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
                     ),
@@ -230,7 +230,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               emisor,
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: AppColors.muted,
                               ),
                             ),
@@ -239,7 +239,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           contenido,
                           style: TextStyle(
                             color: esMio ? Colors.white : AppColors.ink,
-                            fontSize: 15,
+                            fontSize: 16,
                           ),
                         ),
                         if (hora.isNotEmpty)
@@ -248,7 +248,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             child: Text(
                               hora,
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 12,
                                 color: esMio ? Colors.white70 : AppColors.muted,
                               ),
                             ),
@@ -287,7 +287,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       child: Text(
                         r,
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: AppColors.primaryDark,
                         ),

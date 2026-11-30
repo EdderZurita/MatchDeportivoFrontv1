@@ -15,8 +15,23 @@ class AppColors {
   static const Color ink = Color(0xFF14201A); // texto principal
   static const Color muted = Color(0xFF5B6A60); // texto secundario (5,6 a 1 sobre blanco)
   static const Color line = Color(0xFFE3E6E1); // bordes y separadores
+  static const Color fieldBorder = Color(0xFF7D8F83); // borde de campos y controles (3,4 a 1 sobre blanco)
+  static const Color premiumDark = Color(0xFFBF360C); // naranja Premium para texto, iconos y botones (5,6 a 1 sobre blanco)
   static const Color surface = Color(0xFFF8FAF2); // fondo de pantallas
   static const Color danger = Color(0xFFB3261E); // errores y acciones destructivas
+}
+
+/// Escala de tamaños de letra de la app. Usar estos valores en vez de números sueltos.
+class AppText {
+  AppText._();
+
+  static const double etiqueta = 12; // chips, hora, cupos
+  static const double cuerpo = 14; // descripciones y campos
+  static const double cuerpoGrande = 16; // texto principal y títulos de sección
+  static const double subtitulo = 18; // encabezados de tarjeta
+  static const double tituloPantalla = 20; // barra superior
+  static const double titulo = 24; // títulos grandes y cifras
+  static const double cifra = 30; // cifras destacadas
 }
 
 class AppTheme {

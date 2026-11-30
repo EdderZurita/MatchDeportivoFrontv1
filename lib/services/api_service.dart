@@ -137,7 +137,8 @@ class ApiService {
   }
 
   // Obtener únicamente los partidos creados por el usuario logueado
-  static Future<List<dynamic>> getMisActividades() async {
+  // null = no se pudo consultar; [] = consulta correcta sin resultados.
+  static Future<List<dynamic>?> getMisActividadesOrNull() async {
     try {
       final headers = await _getHeaders();
       final response = await http
@@ -151,15 +152,18 @@ class ApiService {
         }
         return decoded as List<dynamic>;
       }
-      return [];
+      return null;
     } catch (e) {
       print('Excepción en getMisActividades: $e');
-      return [];
+      return null;
     }
   }
 
+  static Future<List<dynamic>> getMisActividades() async => await getMisActividadesOrNull() ?? [];
+
   // Obtener partidos donde el usuario está inscrito o pendiente de aprobación
-  static Future<List<dynamic>> getMisInscripciones() async {
+  // null = no se pudo consultar; [] = consulta correcta sin resultados.
+  static Future<List<dynamic>?> getMisInscripcionesOrNull() async {
     try {
       final headers = await _getHeaders();
       final response = await http
@@ -171,12 +175,14 @@ class ApiService {
         if (decoded is List) return decoded;
         if (decoded is Map && decoded['results'] is List) return decoded['results'];
       }
-      return [];
+      return null;
     } catch (e) {
       print('Excepción en getMisInscripciones: $e');
-      return [];
+      return null;
     }
   }
+
+  static Future<List<dynamic>> getMisInscripciones() async => await getMisInscripcionesOrNull() ?? [];
 
   static Future<bool> crearActividad(Map<String, dynamic> data) async {
     try {
@@ -373,7 +379,8 @@ class ApiService {
   // AMISTADES Y BÚSQUEDA DE USUARIOS
   // ==========================================
 
-  static Future<List<dynamic>> getMisAmigos() async {
+  // null = no se pudo consultar; [] = consulta correcta sin resultados.
+  static Future<List<dynamic>?> getMisAmigosOrNull() async {
     try {
       final token = await getAccessToken();
       final res = await http.get(
@@ -386,11 +393,13 @@ class ApiService {
       if (res.statusCode == 200) {
         return jsonDecode(utf8.decode(res.bodyBytes));
       }
-      return [];
+      return null;
     } catch (e) {
-      return [];
+      return null;
     }
   }
+
+  static Future<List<dynamic>> getMisAmigos() async => await getMisAmigosOrNull() ?? [];
 
   static Future<List<dynamic>> buscarUsuarios(String query) async {
     try {
@@ -456,7 +465,8 @@ class ApiService {
     }
   }
 
-  static Future<List<dynamic>> getSolicitudesRecibidas() async {
+  // null = no se pudo consultar; [] = consulta correcta sin resultados.
+  static Future<List<dynamic>?> getSolicitudesRecibidasOrNull() async {
     try {
       final token = await getAccessToken();
       final res = await http.get(
@@ -469,11 +479,13 @@ class ApiService {
       if (res.statusCode == 200) {
         return jsonDecode(utf8.decode(res.bodyBytes));
       }
-      return [];
+      return null;
     } catch (e) {
-      return [];
+      return null;
     }
   }
+
+  static Future<List<dynamic>> getSolicitudesRecibidas() async => await getSolicitudesRecibidasOrNull() ?? [];
 
   static Future<Map<String, dynamic>> responderSolicitud(int solicitudId, String accion) async {
     try {
