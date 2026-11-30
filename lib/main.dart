@@ -17,6 +17,7 @@ import 'screens/crear_actividad_screen.dart';
 import 'screens/recuperar_password_screen.dart';
 import 'screens/amigos_screen.dart';
 import 'screens/actividades_screen.dart';
+import 'screens/detalle_actividad_screen.dart';
 import 'screens/suscripcion_premium_screen.dart';
 import 'screens/admin_logs_screen.dart'; // RF-25: Pantalla de Auditoría
 
@@ -48,9 +49,24 @@ class MatchDeportivoApp extends StatelessWidget {
       title: 'Match Deportivo',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      navigatorKey: _navegador,
       home: const HomeScreen(),
     );
   }
+}
+
+final GlobalKey<NavigatorState> _navegador = GlobalKey<NavigatorState>();
+
+/// Abre el detalle del partido al tocar un aviso (push con la app abierta, en segundo plano
+/// o cerrada). El `actividad_id` viaja en los datos del push; los avisos sin partido
+/// (por ejemplo de amistad) no navegan.
+Future<void> _abrirPartidoDesdeAviso(Map<String, dynamic> data) async {
+  final id = int.tryParse('${data['actividad_id'] ?? ''}');
+  if (id == null) return;
+  final actividad = await ApiService.getDetalleActividad(id);
+  final nav = _navegador.currentState;
+  if (actividad == null || nav == null) return;
+  nav.push(MaterialPageRoute(builder: (_) => DetalleActividadScreen(actividad: actividad)));
 }
 
 const String _canalAvisos = 'avisos';
@@ -62,8 +78,12 @@ Future<void> _iniciarNotificacionesLocales() async {
   if (_notificacionesIniciadas) return;
   await _notificaciones.initialize(
     const InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      android: AndroidInitializationSettings('ic_stat_notificacion'),
     ),
+    onDidReceiveNotificationResponse: (respuesta) {
+      final p = respuesta.payload;
+      if (p != null && p.isNotEmpty) _abrirPartidoDesdeAviso({'actividad_id': p});
+    },
   );
   await _notificaciones
       .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
@@ -95,6 +115,8 @@ class _HomeScreenState extends State<HomeScreen> {
   static StreamSubscription<RemoteMessage>? _subMensajes;
   static String? _ultimoTokenRegistrado;
   static final Set<String> _mensajesVistos = {};
+  static StreamSubscription<RemoteMessage>? _subAbierto;
+  static bool _inicialProcesado = false;
 
   final GlobalKey<MapaScreenState> _mapaKey = GlobalKey<MapaScreenState>();
   int _misPartidosVersion = 0;
@@ -160,6 +182,9 @@ class _HomeScreenState extends State<HomeScreen> {
           if (id != null && !_mensajesVistos.add(id)) return; // ya mostrado
           final aviso = message.notification;
           if (aviso == null) return;
+          // Con la app abierta el chat ya se actualiza solo cada pocos segundos: avisar cada
+          // mensaje con una notificación sería ruido. En segundo plano sí llega como push.
+          if ('${message.data['tipo']}'.startsWith('MENSAJE')) return;
           // Con la app abierta Android no dibuja la notificación: se muestra aquí como
           // notificación del sistema, igual que cuando la app está en segundo plano.
           _notificaciones.show(
@@ -175,8 +200,20 @@ class _HomeScreenState extends State<HomeScreen> {
                 priority: Priority.high,
               ),
             ),
+            payload: '${message.data['actividad_id'] ?? ''}',
           );
         });
+
+        // Toque sobre un push recibido con la app en segundo plano.
+        await _subAbierto?.cancel();
+        _subAbierto = FirebaseMessaging.onMessageOpenedApp.listen((m) => _abrirPartidoDesdeAviso(m.data));
+
+        // Toque sobre un push que abrió la app desde cerrada (una sola vez por arranque).
+        if (!_inicialProcesado) {
+          _inicialProcesado = true;
+          final inicial = await messaging.getInitialMessage();
+          if (inicial != null) _abrirPartidoDesdeAviso(inicial.data);
+        }
       }
     } catch (e) {
       debugPrint('Error configurando Firebase Messaging: $e');

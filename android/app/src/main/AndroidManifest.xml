@@ -41,6 +41,13 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="avisos" />
+        <!-- Ícono pequeño monocromático (barra de estado) y color de acento de los push -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_notificacion" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/color_notificacion" />
     </application>
 
     <!-- Reglas de visibilidad de paquetes (Android 11+ / API 30+) -->
