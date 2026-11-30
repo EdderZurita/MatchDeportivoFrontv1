@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
 import '../utils/deporte_icono.dart';
+import '../utils/regiones_chile.dart';
 import 'suscripcion_premium_screen.dart';
 
 class CrearActividadScreen extends StatefulWidget {
@@ -38,6 +39,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
   LatLng? _posicionElegida;
   bool _guardando = false;
   bool _obteniendoGps = false;
+  String _regionSel = regionPorDefecto;
 
   final List<Map<String, String>> _deportes = [
     {'val': 'FUTBOL', 'label': 'Fútbol'},
@@ -57,6 +59,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     _direccionCtrl = TextEditingController(text: a?['direccion'] ?? '');
     _comunaCtrl = TextEditingController(text: a?['comuna'] ?? '');
     _cuposCtrl = TextEditingController(text: a != null ? a['cupos_totales'].toString() : '10');
+    _sincronizarRegion();
 
     if (a != null) {
       _deporte = a['deporte'] ?? 'FUTBOL';
@@ -154,6 +157,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
         _posicionElegida = nuevoPunto;
         if (direccionDetectada.isNotEmpty) _direccionCtrl.text = direccionDetectada;
         if (comunaDetectada.isNotEmpty) _comunaCtrl.text = comunaDetectada;
+        _sincronizarRegion();
 
         // Sincronizar el texto del buscador arriba para evitar desfaces
         if (_autocompleteTextCtrl != null) {
@@ -487,13 +491,20 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     );
   }
 
+  /// Región de la comuna ya escrita (editar un partido, GPS o búsqueda); si no calza, queda la actual.
+  void _sincronizarRegion() {
+    final r = regionDeComuna(_comunaCtrl.text.trim());
+    if (r != null) _regionSel = r;
+  }
+
+  // La etiqueta va sobre el campo (ver _etiqueta), no flotando dentro: `etiqueta` queda
+  // en la firma solo para no tocar todos los usos.
   InputDecoration _decoracionTexto(String etiqueta, String pista, {Widget? prefijo, Widget? sufijo}) {
     OutlineInputBorder borde(Color c, [double w = 1]) => OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: c, width: w),
         );
     return InputDecoration(
-      labelText: etiqueta,
       hintText: pista,
       prefixIcon: prefijo,
       suffixIcon: sufijo,
@@ -768,6 +779,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             _tituloSeccion('Datos del partido'),
+            _etiqueta('Título del partido *'),
             TextFormField(
               controller: _tituloCtrl,
               decoration: _decoracionTexto('Título del partido *', 'Ej: Pichanga 7 vs 7'),
@@ -776,6 +788,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               validator: (v) => v!.trim().isEmpty ? 'Ingresa un título' : null,
             ),
             const SizedBox(height: 12),
+            _etiqueta('Detalles (opcional)'),
             TextFormField(
               controller: _descCtrl,
               maxLines: 3,
@@ -831,6 +844,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             const SizedBox(height: 12),
 
             // Buscador predictivo sincronizado
+            _etiqueta('Buscar recinto o calle por nombre'),
             Autocomplete<Map<String, dynamic>>(
             displayStringForOption: (opt) => opt['direccion'] ?? '',
             optionsBuilder: (TextEditingValue textVal) async {
@@ -845,6 +859,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 _posicionElegida = punto;
                 _direccionCtrl.text = seleccion['direccion'] ?? '';
                 _comunaCtrl.text = seleccion['comuna'] ?? '';
+                _sincronizarRegion();
               });
 
               _mapController.move(punto, 15.5);
@@ -912,6 +927,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             const SizedBox(height: 12),
 
             // Campos de autocompletado ordenados verticalmente (evita cortes)
+            _etiqueta('Dirección / recinto *'),
             TextFormField(
               controller: _direccionCtrl,
               readOnly: true,
@@ -923,15 +939,44 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               validator: (v) => v!.isEmpty ? 'Selecciona una ubicación arriba' : null,
             ),
             const SizedBox(height: 10),
-            TextFormField(
-              controller: _comunaCtrl,
-              readOnly: true,
-              decoration: _decoracionTexto(
-                'Comuna asignada *',
-                '',
-                prefijo: const Icon(Icons.location_city_outlined, color: AppColors.muted),
-              ),
-              validator: (v) => v!.isEmpty ? 'Requerido' : null,
+            _etiqueta('Región'),
+            DropdownButtonFormField<String>(
+              key: ValueKey('region_$_regionSel'),
+              initialValue: _regionSel,
+              isExpanded: true,
+              menuMaxHeight: 360,
+              decoration: _decoracionTexto('Región', '', prefijo: const Icon(Icons.map_outlined, color: AppColors.primary)),
+              items: comunasPorRegion.keys
+                  .map((reg) => DropdownMenuItem(value: reg, child: Text(reg)))
+                  .toList(),
+              onChanged: (val) {
+                if (val != null && val != _regionSel) {
+                  // Al cambiar de región hay que volver a elegir la comuna.
+                  setState(() {
+                    _regionSel = val;
+                    _comunaCtrl.text = '';
+                  });
+                }
+              },
+            ),
+            const SizedBox(height: 10),
+            _etiqueta('Comuna *'),
+            DropdownButtonFormField<String>(
+              key: ValueKey('comuna_${_regionSel}_${_comunaCtrl.text}'),
+              initialValue: (comunasPorRegion[_regionSel] ?? const <String>[]).contains(_comunaCtrl.text)
+                  ? _comunaCtrl.text
+                  : null,
+              isExpanded: true,
+              menuMaxHeight: 360,
+              hint: const Text('Elige la comuna'),
+              decoration: _decoracionTexto('Comuna', '', prefijo: const Icon(Icons.location_city_outlined, color: AppColors.primary)),
+              items: (comunasPorRegion[_regionSel] ?? const <String>[])
+                  .map((com) => DropdownMenuItem(value: com, child: Text(com)))
+                  .toList(),
+              onChanged: (val) {
+                if (val != null) setState(() => _comunaCtrl.text = val);
+              },
+              validator: (v) => (v == null || v.isEmpty) ? 'Elige la comuna' : null,
             ),
             const SizedBox(height: 16),
 

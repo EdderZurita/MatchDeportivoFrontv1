@@ -83,11 +83,12 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
               final valor = i + 1;
               return IconButton(
                 padding: const EdgeInsets.symmetric(horizontal: 3),
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                tooltip: '$valor ${valor == 1 ? 'estrella' : 'estrellas'}',
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                isSelected: valor <= valorActual,
+                tooltip: '$valor de 5 estrellas',
                 icon: Icon(
                   Icons.star_rounded,
-                  color: valor <= valorActual ? AppColors.premium : AppColors.primaryBorder,
+                  color: valor <= valorActual ? AppColors.premium : AppColors.fieldBorder,
                   size: 38,
                 ),
                 onPressed: () => alElegir(valor),
