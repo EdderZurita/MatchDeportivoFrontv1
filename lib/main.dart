@@ -151,6 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _refrescarPestana(int index, bool estaLogueado) {
     if (index == 0) {
       _mapaKey.currentState?.cargarDatos();
+      _mapaKey.currentState?.reintentarUbicacion();
     } else if (index == 1) {
       setState(() => _listaVersion++);
     } else if (estaLogueado && index == 2) {

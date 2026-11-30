@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../config/app_config.dart';
 import '../theme/app_theme.dart';
@@ -47,26 +49,78 @@ class MapaScreenState extends State<MapaScreen> {
   String _obtenerRutaIcono(String? deporte) => rutaIconoDeporte(deporte);
 
   // 1. Manejo de Permisos y lectura de GPS
-  Future<void> _determinarPosicionInicial({bool centrarCamara = false}) async {
-    setState(() => _obteniendoGps = true);
+  bool _camaraCentradaEnMi = false;
+
+  void _aviso(String texto, {String? accion, VoidCallback? alPulsar}) {
+    if (!mounted) return;
+    final mensajes = ScaffoldMessenger.of(context);
+    mensajes.hideCurrentSnackBar();
+    mensajes.showSnackBar(
+      SnackBar(
+        content: Text(texto),
+        backgroundColor: AppColors.ink,
+        action: accion == null
+            ? null
+            : SnackBarAction(
+                label: accion,
+                textColor: AppColors.lime,
+                onPressed: alPulsar ?? () {},
+              ),
+      ),
+    );
+  }
+
+  void _moverCamara(LatLng punto, double zoom) {
     try {
-      bool servicioHabilitado = await Geolocator.isLocationServiceEnabled();
-      if (!servicioHabilitado) {
-        setState(() => _obteniendoGps = false);
+      _mapController.move(punto, zoom);
+    } catch (e) {
+      debugPrint('Mapa: la cámara aún no está lista: $e');
+    }
+  }
+
+  /// Lo llama la barra inferior al volver a la pestaña Mapa: si todavía no hay
+  /// ubicación (permiso pendiente, GPS recién activado) se intenta otra vez, sin avisos.
+  void reintentarUbicacion() {
+    if (_miUbicacion == null && !_obteniendoGps) {
+      _determinarPosicionInicial();
+    }
+  }
+
+  /// Lee la ubicación. Al abrir el mapa no se muestran carteles; si la persona
+  /// pulsa el botón de GPS (`centrarCamara`), cada falla se le explica.
+  Future<void> _determinarPosicionInicial({bool centrarCamara = false}) async {
+    if (_obteniendoGps) return;
+    setState(() => _obteniendoGps = true);
+
+    void falla(String texto, {String? accion, VoidCallback? alPulsar}) {
+      if (mounted) setState(() => _obteniendoGps = false);
+      if (centrarCamara) _aviso(texto, accion: accion, alPulsar: alPulsar);
+    }
+
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        falla(
+          'La ubicación del teléfono está apagada.',
+          accion: 'Activar',
+          alPulsar: Geolocator.openLocationSettings,
+        );
         return;
       }
 
-      LocationPermission permiso = await Geolocator.checkPermission();
+      var permiso = await Geolocator.checkPermission();
       if (permiso == LocationPermission.denied) {
         permiso = await Geolocator.requestPermission();
-        if (permiso == LocationPermission.denied) {
-          setState(() => _obteniendoGps = false);
-          return;
-        }
       }
-
+      if (permiso == LocationPermission.denied) {
+        falla('Sin permiso de ubicación no podemos mostrarte partidos cerca de ti.');
+        return;
+      }
       if (permiso == LocationPermission.deniedForever) {
-        setState(() => _obteniendoGps = false);
+        falla(
+          'El permiso de ubicación está bloqueado para esta app.',
+          accion: 'Ajustes',
+          alPulsar: Geolocator.openAppSettings,
+        );
         return;
       }
 
@@ -79,28 +133,42 @@ class MapaScreenState extends State<MapaScreen> {
         } catch (_) {}
       }
       // 2) Lectura nueva con tiempo límite: el GPS puro puede no fijar nunca dentro de un
-      //    edificio y la app se quedaba "buscando" para siempre. Si vence, salta al catch de abajo.
-      position ??= await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 12),
-        ),
-      );
+      //    edificio. Si vence, se prueba con la última conocida antes de rendirse.
+      try {
+        position ??= await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.medium,
+            timeLimit: Duration(seconds: 12),
+          ),
+        );
+      } on TimeoutException {
+        try {
+          position = await Geolocator.getLastKnownPosition();
+        } catch (_) {}
+      }
+
+      if (position == null) {
+        falla('No pudimos fijar tu ubicación. Prueba al aire libre o con la ubicación en "Alta precisión".');
+        return;
+      }
 
       final nuevaUbicacion = LatLng(position.latitude, position.longitude);
+      if (!mounted) return;
 
-      if (mounted) {
-        setState(() {
-          _miUbicacion = nuevaUbicacion;
-          _obteniendoGps = false;
-        });
+      setState(() {
+        _miUbicacion = nuevaUbicacion;
+        _obteniendoGps = false;
+      });
 
-        if (centrarCamara) {
-          _mapController.move(nuevaUbicacion, 15.0);
-        }
+      // Al botón siempre se le obedece; al abrir, solo la primera vez que hay ubicación
+      // (antes el mapa se quedaba en Santiago Centro aunque el GPS ya hubiera respondido).
+      if (centrarCamara || !_camaraCentradaEnMi) {
+        _camaraCentradaEnMi = true;
+        _moverCamara(nuevaUbicacion, centrarCamara ? 15.0 : 14.0);
       }
-    } catch (_) {
-      if (mounted) setState(() => _obteniendoGps = false);
+    } catch (e) {
+      debugPrint('Mapa: error al leer el GPS: $e');
+      falla('No se pudo leer tu ubicación. Inténtalo de nuevo.');
     }
   }
 
@@ -645,7 +713,7 @@ class MapaScreenState extends State<MapaScreen> {
         ],
       ),
       floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 70.0),
+        padding: const EdgeInsets.only(bottom: 12.0),
         child: FloatingActionButton.small(
           heroTag: 'btn_mi_gps',
           onPressed: _obteniendoGps ? null : () => _determinarPosicionInicial(centrarCamara: true),
