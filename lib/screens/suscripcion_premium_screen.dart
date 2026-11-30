@@ -110,7 +110,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('No se pudo abrir el navegador para completar el pago.'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.danger,
           ),
         );
       }
@@ -118,7 +118,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res['detail'] ?? 'Error al conectar con Flow.'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
         ),
       );
     }
@@ -133,7 +133,8 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('¿Cancelar Suscripción Premium?'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Text('¿Cancelar suscripción Premium?'),
         content: Text('No se te volverá a cobrar. $detalle'),
         actions: [
           TextButton(
@@ -141,7 +142,10 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
             child: const Text('Mantener Plan'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              shape: const StadiumBorder(),
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Confirmar Cancelación', style: TextStyle(color: Colors.white)),
           ),
@@ -160,7 +164,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(res['detail']),
-        backgroundColor: res['exito'] ? Colors.green : Colors.red,
+        backgroundColor: res['exito'] ? AppColors.primary : AppColors.danger,
       ),
     );
 
@@ -221,13 +225,13 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.blueGrey.shade50,
+                        color: const Color(0xFFF0F2EE),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.blueGrey.shade200),
+                        border: Border.all(color: AppColors.line),
                       ),
                       child: const Row(
                         children: [
-                          Icon(Icons.info_outline, color: Colors.blueGrey),
+                          Icon(Icons.info_outline, color: Color(0xFF37474F)),
                           SizedBox(width: 12),
                           Expanded(
                             child: Text(
@@ -263,7 +267,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: _cancelada ? Colors.blueGrey.shade800 : AppColors.primaryDark,
+        color: _cancelada ? const Color(0xFF37474F) : AppColors.primaryDark,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -364,7 +368,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
             onPressed: _procesando ? null : _iniciarPagoFlow,
             style: ElevatedButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              shape: const StadiumBorder(),
             ),
             child: _procesando
                 ? const Row(
@@ -395,7 +399,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
           foregroundColor: AppColors.danger,
           side: const BorderSide(color: AppColors.danger),
           minimumSize: const Size.fromHeight(48),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: const StadiumBorder(),
         ),
         onPressed: _procesando ? null : _confirmarCancelacion,
         child: const Text(

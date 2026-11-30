@@ -60,12 +60,29 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
 
   Future<void> _inicializarDatos() async {
     setState(() => _cargando = true);
-    await _obtenerUbicacionActual();
+    // La ubicación solo sirve para calcular distancias: no debe frenar la lista.
+    // (Antes se esperaba hasta 12 s al GPS ANTES de pedir los partidos.)
+    final ubicacion = _obtenerUbicacionActual();
     await Future.wait([
       _cargarActividades(),
       _cargarRecomendadas(),
     ]);
     if (mounted) setState(() => _cargando = false);
+    await ubicacion;
+  }
+
+  // Calcula la distancia de cada recomendado cuando la ubicación llega después de los datos.
+  void _recalcularDistancias() {
+    final pos = _miPosicion;
+    if (pos == null) return;
+    for (final act in _actividadesRecomendadas) {
+      if (act is! Map<String, dynamic>) continue;
+      final lat = double.tryParse('${act['latitud'] ?? act['latitude'] ?? ''}');
+      final lng = double.tryParse('${act['longitud'] ?? act['longitude'] ?? ''}');
+      if (lat == null || lng == null) continue;
+      act['_distancia_calculada'] =
+          GeoUtils.calcularDistanciaHaversine(pos.latitude, pos.longitude, lat, lng);
+    }
   }
 
   Future<void> _obtenerUbicacionActual() async {
@@ -80,13 +97,23 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
       }
       if (permiso == LocationPermission.deniedForever) return;
 
-      final pos = await Geolocator.getCurrentPosition(
+      // Última ubicación conocida: instantánea y suficiente para calcular distancias.
+      Position? pos;
+      try {
+        pos = await Geolocator.getLastKnownPosition();
+      } catch (_) {}
+      pos ??= await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.medium,
           timeLimit: Duration(seconds: 12),
         ),
       );
-      if (mounted) setState(() => _miPosicion = pos);
+      if (mounted) {
+        setState(() {
+          _miPosicion = pos;
+          _recalcularDistancias();
+        });
+      }
     } catch (_) {}
   }
 
