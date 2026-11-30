@@ -89,92 +89,127 @@ class _RecuperarPasswordScreenState extends State<RecuperarPasswordScreen> {
     }
   }
 
+  InputDecoration _decoracion(String etiqueta, IconData icono, {String? contador}) {
+    OutlineInputBorder borde(Color c, [double w = 1]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: c, width: w),
+        );
+    return InputDecoration(
+      labelText: etiqueta,
+      prefixIcon: Icon(icono),
+      counterText: contador,
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      border: borde(AppColors.line),
+      enabledBorder: borde(AppColors.line),
+      disabledBorder: borde(AppColors.line),
+      focusedBorder: borde(AppColors.primary, 2),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Recuperar Contraseña')),
+      appBar: AppBar(title: const Text('Recuperar contraseña')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(Icons.lock_reset, size: 72, color: AppColors.primary),
-            const SizedBox(height: 16),
+            Row(
+              children: [
+                Image.asset(
+                  'assets/icons/logo_app.png',
+                  width: 56,
+                  height: 56,
+                  errorBuilder: (context, error, stackTrace) => const Icon(
+                    Icons.lock_reset,
+                    size: 48,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'Te ayudamos a volver a jugar',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.15),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
             Text(
               !_codigoEnviado
                   ? 'Ingresa tu correo asociado para recibir un código de recuperación.'
                   : 'Ingresa el código de 6 dígitos enviado a tu correo y tu nueva contraseña.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade700, fontSize: 15),
+              style: const TextStyle(color: AppColors.muted, fontSize: 14, height: 1.4),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
 
-            // Paso 1: Email
+            // Paso 1: correo
             TextFormField(
               controller: _emailCtrl,
               enabled: !_codigoEnviado,
               keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: 'Correo electrónico',
-                prefixIcon: Icon(Icons.email_outlined),
-                border: OutlineInputBorder(),
-              ),
+              decoration: _decoracion('Correo electrónico', Icons.email_outlined),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
-            // Paso 2: Código OTP y Nueva Contraseña
+            // Paso 2: código y nueva contraseña
             if (_codigoEnviado) ...[
               TextFormField(
                 controller: _codigoCtrl,
                 keyboardType: TextInputType.number,
                 maxLength: 6,
-                decoration: const InputDecoration(
-                  labelText: 'Código de 6 dígitos',
-                  prefixIcon: Icon(Icons.pin_outlined),
-                  border: OutlineInputBorder(),
-                ),
+                decoration: _decoracion('Código de 6 dígitos', Icons.pin_outlined, contador: ''),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _nuevaPasswordCtrl,
                 obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Nueva Contraseña (mínimo 8 caracteres)',
-                  prefixIcon: Icon(Icons.lock_outline),
-                  border: OutlineInputBorder(),
-                ),
+                decoration: _decoracion('Nueva contraseña (mínimo 8 caracteres)', Icons.lock_outline),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
             ],
 
-            ElevatedButton(
+            FilledButton(
               onPressed: _cargando
                   ? null
                   : (!_codigoEnviado ? _solicitarCodigo : _restablecerPassword),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(54),
+                shape: const StadiumBorder(),
+                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
               ),
               child: _cargando
-                  ? const CircularProgressIndicator()
-                  : Text(!_codigoEnviado ? 'Enviar Código' : 'Restablecer Contraseña'),
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                    )
+                  : Text(!_codigoEnviado ? 'Enviar código' : 'Restablecer contraseña'),
             ),
 
             if (_mensaje != null) ...[
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: _esError ? Colors.red.shade50 : Colors.green.shade50,
-                  borderRadius: BorderRadius.circular(8),
+                  color: _esError ? const Color(0xFFFBE4E2) : AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: _esError ? Colors.red.shade300 : Colors.green.shade300,
+                    color: _esError ? const Color(0xFFF0B8B3) : AppColors.primaryBorder,
                   ),
                 ),
                 child: Text(
                   _mensaje!,
                   style: TextStyle(
-                    color: _esError ? Colors.red.shade900 : Colors.green.shade900,
-                    fontWeight: FontWeight.w600,
+                    color: _esError ? AppColors.danger : AppColors.primaryDark,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
                   ),
                   textAlign: TextAlign.center,
                 ),
