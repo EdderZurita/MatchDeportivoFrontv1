@@ -448,10 +448,6 @@ class _RegistroScreenState extends State<RegistroScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
-  DateTime? _fechaNac;
-  String? _genero;
-  String? _errorFecha;
-
   bool _cargando = false;
   bool _ocultarPassword = true;
   bool _ocultarConfirmPassword = true;
@@ -467,15 +463,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
   }
 
   void _solicitarRegistro() {
-    final formOk = _formKey.currentState!.validate();
-    String? errorFecha;
-    if (_fechaNac == null) {
-      errorFecha = 'Requerido';
-    } else if (!esMayorDeEdad(_fechaNac!)) {
-      errorFecha = 'Debes tener al menos $edadMinima años';
-    }
-    setState(() => _errorFecha = errorFecha);
-    if (!formOk || errorFecha != null) return;
+    if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
     _mostrarTerminosYCondiciones();
   }
@@ -564,10 +552,6 @@ class _RegistroScreenState extends State<RegistroScreen> {
           mensajes.add('• Correo: $texto');
         } else if (campo == 'password') {
           mensajes.add('• Contraseña: $texto');
-        } else if (campo == 'fecha_nacimiento') {
-          mensajes.add('• Fecha de nacimiento: $texto');
-        } else if (campo == 'genero') {
-          mensajes.add('• Género: $texto');
         } else if (campo == 'detail') {
           mensajes.add(texto);
         } else {
@@ -589,8 +573,6 @@ class _RegistroScreenState extends State<RegistroScreen> {
       'username': _usernameController.text.trim(),
       'email': _emailController.text.trim(),
       'password': _passwordController.text,
-      'fecha_nacimiento': fechaParaApi(_fechaNac!),
-      'genero': _genero,
     });
 
     if (!mounted) return;
@@ -602,10 +584,6 @@ class _RegistroScreenState extends State<RegistroScreen> {
       _emailController.clear();
       _passwordController.clear();
       _confirmPasswordController.clear();
-      setState(() {
-        _fechaNac = null;
-        _genero = null;
-      });
     } else {
       setState(() => _mensajeRespuesta = _formatearErroresRegistro(resultado['errores']));
     }
@@ -643,36 +621,6 @@ class _RegistroScreenState extends State<RegistroScreen> {
                   if (!val.contains('@') || !val.contains('.')) return 'Ingresa un correo válido';
                   return null;
                 },
-              ),
-              const SizedBox(height: 16),
-              CampoFechaNacimiento(
-                valor: _fechaNac,
-                error: _errorFecha,
-                onElegida: (f) => setState(() {
-                  _fechaNac = f;
-                  _errorFecha = null;
-                }),
-                decoracion: const InputDecoration(
-                  labelText: 'Fecha de nacimiento *',
-                  prefixIcon: Icon(Icons.cake_outlined),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
-                ),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                key: ValueKey('genero_reg_$_genero'),
-                initialValue: _genero,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Género *',
-                  prefixIcon: Icon(Icons.wc_outlined),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
-                ),
-                items: generos.entries
-                    .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
-                    .toList(),
-                onChanged: (v) => setState(() => _genero = v),
-                validator: (v) => v == null ? 'Requerido' : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
