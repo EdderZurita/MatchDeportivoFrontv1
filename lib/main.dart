@@ -996,7 +996,12 @@ class _LoginScreenState extends State<LoginScreen> {
         child: _buildLoginView(),
       );
     }
-    return Scaffold(
+    return PopScope(
+      canPop: !(_sesionActiva != null && _modoEdicion),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_guardandoPerfil) _cancelarEdicion();
+      },
+      child: Scaffold(
       appBar: AppBar(
         leading: (_sesionActiva != null && _modoEdicion)
             ? IconButton(
@@ -1033,7 +1038,7 @@ class _LoginScreenState extends State<LoginScreen> {
               padding: const EdgeInsets.all(20.0),
               child: _sesionActiva != null ? _buildVistaLectura() : _buildLoginView(),
             ),
-    );
+    ));
   }
 
   Widget _casillaFicha(String etiqueta, Widget valor) {
