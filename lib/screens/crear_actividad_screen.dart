@@ -425,7 +425,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
   int get _cupos => int.tryParse(_cuposCtrl.text.trim()) ?? 10;
 
   void _cambiarCupos(int delta) {
-    final nuevo = (_cupos + delta).clamp(1, 50);
+    final nuevo = (_cupos + delta).clamp(2, 50);
     setState(() => _cuposCtrl.text = nuevo.toString());
   }
 
@@ -561,11 +561,18 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
         children: [
           const Icon(Icons.groups_outlined, color: AppColors.primary),
           const SizedBox(width: 10),
-          const Expanded(
-            child: Text('Cupos de jugadores',
-                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Cupos totales',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+                Text('Contándote a ti · ${(_cupos - 1).clamp(0, 49)} libres para otros',
+                    style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              ],
+            ),
           ),
-          _botonRedondo(Icons.remove, _cupos > 1 ? () => _cambiarCupos(-1) : null),
+          _botonRedondo(Icons.remove, _cupos > 2 ? () => _cambiarCupos(-1) : null),
           SizedBox(
             width: 48,
             child: Text(
@@ -575,6 +582,75 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             ),
           ),
           _botonRedondo(Icons.add, _cupos < 50 ? () => _cambiarCupos(1) : null),
+        ],
+      ),
+    );
+  }
+
+  Widget _atajosCupos() {
+    const opciones = [2, 4, 6, 10, 14, 22]; // incluyen al organizador
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: opciones.map((n) {
+        final activo = _cupos == n;
+        return _chipSeleccion(
+          activo: activo,
+          onTap: () => setState(() => _cuposCtrl.text = n.toString()),
+          hijo: Text('$n',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: activo ? FontWeight.w800 : FontWeight.w600,
+                color: activo ? AppColors.primaryDark : AppColors.ink,
+              )),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _resumen() {
+    final lugar = _direccionCtrl.text.trim().isEmpty
+        ? 'Aún sin ubicación'
+        : '${_direccionCtrl.text.trim()}${_comunaCtrl.text.trim().isEmpty ? '' : ', ${_comunaCtrl.text.trim()}'}';
+    final titulo = _tituloCtrl.text.trim().isEmpty ? 'Tu partido' : _tituloCtrl.text.trim();
+    final nivel = _nivel[0] + _nivel.substring(1).toLowerCase();
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.primaryDark,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+            child: IconoDeporte(deporte: _deporte, size: 36),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('RESUMEN',
+                    style: TextStyle(color: AppColors.lime, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                const SizedBox(height: 2),
+                Text(titulo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text('${_textoFecha()} · $_cupos cupos (contándote) · $nivel',
+                    style: const TextStyle(color: Colors.white, fontSize: 13)),
+                const SizedBox(height: 2),
+                Text(lugar,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -684,8 +760,26 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             _tituloSeccion('Datos del partido'),
             TextFormField(
               controller: _tituloCtrl,
-              decoration: const InputDecoration(labelText: 'Título del Partido *', border: OutlineInputBorder()),
-              validator: (v) => v!.isEmpty ? 'Ingresa un título' : null,
+              decoration: const InputDecoration(
+                labelText: 'Título del partido *',
+                hintText: 'Ej: Pichanga 7 vs 7',
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (_) => setState(() {}),
+              textCapitalization: TextCapitalization.sentences,
+              validator: (v) => v!.trim().isEmpty ? 'Ingresa un título' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _descCtrl,
+              maxLines: 3,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Detalles (opcional)',
+                hintText: 'Qué llevar, tipo de cancha, reglas...',
+                alignLabelWithHint: true,
+                border: OutlineInputBorder(),
+              ),
             ),
             const SizedBox(height: 12),
             const SizedBox(height: 16),
@@ -696,6 +790,8 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             _selectorNivel(),
             const SizedBox(height: 16),
             _selectorCupos(),
+            const SizedBox(height: 8),
+            _atajosCupos(),
             const SizedBox(height: 24),
 
             _tituloSeccion('Cuándo'),
@@ -901,7 +997,8 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 ],
               ),
             ),
-
+            const SizedBox(height: 20),
+            _resumen(),
           ],
         ),
       ),
