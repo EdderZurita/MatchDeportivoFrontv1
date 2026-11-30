@@ -25,6 +25,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
   @override
   void initState() {
     super.initState();
+    _usuarioActual = widget.miUsername;
     _cargarTodo();
   }
 
@@ -447,7 +448,18 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_usuarioActual == null || _usuarioActual!.isEmpty) {
+    final sinUsuario = _usuarioActual == null || _usuarioActual!.isEmpty;
+    // Mientras se confirma la sesión (justo después de iniciar sesión) solo se ve una barra de carga.
+    if (sinUsuario && _cargando) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Mis partidos')),
+        body: const Align(
+          alignment: Alignment.topCenter,
+          child: LinearProgressIndicator(minHeight: 3, color: AppColors.primary),
+        ),
+      );
+    }
+    if (sinUsuario) {
       return Scaffold(
         appBar: AppBar(title: const Text('Mis partidos')),
         body: Center(

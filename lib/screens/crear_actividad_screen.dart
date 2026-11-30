@@ -487,7 +487,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     );
   }
 
-  InputDecoration _decoracionTexto(String etiqueta, String pista) {
+  InputDecoration _decoracionTexto(String etiqueta, String pista, {Widget? prefijo, Widget? sufijo}) {
     OutlineInputBorder borde(Color c, [double w = 1]) => OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: c, width: w),
@@ -495,6 +495,8 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     return InputDecoration(
       labelText: etiqueta,
       hintText: pista,
+      prefixIcon: prefijo,
+      suffixIcon: sufijo,
       alignLabelWithHint: true,
       filled: true,
       fillColor: Colors.white,
@@ -854,20 +856,19 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               return TextField(
                 controller: controller,
                 focusNode: focusNode,
-                decoration: InputDecoration(
-                  labelText: 'Buscar recinto o calle por nombre',
-                  hintText: 'Ej: Santa Pilar 11091, Cancha San Miguel...',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: controller.text.isNotEmpty
+                decoration: _decoracionTexto(
+                  'Buscar recinto o calle por nombre',
+                  'Ej: Santa Pilar 11091, Cancha San Miguel...',
+                  prefijo: const Icon(Icons.search),
+                  sufijo: controller.text.isNotEmpty
                       ? IconButton(
-                    icon: const Icon(Icons.clear, size: 20),
-                    onPressed: () {
-                      controller.clear();
-                      setState(() {});
-                    },
-                  )
+                          icon: const Icon(Icons.clear, size: 20),
+                          onPressed: () {
+                            controller.clear();
+                            setState(() {});
+                          },
+                        )
                       : null,
-                  border: const OutlineInputBorder(),
                 ),
               );
             },
@@ -913,12 +914,10 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             TextFormField(
               controller: _direccionCtrl,
               readOnly: true,
-              decoration: InputDecoration(
-                labelText: 'Dirección / Recinto asignado *',
-                filled: true,
-                fillColor: AppColors.surface,
-                prefixIcon: const Icon(Icons.place_outlined, color: AppColors.muted),
-                border: const OutlineInputBorder(),
+              decoration: _decoracionTexto(
+                'Dirección / Recinto asignado *',
+                '',
+                prefijo: const Icon(Icons.place_outlined, color: AppColors.muted),
               ),
               validator: (v) => v!.isEmpty ? 'Selecciona una ubicación arriba' : null,
             ),
@@ -926,12 +925,10 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             TextFormField(
               controller: _comunaCtrl,
               readOnly: true,
-              decoration: InputDecoration(
-                labelText: 'Comuna asignada *',
-                filled: true,
-                fillColor: AppColors.surface,
-                prefixIcon: const Icon(Icons.location_city_outlined, color: AppColors.muted),
-                border: const OutlineInputBorder(),
+              decoration: _decoracionTexto(
+                'Comuna asignada *',
+                '',
+                prefijo: const Icon(Icons.location_city_outlined, color: AppColors.muted),
               ),
               validator: (v) => v!.isEmpty ? 'Requerido' : null,
             ),
