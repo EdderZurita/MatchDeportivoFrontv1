@@ -84,12 +84,30 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => ChatScreen(
-          titulo: 'Chat: ${_actividad['titulo'] ?? 'Partido'}',
+          titulo: '${_actividad['titulo'] ?? 'Partido'}',
+          subtitulo: _subtituloChat(),
+          deporte: '${_actividad['deporte_display'] ?? _actividad['deporte'] ?? ''}',
           miUsername: _miUsuario!,
           actividadId: _actividad['id'],
         ),
       ),
     );
+  }
+
+  String _subtituloChat() {
+    final f = DateTime.tryParse('${_actividad['fecha_hora']}')?.toLocal();
+    final n = _participantes.where((p) => p['estado'] == 'CONFIRMADA').length;
+    final jugadores = n == 1 ? '1 jugador' : '$n jugadores';
+    if (f == null) return jugadores;
+    final hoy = DateTime.now();
+    final h = DateTime(hoy.year, hoy.month, hoy.day);
+    final d = DateTime(f.year, f.month, f.day);
+    final hh = f.hour.toString().padLeft(2, '0');
+    final mm = f.minute.toString().padLeft(2, '0');
+    final dia = d == h
+        ? 'Hoy'
+        : (d == h.add(const Duration(days: 1)) ? 'Mañana' : '${f.day}/${f.month}');
+    return '$dia $hh:$mm · $jugadores';
   }
 
   void _abrirPerfilUsuario({required int usuarioId, required String username}) {
