@@ -184,13 +184,18 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
     setState(() => _procesandoAccion = false);
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(res['detail']),
-        backgroundColor: res['exito'] ? AppColors.primary : AppColors.danger,
-      ),
-    );
-    if (res['exito']) _recargarDetalles();
+    // Si salió bien, el estado queda a la vista abajo ("Tu solicitud fue enviada...");
+    // repetirlo en una barra era el mismo mensaje dos veces. Solo se avisan los errores.
+    if (res['exito']) {
+      _recargarDetalles();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res['detail']),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    }
   }
 
   Future<void> _abandonar() async {
@@ -383,7 +388,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                       children: [
                         Text(
                           nombre,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppText.cuerpoGrande),
                           overflow: TextOverflow.ellipsis,
                         ),
                         const Text(
@@ -551,7 +556,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
             const Text(
               'Tu solicitud fue enviada. Esperando aprobación del organizador.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: AppColors.warning),
+              style: TextStyle(fontSize: AppText.cuerpo, color: AppColors.warning),
             ),
             const SizedBox(height: 8),
             OutlinedButton(
@@ -619,6 +624,8 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
     final bool yoParticipe = _esOrganizador || _estoyConfirmado;
     final int cuposLibresN = int.tryParse('$cuposLibres') ?? 0;
     final int cuposTotalesN = int.tryParse('$cuposTotales') ?? 0;
+    // El organizador ocupa un cupo: cuenta como jugador del partido.
+    final int ocupadosN = confirmados.length + 1;
     final bool mostrarGestion = confirmados.isNotEmpty &&
         ((esPasada && yoParticipe) || (_esOrganizador && !esPasada));
     final Color colorCabecera = esPasada ? const Color(0xFF37474F) : AppColors.primaryDark;
@@ -745,7 +752,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                   _actividad['titulo'] ?? '',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 26,
+                    fontSize: AppText.titulo,
                     height: 1.15,
                     fontWeight: FontWeight.w800,
                   ),
@@ -873,7 +880,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
 
           // 4. ORGANIZADOR: pestañas Jugadores / Solicitudes
           if (_esOrganizador && !esPasada) ...[
-            _selectorOrganizador(confirmados.length, pendientes.length),
+            _selectorOrganizador(ocupadosN, pendientes.length),
             const SizedBox(height: 14),
           ],
           if (_esOrganizador && !esPasada && _vistaOrg == 1)
@@ -889,11 +896,28 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                 ),
               ),
               Text(
-                esPasada ? 'Jugaron ${confirmados.length}' : '${confirmados.length} de $cuposTotalesN',
+                esPasada ? 'Jugaron $ocupadosN' : '$ocupadosN de $cuposTotalesN',
                 style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary),
               ),
             ],
           ),
+          if (!esPasada && cuposTotalesN > 0) ...[
+            const SizedBox(height: 8),
+            Semantics(
+              label: '$ocupadosN de $cuposTotalesN cupos ocupados',
+              child: ExcludeSemantics(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: (ocupadosN / cuposTotalesN).clamp(0.0, 1.0),
+                    minHeight: 6,
+                    backgroundColor: AppColors.line,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           if (esPasada && confirmados.isEmpty)
             Container(
@@ -913,6 +937,25 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
               spacing: 10,
               runSpacing: 10,
               children: [
+                InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => _abrirPerfilUsuario(usuarioId: organizadorId, username: organizadorNombre),
+                  child: Tooltip(
+                    message: '$organizadorNombre · organizador',
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.lime),
+                      child: CircleAvatar(
+                        radius: 22,
+                        backgroundColor: AppColors.primaryDark,
+                        child: Text(
+                          organizadorNombre.isNotEmpty ? organizadorNombre[0].toUpperCase() : 'O',
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
                 ...confirmados.map((p) {
                   final (uId, nombre) = _idNombre(p);
                   return InkWell(
@@ -962,6 +1005,49 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
           ],
 
           if (mostrarGestion)
+            Card(
+              margin: const EdgeInsets.symmetric(vertical: 4),
+              elevation: 0,
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: AppColors.line),
+              ),
+              child: ListTile(
+                onTap: () => _abrirPerfilUsuario(usuarioId: organizadorId, username: organizadorNombre),
+                leading: CircleAvatar(
+                  backgroundColor: AppColors.primaryDark,
+                  child: Text(
+                    organizadorNombre.isNotEmpty ? organizadorNombre[0].toUpperCase() : 'O',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ),
+                title: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        _esOrganizador ? '$organizadorNombre (tú)' : organizadorNombre,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColors.lime,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Text(
+                        'ORGANIZADOR',
+                        style: TextStyle(fontSize: AppText.etiqueta, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (mostrarGestion)
             ...confirmados.map((p) {
               final int uId = (p['usuario'] is int)
                   ? p['usuario']
@@ -1004,7 +1090,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                           child: Text(
                             'Tú',
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: AppText.etiqueta,
                               color: AppColors.primaryDark,
                               fontWeight: FontWeight.bold,
                             ),

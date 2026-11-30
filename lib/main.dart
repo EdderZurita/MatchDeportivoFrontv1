@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'screens/admin_usuarios_screen.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'services/api_service.dart';
 import 'utils/deporte_icono.dart';
 import 'utils/regiones_chile.dart';
+import 'utils/perfil_opciones.dart';
 import 'screens/mapa_screen.dart';
 import 'screens/mis_actividades_screen.dart';
 import 'screens/crear_actividad_screen.dart';
@@ -49,6 +51,13 @@ class MatchDeportivoApp extends StatelessWidget {
       title: 'Match Deportivo',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      locale: const Locale('es'),
+      supportedLocales: const [Locale('es')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       navigatorKey: _navegador,
       home: const HomeScreen(),
     );
@@ -495,7 +504,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
                         '2. Asistencia y Compromiso:\n'
                         'La confirmación de asistencia a una actividad representa un compromiso con el organizador y el resto de los participantes. Las ausencias reiteradas sin aviso previo afectarán tu reputación.\n\n'
                         '3. Datos y Geolocalización (Ley N° 21.719):\n'
-                        'Tus datos de comuna y ubicación se emplean únicamente para calcular la afinidad y distancia en el motor de matchmaking. No se compartirán públicamente con fines comerciales.\n\n'
+                        'Tus datos de comuna y ubicación se emplean únicamente para calcular la afinidad y distancia en el motor de matchmaking. No se compartirán públicamente con fines comerciales. Tu edad y género se muestran a otros jugadores; tu fecha de nacimiento no. Indicar tu orientación sexual es opcional: solo tú la ves, salvo que decidas mostrarla, y no se usa para recomendaciones ni filtros.\n\n'
                         '4. Responsabilidad:\n'
                         'MatchDeportivo actúa exclusivamente como plataforma de encuentro y coordinación comunitaria. La participación física en recintos deportivos es de carácter voluntario y bajo responsabilidad individual.\n\n'
                         '5. Contacto y Soporte:\n'
@@ -859,6 +868,11 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _comunaSeleccionada;
   String _deporteFavorito = 'Fútbol';
   String _nivelHabilidad = 'PRINCIPIANTE';
+  DateTime? _fechaNacimiento;
+  String? _genero;
+  String? _orientacion;
+  bool _orientacionVisible = false;
+  String? _errorFechaPerfil;
 
   bool _cargando = false;
   bool _ocultarPassword = true;
@@ -959,6 +973,7 @@ class _LoginScreenState extends State<LoginScreen> {
         if (_niveles.containsKey(niv)) {
           _nivelHabilidad = niv;
         }
+        _copiarDemografia(perfil);
 
         _cargandoPerfil = false;
       });
@@ -974,6 +989,10 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       return;
     }
+    if (_fechaNacimiento != null && !esMayorDeEdad(_fechaNacimiento!)) {
+      setState(() => _errorFechaPerfil = 'Debes tener al menos $edadMinima años');
+      return;
+    }
     setState(() => _guardandoPerfil = true);
 
     final exito = await ApiService.actualizarMiPerfil({
@@ -981,6 +1000,10 @@ class _LoginScreenState extends State<LoginScreen> {
       'deporte_favorito': _deporteFavorito,
       'nivel_habilidad': _nivelHabilidad,
       'biografia': _biografiaController.text.trim(),
+      if (_fechaNacimiento != null) 'fecha_nacimiento': fechaParaApi(_fechaNacimiento!),
+      'genero': _genero,
+      'orientacion': _orientacion,
+      'orientacion_visible': _orientacion != null && _orientacionVisible,
     });
 
     if (!mounted) return;
@@ -1020,8 +1043,19 @@ class _LoginScreenState extends State<LoginScreen> {
         if (_niveles.containsKey(niv)) {
           _nivelHabilidad = niv;
         }
+        _copiarDemografia(_datosPerfil!);
       }
     });
+  }
+
+  void _copiarDemografia(Map<String, dynamic> perfil) {
+    _fechaNacimiento = fechaDesdeApi(perfil['fecha_nacimiento']);
+    final gen = perfil['genero']?.toString();
+    _genero = generos.containsKey(gen) ? gen : null;
+    final ori = perfil['orientacion']?.toString();
+    _orientacion = orientaciones.containsKey(ori) ? ori : null;
+    _orientacionVisible = _orientacion != null && perfil['orientacion_visible'] == true;
+    _errorFechaPerfil = null;
   }
 
   Future<void> _hacerLogin() async {
@@ -1442,6 +1476,38 @@ class _LoginScreenState extends State<LoginScreen> {
                   ],
                 ),
               ),
+              const SizedBox(height: 8),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _casillaFicha(
+                      'Edad',
+                      _valorFicha(_fechaNacimiento != null ? '${edadDe(_fechaNacimiento!)} años' : 'Sin indicar'),
+                    ),
+                    const SizedBox(width: 8),
+                    _casillaFicha(
+                      'Género',
+                      _valorFicha(generos[_datosPerfil?['genero']] ?? 'Sin indicar'),
+                    ),
+                    const SizedBox(width: 8),
+                    _casillaFicha(
+                      'Orientación',
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _valorFicha(orientaciones[_datosPerfil?['orientacion']] ?? 'Sin indicar'),
+                          if (_datosPerfil?['orientacion'] != null)
+                            Text(
+                              _datosPerfil?['orientacion_visible'] == true ? 'Visible' : 'Solo tú',
+                              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 12),
               Container(
                 width: double.infinity,
@@ -1726,6 +1792,39 @@ class _LoginScreenState extends State<LoginScreen> {
           style: TextStyle(color: AppColors.muted, fontSize: 14, height: 1.4),
         ),
         const SizedBox(height: 16),
+        _etiquetaCampo('Fecha de nacimiento'),
+        CampoFechaNacimiento(
+          valor: _fechaNacimiento,
+          error: _errorFechaPerfil,
+          onElegida: (f) => setState(() {
+            _fechaNacimiento = f;
+            _errorFechaPerfil = null;
+          }),
+          decoracion: _decoracionCampoPerfil(
+            prefijo: const Icon(Icons.cake_outlined, color: AppColors.primary),
+            pista: 'Elige tu fecha de nacimiento',
+          ),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Otros jugadores ven tu edad, no tu fecha de nacimiento.',
+          style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.3),
+        ),
+        const SizedBox(height: 16),
+        _etiquetaCampo('Género'),
+        DropdownButtonFormField<String>(
+          initialValue: _genero,
+          isExpanded: true,
+          hint: const Text('Elige una opción'),
+          decoration: _decoracionCampoPerfil(
+            prefijo: const Icon(Icons.wc_outlined, color: AppColors.primary),
+          ),
+          items: generos.entries
+              .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+              .toList(),
+          onChanged: (v) => setState(() => _genero = v),
+        ),
+        const SizedBox(height: 16),
         _etiquetaCampo('Región'),
         DropdownButtonFormField<String>(
           initialValue: _regionSeleccionada,
@@ -1801,6 +1900,67 @@ class _LoginScreenState extends State<LoginScreen> {
           maxLength: 400,
           decoration: _decoracionCampoPerfil(
             pista: 'Cuéntale a otros jugadores tu disponibilidad, posición o estilo de juego.',
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: const [
+                  Icon(Icons.lock_outline, size: 18, color: AppColors.primaryDark),
+                  SizedBox(width: 6),
+                  Text('Orientación sexual (opcional)',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Es un dato sensible: solo tú lo ves, salvo que actives la opción de mostrarlo. '
+                'No se usa para recomendaciones ni filtros y puedes borrarlo cuando quieras.',
+                style: TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String?>(
+                initialValue: _orientacion,
+                isExpanded: true,
+                decoration: _decoracionCampoPerfil(),
+                items: [
+                  const DropdownMenuItem<String?>(value: null, child: Text('Sin indicar')),
+                  ...orientaciones.entries
+                      .map((e) => DropdownMenuItem<String?>(value: e.key, child: Text(e.value))),
+                ],
+                onChanged: (v) => setState(() {
+                  _orientacion = v;
+                  if (v == null) _orientacionVisible = false;
+                }),
+              ),
+              // Material propio: el fondo del Container taparía el efecto de toque del ListTile.
+              Material(
+                color: Colors.transparent,
+                child: SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Mostrar en mi perfil', style: TextStyle(fontSize: 14)),
+                subtitle: Text(
+                  _orientacion == null
+                      ? 'Elige una opción para poder mostrarla.'
+                      : (_orientacionVisible ? 'Otros jugadores la verán.' : 'Solo tú la ves.'),
+                  style: const TextStyle(fontSize: 12),
+                ),
+                value: _orientacion != null && _orientacionVisible,
+                onChanged: _orientacion == null
+                    ? null
+                    : (v) => setState(() => _orientacionVisible = v),
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 8),

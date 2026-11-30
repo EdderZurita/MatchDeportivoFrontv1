@@ -458,7 +458,9 @@ class MapaScreenState extends State<MapaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_cargando) {
+    // El esqueleto solo en la primera carga. Si ya hay partidos, al recargar se conserva el mapa
+    // (y su cámara): antes cada recarga destruía el mapa y lo volvía a armar desde cero.
+    if (_cargando && _actividades.isEmpty) {
       return const Scaffold(body: EsqueletoLista());
     }
 
@@ -582,9 +584,13 @@ class MapaScreenState extends State<MapaScreen> {
       }
     }
 
-    // Marcador de ubicación actual del usuario
+    debugPrint('Mapa: ${_actividades.length} partidos recibidos, ${marcadores.length} en el mapa');
+
+    // Marcador de ubicación actual del usuario. Va al principio de la lista para dibujarse
+    // DEBAJO de los partidos: si un partido está en tu misma ubicación, no lo tapa.
     if (_miUbicacion != null) {
-      marcadores.add(
+      marcadores.insert(
+        0,
         Marker(
           point: _miUbicacion!,
           width: 50,
