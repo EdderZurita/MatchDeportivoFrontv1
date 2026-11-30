@@ -87,7 +87,7 @@ class _CalificarJugadorDialogState extends State<CalificarJugadorDialog> {
         Text(
           _etiquetasEstrellas[valorActual - 1],
           style: const TextStyle(
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: FontWeight.w800,
             color: AppColors.primaryDark,
           ),
@@ -121,7 +121,7 @@ class _CalificarJugadorDialogState extends State<CalificarJugadorDialog> {
             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
           )
         : Text(texto);
-    const estiloTexto = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
+    const estiloTexto = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
     if (lleno) {
       return FilledButton(
         onPressed: onPressed,
@@ -178,7 +178,7 @@ class _CalificarJugadorDialogState extends State<CalificarJugadorDialog> {
             const Text(
               '¿Qué tal fue su juego limpio y puntualidad?',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: AppColors.muted),
+              style: TextStyle(fontSize: 14, color: AppColors.muted),
             ),
             const SizedBox(height: 8),
             _estrellasSelector(_estrellas, (v) => setState(() => _estrellas = v)),

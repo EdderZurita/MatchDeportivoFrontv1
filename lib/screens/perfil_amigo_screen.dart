@@ -104,7 +104,7 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
               children: [
                 Text(
                   act['titulo'] ?? 'Sin título',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (detalle.isNotEmpty)
@@ -362,7 +362,7 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                   // 4. Historial
                   Text(
                     'Historial de partidos (${_historial.length})',
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 8),
                   if (_historial.isEmpty)

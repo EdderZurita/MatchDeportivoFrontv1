@@ -429,7 +429,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
                         'MatchDeportivo actúa exclusivamente como plataforma de encuentro y coordinación comunitaria. La participación física en recintos deportivos es de carácter voluntario y bajo responsabilidad individual.\n\n'
                         '5. Contacto y Soporte:\n'
                         'Para dudas, reportes o solicitudes sobre tus datos personales, escríbenos a matchdeportivo2000@gmail.com.',
-                    style: TextStyle(fontSize: 13, height: 1.4, color: Colors.black87),
+                    style: TextStyle(fontSize: 14, height: 1.4, color: Colors.black87),
                   ),
                 ],
               ),
@@ -614,7 +614,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
                           ? AppColors.primaryDark
                           : AppColors.danger,
                       fontWeight: FontWeight.w600,
-                      fontSize: 13,
+                      fontSize: 14,
                       height: 1.4,
                     ),
                     textAlign: _mensajeRespuesta!.contains('éxito')
@@ -1115,7 +1115,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(titulo, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  Text(titulo, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   const SizedBox(height: 2),
                   Text(subtitulo, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                 ],
@@ -1164,7 +1164,7 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(titulo, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  Text(titulo, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   const SizedBox(height: 2),
                   Text(subtitulo, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                 ],
@@ -1243,7 +1243,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             email,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white70, fontSize: 13),
+                            style: const TextStyle(color: Colors.white70, fontSize: 14),
                           ),
                         ],
                         const SizedBox(height: 10),
@@ -1536,7 +1536,7 @@ class _LoginScreenState extends State<LoginScreen> {
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         texto,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.muted),
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.muted),
       ),
     );
   }
@@ -1647,7 +1647,7 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 4),
         const Text(
           'Elige tus preferencias para que te recomendemos mejores partidos.',
-          style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.4),
+          style: TextStyle(color: AppColors.muted, fontSize: 14, height: 1.4),
         ),
         const SizedBox(height: 16),
         _etiquetaCampo('Región'),
@@ -1801,7 +1801,7 @@ class _LoginScreenState extends State<LoginScreen> {
               style: TextStyle(
                 color: _mensaje!.contains('exitoso') ? AppColors.primary : AppColors.danger,
                 fontWeight: FontWeight.w700,
-                fontSize: 13,
+                fontSize: 14,
               ),
             ),
           ],
@@ -1845,7 +1845,7 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 const Text(
                   '¿Problemas para entrar? ',
-                  style: TextStyle(fontSize: 13, color: AppColors.muted),
+                  style: TextStyle(fontSize: 14, color: AppColors.muted),
                 ),
                 InkWell(
                   onTap: _escribirSoporte,
@@ -1854,7 +1854,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Text(
                       'Escribir a soporte',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: AppColors.primary,
                       ),

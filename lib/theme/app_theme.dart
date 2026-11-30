@@ -21,6 +21,19 @@ class AppColors {
   static const Color danger = Color(0xFFB3261E); // errores y acciones destructivas
 }
 
+/// Escala de tamaños de letra de la app. Usar estos valores en vez de números sueltos.
+class AppText {
+  AppText._();
+
+  static const double etiqueta = 12; // chips, hora, cupos
+  static const double cuerpo = 14; // descripciones y campos
+  static const double cuerpoGrande = 16; // texto principal y títulos de sección
+  static const double subtitulo = 18; // encabezados de tarjeta
+  static const double tituloPantalla = 20; // barra superior
+  static const double titulo = 24; // títulos grandes y cifras
+  static const double cifra = 30; // cifras destacadas
+}
+
 class AppTheme {
   AppTheme._();
 

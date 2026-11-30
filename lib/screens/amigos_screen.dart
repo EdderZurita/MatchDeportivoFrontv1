@@ -137,7 +137,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
           const SizedBox(height: 6),
           const Text(
             'Mándales tu usuario por WhatsApp u otra app para que te encuentren y jueguen contigo.',
-            style: TextStyle(color: AppColors.muted, fontSize: 13),
+            style: TextStyle(color: AppColors.muted, fontSize: 14),
           ),
           const SizedBox(height: 12),
           Row(
@@ -425,7 +425,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                 children: [
                   Text(
                     username,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                     overflow: TextOverflow.ellipsis,
                   ),
                   if (perfil != null)

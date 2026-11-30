@@ -339,13 +339,13 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
         Text(
           titulo,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.ink),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink),
         ),
         const SizedBox(height: 6),
         Text(
           mensaje,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, height: 1.4, color: AppColors.muted),
+          style: const TextStyle(fontSize: 14, height: 1.4, color: AppColors.muted),
         ),
         const SizedBox(height: 20),
         Row(
@@ -412,7 +412,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
         child: Text(
           texto,
           style: TextStyle(
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: FontWeight.w700,
             color: sel ? Colors.white : AppColors.ink,
           ),

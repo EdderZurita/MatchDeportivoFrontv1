@@ -209,7 +209,7 @@ class _RecuperarPasswordScreenState extends State<RecuperarPasswordScreen> {
                   style: TextStyle(
                     color: _esError ? AppColors.danger : AppColors.primaryDark,
                     fontWeight: FontWeight.w700,
-                    fontSize: 13,
+                    fontSize: 14,
                   ),
                   textAlign: TextAlign.center,
                 ),

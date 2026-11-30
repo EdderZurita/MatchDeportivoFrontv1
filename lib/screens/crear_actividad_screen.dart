@@ -594,7 +594,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 child: Text(
                   niveles[i][1],
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: _nivel == niveles[i][0] ? FontWeight.w800 : FontWeight.w600,
                     color: _nivel == niveles[i][0] ? AppColors.primaryDark : AppColors.ink,
                   ),
@@ -693,10 +693,10 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 Text(titulo,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
                 Text('${_textoFecha()} · $_cupos cupos (contándote) · $nivel',
-                    style: const TextStyle(color: Colors.white, fontSize: 13)),
+                    style: const TextStyle(color: Colors.white, fontSize: 14)),
                 const SizedBox(height: 2),
                 Text(lugar,
                     maxLines: 2,
@@ -712,7 +712,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
 
   Widget _etiqueta(String t) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.muted)),
+        child: Text(t, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.muted)),
       );
 
   Widget _tituloSeccion(String texto) {
@@ -892,7 +892,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                           leading: const Icon(Icons.location_on, color: AppColors.primary),
                           title: Text(
                             opt['direccion'],
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                           ),
                           subtitle: Text(
                             comuna.isNotEmpty ? '$comuna • ${opt['display_name']}' : opt['display_name'],
@@ -941,7 +941,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               children: [
                 const Text(
                   'Previsualización en mapa:',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                 ),
                 if (_posicionElegida != null)
                   Text(

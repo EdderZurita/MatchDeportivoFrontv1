@@ -700,7 +700,7 @@ class MapaScreenState extends State<MapaScreen> {
                                 Text(
                                   dep == 'TODOS' ? 'Todos' : dep,
                                   style: TextStyle(
-                                    fontSize: 13,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w700,
                                     color: sel ? Colors.white : AppColors.ink,
                                   ),

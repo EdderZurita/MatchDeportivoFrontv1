@@ -116,7 +116,7 @@ class _AdminLogsScreenState extends State<AdminLogsScreen> {
                       const SizedBox(height: 3),
                       Text(
                         log['descripcion'] ?? '',
-                        style: const TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: 14),
                       ),
                       const SizedBox(height: 4),
                       Text(

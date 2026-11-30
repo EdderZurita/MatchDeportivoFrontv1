@@ -98,7 +98,7 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
         Text(
           _etiquetasEstrellas[valorActual - 1],
           style: const TextStyle(
-            fontSize: 13,
+            fontSize: 14,
             fontWeight: FontWeight.w800,
             color: AppColors.primaryDark,
           ),
@@ -132,7 +132,7 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
           )
         : Text(texto);
-    const estiloTexto = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
+    const estiloTexto = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
     if (lleno) {
       return FilledButton(
         onPressed: onPressed,
@@ -179,13 +179,13 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
             Text(
               widget.tituloActividad,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppColors.muted),
+              style: const TextStyle(fontSize: 14, color: AppColors.muted),
             ),
             const SizedBox(height: 10),
             const Text(
               '¿Cómo estuvo el partido, la organización y el recinto?',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 8),
             _estrellasSelector(_puntuacion, (v) => setState(() => _puntuacion = v)),

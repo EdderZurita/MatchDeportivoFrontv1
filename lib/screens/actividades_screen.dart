@@ -509,7 +509,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
       child: Text(
         texto,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.muted, letterSpacing: 0.4),
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.muted, letterSpacing: 0.4),
       ),
     );
   }
@@ -690,7 +690,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
               Text(
                 'Asegúrate de configurar tus deportes preferidos, comuna y nivel de juego en tu perfil.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                style: const TextStyle(color: AppColors.muted, fontSize: 14),
               ),
             ],
           ),
@@ -780,7 +780,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
               const SizedBox(height: 14),
               Text(
                 'Nuestro motor de compatibilidad analiza en tiempo real tu deporte favorito, nivel de habilidad, cercanía GPS y reputación para sugerirte los partidos ideales para ti.',
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade700, height: 1.4),
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade700, height: 1.4),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 20),
@@ -921,7 +921,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                       Text(
                         dep == 'TODOS' ? 'Todos' : dep,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: sel ? Colors.white : AppColors.ink,
                         ),
