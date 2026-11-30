@@ -503,7 +503,10 @@ class MapaScreenState extends State<MapaScreen> {
               point: LatLng(lat, lng),
               width: tamanoMarcador,
               height: tamanoMarcador,
-              child: GestureDetector(
+              child: Semantics(
+                button: true,
+                label: 'Partido de $deporte. Ver detalle',
+                child: GestureDetector(
                 onTap: () => _mostrarDetalle(item),
                 child: Stack(
                   clipBehavior: Clip.none,
@@ -557,7 +560,7 @@ class MapaScreenState extends State<MapaScreen> {
                       ),
                   ],
                 ),
-              ),
+              )),
             ),
           );
         }

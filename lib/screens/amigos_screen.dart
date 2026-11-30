@@ -218,6 +218,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _busquedaLocalCtrl.text.isNotEmpty
                     ? IconButton(
+                        tooltip: 'Borrar búsqueda',
                         icon: const Icon(Icons.clear),
                         onPressed: () {
                           _busquedaLocalCtrl.clear();
@@ -537,6 +538,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                       IconButton(
+                        tooltip: 'Cerrar',
                         icon: const Icon(Icons.close),
                         onPressed: () => Navigator.pop(context),
                       ),

@@ -551,6 +551,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
                   prefixIcon: const Icon(Icons.lock_outline),
                   border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
                   suffixIcon: IconButton(
+                    tooltip: _ocultarPassword ? 'Mostrar contraseña' : 'Ocultar contraseña',
                     icon: Icon(_ocultarPassword ? Icons.visibility_off : Icons.visibility),
                     onPressed: () => setState(() => _ocultarPassword = !_ocultarPassword),
                   ),
@@ -1787,7 +1788,8 @@ class _LoginScreenState extends State<LoginScreen> {
               prefixIcon: const Icon(Icons.lock_outline),
               border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
               suffixIcon: IconButton(
-                icon: Icon(_ocultarPassword ? Icons.visibility_off : Icons.visibility),
+                tooltip: _ocultarPassword ? 'Mostrar contraseña' : 'Ocultar contraseña',
+                    icon: Icon(_ocultarPassword ? Icons.visibility_off : Icons.visibility),
                 tooltip: _ocultarPassword ? 'Mostrar contraseña' : 'Ocultar contraseña',
                 onPressed: () => setState(() => _ocultarPassword = !_ocultarPassword),
               ),

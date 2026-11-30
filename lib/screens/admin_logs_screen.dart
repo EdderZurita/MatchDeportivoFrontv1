@@ -49,6 +49,7 @@ class _AdminLogsScreenState extends State<AdminLogsScreen> {
         title: const Text('Auditoría del sistema'),
         actions: [
           IconButton(
+            tooltip: 'Actualizar',
             icon: const Icon(Icons.refresh),
             onPressed: _cargarLogs,
           ),

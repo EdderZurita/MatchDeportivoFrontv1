@@ -123,6 +123,7 @@ class _AdminUsuariosScreenState extends State<AdminUsuariosScreen> {
                 hintText: 'Buscar por usuario, nombre o comuna...',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: IconButton(
+                  tooltip: 'Borrar búsqueda',
                   icon: const Icon(Icons.clear),
                   onPressed: () {
                     _searchController.clear();

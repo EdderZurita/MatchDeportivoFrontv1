@@ -862,6 +862,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                   prefijo: const Icon(Icons.search),
                   sufijo: controller.text.isNotEmpty
                       ? IconButton(
+                          tooltip: 'Borrar',
                           icon: const Icon(Icons.clear, size: 20),
                           onPressed: () {
                             controller.clear();
