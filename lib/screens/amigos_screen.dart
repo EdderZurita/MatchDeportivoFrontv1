@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+import '../config/app_config.dart';
 import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 import 'chat_screen.dart';
@@ -59,116 +62,418 @@ class _AmigosScreenState extends State<AmigosScreen> {
     });
   }
 
-  // --- BANDEJA DE SOLICITUDES PENDIENTES ---
-  void _mostrarBandejaSolicitudes() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+  // --- SOLICITUDES PENDIENTES ---
+  Future<void> _responderSolicitud(int solicitudId, String accion) async {
+    final res = await ApiService.responderSolicitud(solicitudId, accion);
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(res['detail'] ?? 'Respuesta procesada'),
+        backgroundColor: res['exito'] == true ? AppColors.primary : AppColors.danger,
       ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (modalContext, setModalState) {
-            Future<void> responder(int solicitudId, String accion) async {
-              final res = await ApiService.responderSolicitud(solicitudId, accion);
+    );
 
-              if (!mounted) return;
+    if (res['exito'] == true) {
+      setState(() {
+        _solicitudesPendientes.removeWhere((item) => item['id'] == solicitudId);
+      });
+      _cargarTodo();
+    }
+  }
 
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(res['detail'] ?? 'Respuesta procesada'),
-                  backgroundColor: res['exito'] == true ? AppColors.primary : AppColors.danger,
+  // --- INVITAR ---
+  String get _mensajeInvitacion {
+    final enlace = AppConfig.enlaceDescarga.trim();
+    final b = StringBuffer('¡Juega conmigo en MatchDeportivo! ')
+      ..write('Encuentra y organiza partidos cerca de ti.')
+      ..write('\nMi usuario: ${widget.miUsername}');
+    if (enlace.isNotEmpty) b.write('\nDescárgala aquí: $enlace');
+    return b.toString();
+  }
+
+  Future<void> _copiarInvitacion() async {
+    await Clipboard.setData(ClipboardData(text: _mensajeInvitacion));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Mensaje copiado'),
+        backgroundColor: AppColors.primary,
+      ),
+    );
+  }
+
+  Future<void> _compartirInvitacion() async {
+    await Share.share(_mensajeInvitacion);
+  }
+
+  Widget _tarjetaInvitar() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 10, 12, 20),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.primaryBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.card_giftcard, color: AppColors.primaryDark),
+              SizedBox(width: 8),
+              Text(
+                'Invita a tus amigos',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                  color: AppColors.primaryDark,
                 ),
-              );
-
-              if (res['exito'] == true) {
-                setModalState(() {
-                  _solicitudesPendientes.removeWhere((item) => item['id'] == solicitudId);
-                });
-                _cargarTodo();
-              }
-            }
-
-            return Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Solicitudes de Amistad',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.pop(ctx),
-                      ),
-                    ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Mándales tu usuario por WhatsApp u otra app para que te encuentren y jueguen contigo.',
+            style: TextStyle(color: AppColors.muted, fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _copiarInvitacion,
+                  icon: const Icon(Icons.copy, size: 18),
+                  label: const Text('Copiar mensaje'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primaryDark,
+                    side: const BorderSide(color: AppColors.primaryBorder),
+                    shape: const StadiumBorder(),
                   ),
-                  const Divider(),
-                  if (_solicitudesPendientes.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 30),
-                      child: Center(
-                        child: Text(
-                          'No tienes solicitudes pendientes.',
-                          style: TextStyle(color: AppColors.muted, fontSize: 16),
-                        ),
-                      ),
-                    )
-                  else
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 300),
-                      child: ListView.builder(
-                        shrinkWrap: true,
-                        itemCount: _solicitudesPendientes.length,
-                        itemBuilder: (context, i) {
-                          final sol = _solicitudesPendientes[i];
-                          final username = sol['username'] ?? 'Usuario';
-                          final id = sol['id'];
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _compartirInvitacion,
+                  icon: const Icon(Icons.share, size: 18),
+                  label: const Text('Compartir'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: const StadiumBorder(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
-                          return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: AppColors.primarySoft,
-                              child: Text(
-                                username.isNotEmpty ? username[0].toUpperCase() : 'U',
-                                style: TextStyle(
-                                  color: AppColors.primaryDark,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            title: Text(username, style: const TextStyle(fontWeight: FontWeight.bold)),
-                            subtitle: const Text('Te envió una solicitud'),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.check_circle, color: AppColors.primary, size: 28),
-                                  tooltip: 'Aceptar',
-                                  onPressed: () => responder(id, 'ACEPTAR'),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.cancel, color: AppColors.danger, size: 28),
-                                  tooltip: 'Rechazar',
-                                  onPressed: () => responder(id, 'RECHAZAR'),
-                                ),
-                              ],
-                            ),
-                          );
+  Widget _avatar(String username, {double radio = 22}) {
+    return CircleAvatar(
+      radius: radio,
+      backgroundColor: AppColors.primarySoft,
+      child: Text(
+        username.isNotEmpty ? username[0].toUpperCase() : 'U',
+        style: TextStyle(
+          fontWeight: FontWeight.w800,
+          color: AppColors.primaryDark,
+        ),
+      ),
+    );
+  }
+
+  /// "★ 4.7 · Intermedio" con lo que haya disponible (el backend nuevo lo envía).
+  String? _textoPerfilSolicitante(dynamic sol) {
+    final partes = <String>[];
+    final rep = double.tryParse('${sol['reputacion_promedio'] ?? ''}');
+    if (rep != null && rep > 0) partes.add('★ ${rep.toStringAsFixed(1)}');
+    final nivel = (sol['nivel_habilidad_display'] ?? '').toString().trim();
+    if (nivel.isNotEmpty) partes.add(nivel);
+    return partes.isEmpty ? null : partes.join(' · ');
+  }
+
+  Widget _pestanaAmigos() {
+    if (_cargando) return const Center(child: CircularProgressIndicator());
+
+    final vacio = _amigosFiltrados.isEmpty;
+
+    return RefreshIndicator(
+      onRefresh: _cargarTodo,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+            child: TextField(
+              controller: _busquedaLocalCtrl,
+              onChanged: _filtrarAmigos,
+              decoration: InputDecoration(
+                hintText: 'Buscar entre mis amigos...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _busquedaLocalCtrl.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _busquedaLocalCtrl.clear();
+                          _filtrarAmigos('');
                         },
-                      ),
+                      )
+                    : null,
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: const BorderSide(color: AppColors.line),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: const BorderSide(color: AppColors.line),
+                ),
+                isDense: true,
+              ),
+            ),
+          ),
+          if (vacio)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 36),
+              child: Column(
+                children: [
+                  const Icon(Icons.group_off_outlined, size: 56, color: AppColors.primaryBorder),
+                  const SizedBox(height: 12),
+                  Text(
+                    _amigos.isEmpty
+                        ? 'Aún no tienes amigos agregados.'
+                        : 'No se encontraron resultados.',
+                    style: const TextStyle(color: AppColors.muted, fontSize: 16),
+                  ),
+                  if (_amigos.isEmpty)
+                    TextButton.icon(
+                      onPressed: _mostrarDialogoAgregarAmigo,
+                      icon: const Icon(Icons.person_add),
+                      label: const Text('Buscar y agregar uno'),
                     ),
                 ],
               ),
-            );
-          },
-        );
-      },
+            )
+          else
+            ..._amigosFiltrados.map(_tarjetaAmigo),
+          _tarjetaInvitar(),
+        ],
+      ),
+    );
+  }
+
+  Widget _tarjetaAmigo(dynamic amigo) {
+    final String username = amigo['username'] ?? 'Usuario';
+    final int amigoId = amigo['id'] ?? 0;
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      elevation: 0,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.line),
+      ),
+      child: ListTile(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => PerfilAmigoScreen(
+                usuarioId: amigoId,
+                username: username,
+                miUsername: widget.miUsername,
+              ),
+            ),
+          );
+        },
+        leading: _avatar(username),
+        title: Text(username, style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: const Text(
+          'Toca para ver perfil e historial',
+          style: TextStyle(fontSize: 12, color: AppColors.muted),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
+              tooltip: 'Enviar mensaje directo',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ChatScreen(
+                      titulo: 'Chat con $username',
+                      miUsername: widget.miUsername,
+                      amigoId: amigoId,
+                    ),
+                  ),
+                );
+              },
+            ),
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert, color: AppColors.muted),
+              tooltip: 'Opciones de amistad',
+              onSelected: (opcion) {
+                if (opcion == 'eliminar') {
+                  _confirmarEliminarAmigo(amigoId, username);
+                } else if (opcion == 'reportar') {
+                  _mostrarDialogoReporte(amigoId, username);
+                } else if (opcion == 'bloquear') {
+                  _confirmarBloqueo(amigoId, username);
+                }
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: 'eliminar',
+                  child: Row(
+                    children: [
+                      Icon(Icons.person_remove_outlined, color: AppColors.danger, size: 20),
+                      SizedBox(width: 8),
+                      Text('Eliminar amigo'),
+                    ],
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'reportar',
+                  child: Row(
+                    children: [
+                      Icon(Icons.flag_outlined, color: AppColors.warning, size: 20),
+                      SizedBox(width: 8),
+                      Text('Reportar usuario'),
+                    ],
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'bloquear',
+                  child: Row(
+                    children: [
+                      Icon(Icons.block, color: AppColors.danger, size: 20),
+                      SizedBox(width: 8),
+                      Text('Bloquear usuario', style: TextStyle(color: AppColors.danger)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _pestanaSolicitudes() {
+    if (_cargando) return const Center(child: CircularProgressIndicator());
+
+    return RefreshIndicator(
+      onRefresh: _cargarTodo,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          if (_solicitudesPendientes.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 60),
+              child: Column(
+                children: [
+                  Icon(Icons.mark_email_read_outlined, size: 56, color: AppColors.primaryBorder),
+                  SizedBox(height: 12),
+                  Text(
+                    'No tienes solicitudes pendientes.',
+                    style: TextStyle(color: AppColors.muted, fontSize: 16),
+                  ),
+                ],
+              ),
+            )
+          else
+            ..._solicitudesPendientes.map(_tarjetaSolicitud),
+        ],
+      ),
+    );
+  }
+
+  Widget _tarjetaSolicitud(dynamic sol) {
+    final String username = sol['username'] ?? 'Usuario';
+    final int id = sol['id'];
+    final perfil = _textoPerfilSolicitante(sol);
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      elevation: 0,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            _avatar(username),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    username,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (perfil != null)
+                    Text(
+                      perfil,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.primaryDark,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  const Text(
+                    'Quiere ser tu amigo',
+                    style: TextStyle(fontSize: 12, color: AppColors.muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              children: [
+                FilledButton(
+                  onPressed: () => _responderSolicitud(id, 'ACEPTAR'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: const StadiumBorder(),
+                    minimumSize: const Size(92, 34),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                  child: const Text('Aceptar'),
+                ),
+                const SizedBox(height: 6),
+                OutlinedButton(
+                  onPressed: () => _responderSolicitud(id, 'RECHAZAR'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.danger,
+                    side: const BorderSide(color: AppColors.line),
+                    shape: const StadiumBorder(),
+                    minimumSize: const Size(92, 34),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                  child: const Text('Rechazar'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -489,218 +794,43 @@ class _AmigosScreenState extends State<AmigosScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Amigos'),
-        actions: [
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.mail_outline),
-                tooltip: 'Solicitudes recibidas',
-                onPressed: _mostrarBandejaSolicitudes,
-              ),
-              if (_solicitudesPendientes.isNotEmpty)
-                Positioned(
-                  right: 8,
-                  top: 8,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(
-                      color: AppColors.danger,
-                      shape: BoxShape.circle,
-                    ),
-                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                    child: Text(
-                      '${_solicitudesPendientes.length}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Amigos'),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: FilledButton.icon(
+                onPressed: _mostrarDialogoAgregarAmigo,
+                icon: const Icon(Icons.person_add_alt_1, size: 18),
+                label: const Text('Agregar'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  shape: const StadiumBorder(),
                 ),
+              ),
+            ),
+          ],
+          bottom: TabBar(
+            labelColor: AppColors.primaryDark,
+            unselectedLabelColor: AppColors.muted,
+            indicatorColor: AppColors.primary,
+            labelStyle: const TextStyle(fontWeight: FontWeight.w800),
+            tabs: [
+              Tab(text: 'Amigos (${_amigos.length})'),
+              Tab(text: 'Solicitudes (${_solicitudesPendientes.length})'),
             ],
           ),
-          IconButton(
-            icon: const Icon(Icons.person_add_alt_1),
-            tooltip: 'Agregar amigos',
-            onPressed: _mostrarDialogoAgregarAmigo,
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: TextField(
-              controller: _busquedaLocalCtrl,
-              onChanged: _filtrarAmigos,
-              decoration: InputDecoration(
-                hintText: 'Buscar entre mis amigos...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _busquedaLocalCtrl.text.isNotEmpty
-                    ? IconButton(
-                  icon: const Icon(Icons.clear),
-                  onPressed: () {
-                    _busquedaLocalCtrl.clear();
-                    _filtrarAmigos('');
-                  },
-                )
-                    : null,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                isDense: true,
-              ),
-            ),
-          ),
-          Expanded(
-            child: _cargando
-                ? const Center(child: CircularProgressIndicator())
-                : _amigosFiltrados.isEmpty
-                ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.group_off_outlined, size: 64, color: AppColors.primaryBorder),
-                  const SizedBox(height: 12),
-                  Text(
-                    _amigos.isEmpty
-                        ? 'Aún no tienes amigos agregados.'
-                        : 'No se encontraron resultados.',
-                    style: TextStyle(color: AppColors.muted, fontSize: 16),
-                  ),
-                  if (_amigos.isEmpty) ...[
-                    const SizedBox(height: 8),
-                    TextButton.icon(
-                      onPressed: _mostrarDialogoAgregarAmigo,
-                      icon: const Icon(Icons.person_add),
-                      label: const Text('Buscar y agregar uno'),
-                    ),
-                  ],
-                ],
-              ),
-            )
-                : RefreshIndicator(
-              onRefresh: _cargarTodo,
-              child: ListView.builder(
-                itemCount: _amigosFiltrados.length,
-                itemBuilder: (context, index) {
-                  final amigo = _amigosFiltrados[index];
-                  final String username = amigo['username'] ?? 'Usuario';
-                  final int amigoId = amigo['id'] ?? 0;
-
-                  return Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                    elevation: 0,
-                    color: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: const BorderSide(color: AppColors.line),
-                    ),
-                    child: ListTile(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => PerfilAmigoScreen(
-                              usuarioId: amigoId,
-                              username: username,
-                              miUsername: widget.miUsername,
-                            ),
-                          ),
-                        );
-                      },
-                      leading: CircleAvatar(
-                        backgroundColor: AppColors.primarySoft,
-                        child: Text(
-                          username.isNotEmpty ? username[0].toUpperCase() : 'A',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primaryDark,
-                          ),
-                        ),
-                      ),
-                      title: Text(username, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: const Text(
-                        'Toca para ver perfil e historial',
-                        style: TextStyle(fontSize: 12, color: AppColors.muted),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
-                            tooltip: 'Enviar mensaje directo',
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => ChatScreen(
-                                    titulo: 'Chat con $username',
-                                    miUsername: widget.miUsername,
-                                    amigoId: amigoId,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                          PopupMenuButton<String>(
-                            icon: const Icon(Icons.more_vert, color: AppColors.muted),
-                            tooltip: 'Opciones de amistad',
-                            onSelected: (opcion) {
-                              if (opcion == 'eliminar') {
-                                _confirmarEliminarAmigo(amigoId, username);
-                              } else if (opcion == 'reportar') {
-                                _mostrarDialogoReporte(amigoId, username);
-                              } else if (opcion == 'bloquear') {
-                                _confirmarBloqueo(amigoId, username);
-                              }
-                            },
-                            itemBuilder: (context) => [
-                              const PopupMenuItem(
-                                value: 'eliminar',
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.person_remove_outlined, color: AppColors.danger, size: 20),
-                                    SizedBox(width: 8),
-                                    Text('Eliminar amigo'),
-                                  ],
-                                ),
-                              ),
-                              const PopupMenuItem(
-                                value: 'reportar',
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.flag_outlined, color: AppColors.warning, size: 20),
-                                    SizedBox(width: 8),
-                                    Text('Reportar usuario'),
-                                  ],
-                                ),
-                              ),
-                              const PopupMenuItem(
-                                value: 'bloquear',
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.block, color: AppColors.danger, size: 20),
-                                    SizedBox(width: 8),
-                                    Text('Bloquear usuario', style: TextStyle(color: AppColors.danger)),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-        ],
+        ),
+        body: TabBarView(
+          children: [
+            _pestanaAmigos(),
+            _pestanaSolicitudes(),
+          ],
+        ),
       ),
     );
   }
