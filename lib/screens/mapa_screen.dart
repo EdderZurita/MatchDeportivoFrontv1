@@ -216,7 +216,7 @@ class MapaScreenState extends State<MapaScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(color: fondo, borderRadius: BorderRadius.circular(20)),
-      child: Text(texto, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+      child: Text(texto, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color)),
     );
   }
 
@@ -342,19 +342,17 @@ class MapaScreenState extends State<MapaScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [AppColors.premium, Colors.deepOrange],
-                          ),
+                          color: AppColors.premium,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.workspace_premium, size: 13, color: Colors.white),
+                            Icon(Icons.workspace_premium, size: 14, color: AppColors.ink),
                             SizedBox(width: 4),
                             Text(
                               'ORGANIZADOR VIP',
-                              style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: AppColors.ink, fontSize: 12, fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
@@ -536,7 +534,7 @@ class MapaScreenState extends State<MapaScreen> {
                           padding: const EdgeInsets.all(2.5),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [AppColors.premium, Colors.deepOrange],
+                              colors: [AppColors.premium, AppColors.premiumDark],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),

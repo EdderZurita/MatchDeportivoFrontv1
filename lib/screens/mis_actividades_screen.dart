@@ -225,7 +225,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
                             Text(
                               deporte,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: historica ? AppColors.muted : AppColors.primaryDark,
                               ),
@@ -247,7 +247,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
                           ),
                           child: Text(
                             hora,
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
                           ),
                         ),
                     ],
@@ -311,7 +311,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
       ),
       child: Text(
         texto,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: color),
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: color),
       ),
     );
   }

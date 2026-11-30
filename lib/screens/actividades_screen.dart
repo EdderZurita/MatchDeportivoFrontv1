@@ -481,7 +481,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icono != null) ...[icono, const SizedBox(width: 4)],
-          Text(texto, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+          Text(texto, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color)),
         ],
       ),
     );
@@ -647,7 +647,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                       ),
                       child: Text(
                         hora,
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
                       ),
                     ),
                 ],
@@ -752,7 +752,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                   color: Colors.amber.shade100,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.workspace_premium, size: 50, color: Colors.deepOrange),
+                child: const Icon(Icons.workspace_premium, size: 50, color: AppColors.premiumDark),
               ),
               const SizedBox(height: 16),
               const Text(
@@ -772,7 +772,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
-                    fontSize: 11,
+                    fontSize: 12,
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -808,7 +808,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.deepOrange,
+                    backgroundColor: AppColors.premiumDark,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -838,7 +838,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
   Widget _buildBeneficioItem(IconData icono, String texto) {
     return Row(
       children: [
-        Icon(icono, size: 18, color: Colors.deepOrange),
+        Icon(icono, size: 18, color: AppColors.premiumDark),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
@@ -871,11 +871,11 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColors.line),
+                      borderSide: const BorderSide(color: AppColors.fieldBorder),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColors.line),
+                      borderSide: const BorderSide(color: AppColors.fieldBorder),
                     ),
                   ),
                   onChanged: (val) => setState(() => _busquedaTexto = val.trim()),

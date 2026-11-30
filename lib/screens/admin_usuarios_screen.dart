@@ -169,7 +169,7 @@ class _AdminUsuariosScreenState extends State<AdminUsuariosScreen> {
                             color: Colors.blue.shade100,
                             borderRadius: BorderRadius.circular(4),
                           ),
-                          child: const Text('STAFF', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.blue)),
+                          child: const Text('STAFF', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blue)),
                         ),
                       ],
                     ],
@@ -179,7 +179,7 @@ class _AdminUsuariosScreenState extends State<AdminUsuariosScreen> {
                     style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
                   ),
                   trailing: esStaff
-                      ? const Chip(label: Text('Protegido', style: TextStyle(fontSize: 11)))
+                      ? const Chip(label: Text('Protegido', style: TextStyle(fontSize: 12)))
                       : ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: activo ? Colors.red.shade50 : Colors.green.shade50,

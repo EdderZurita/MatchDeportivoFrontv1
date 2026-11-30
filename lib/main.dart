@@ -215,7 +215,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: activo ? FontWeight.w700 : FontWeight.w600,
                   color: color,
                 ),
@@ -1524,8 +1524,8 @@ class _LoginScreenState extends State<LoginScreen> {
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-      border: borde(AppColors.line),
-      enabledBorder: borde(AppColors.line),
+      border: borde(AppColors.fieldBorder),
+      enabledBorder: borde(AppColors.fieldBorder),
       focusedBorder: borde(AppColors.primary, 1.6),
     );
   }

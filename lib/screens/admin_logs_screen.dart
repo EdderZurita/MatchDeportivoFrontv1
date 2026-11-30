@@ -101,7 +101,7 @@ class _AdminLogsScreenState extends State<AdminLogsScreen> {
                       style: TextStyle(
                         color: _obtenerColorNivel(nivel),
                         fontWeight: FontWeight.bold,
-                        fontSize: 11,
+                        fontSize: 12,
                       ),
                     ),
                   ),
@@ -120,7 +120,7 @@ class _AdminLogsScreenState extends State<AdminLogsScreen> {
                       const SizedBox(height: 4),
                       Text(
                         'Usuario: ${log['usuario_username'] ?? 'Sistema'} • IP: ${log['ip_origen'] ?? 'N/A'} • $fechaFormateada hrs',
-                        style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
+                        style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
                       ),
                     ],
                   ),

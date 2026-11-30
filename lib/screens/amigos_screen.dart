@@ -229,11 +229,11 @@ class _AmigosScreenState extends State<AmigosScreen> {
                 fillColor: Colors.white,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
-                  borderSide: const BorderSide(color: AppColors.line),
+                  borderSide: const BorderSide(color: AppColors.fieldBorder),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
-                  borderSide: const BorderSide(color: AppColors.line),
+                  borderSide: const BorderSide(color: AppColors.fieldBorder),
                 ),
                 isDense: true,
               ),

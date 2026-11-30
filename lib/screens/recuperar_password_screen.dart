@@ -101,8 +101,8 @@ class _RecuperarPasswordScreenState extends State<RecuperarPasswordScreen> {
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      border: borde(AppColors.line),
-      enabledBorder: borde(AppColors.line),
+      border: borde(AppColors.fieldBorder),
+      enabledBorder: borde(AppColors.fieldBorder),
       disabledBorder: borde(AppColors.line),
       focusedBorder: borde(AppColors.primary, 2),
     );

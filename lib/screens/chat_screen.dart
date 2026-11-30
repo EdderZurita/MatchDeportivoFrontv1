@@ -230,7 +230,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               emisor,
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: AppColors.muted,
                               ),
                             ),
@@ -248,7 +248,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             child: Text(
                               hora,
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 12,
                                 color: esMio ? Colors.white70 : AppColors.muted,
                               ),
                             ),

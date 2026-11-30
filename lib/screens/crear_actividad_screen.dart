@@ -472,7 +472,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(etiqueta,
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.muted)),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.muted)),
                     Text(valor,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -501,8 +501,8 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      border: borde(AppColors.line),
-      enabledBorder: borde(AppColors.line),
+      border: borde(AppColors.fieldBorder),
+      enabledBorder: borde(AppColors.fieldBorder),
       focusedBorder: borde(AppColors.primary, 1.6),
       errorBorder: borde(AppColors.danger),
       focusedErrorBorder: borde(AppColors.danger, 1.6),
@@ -688,7 +688,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('RESUMEN',
-                    style: TextStyle(color: AppColors.lime, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                    style: TextStyle(color: AppColors.lime, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1)),
                 const SizedBox(height: 2),
                 Text(titulo,
                     maxLines: 1,
@@ -897,7 +897,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                             comuna.isNotEmpty ? '$comuna • ${opt['display_name']}' : opt['display_name'],
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11),
+                            style: const TextStyle(fontSize: 12),
                           ),
                           onTap: () => onSelected(opt),
                         );
@@ -945,7 +945,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 if (_posicionElegida != null)
                   Text(
                     '${_posicionElegida!.latitude.toStringAsFixed(4)}, ${_posicionElegida!.longitude.toStringAsFixed(4)}',
-                    style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
                   ),
               ],
             ),
