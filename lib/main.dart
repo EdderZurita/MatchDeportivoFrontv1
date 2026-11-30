@@ -8,6 +8,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'services/api_service.dart';
 import 'utils/deporte_icono.dart';
+import 'utils/regiones_chile.dart';
 import 'screens/mapa_screen.dart';
 import 'screens/mis_actividades_screen.dart';
 import 'screens/crear_actividad_screen.dart';
@@ -782,6 +783,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
 
   final _biografiaController = TextEditingController();
+  String _regionSeleccionada = regionPorDefecto;
   String? _comunaSeleccionada;
   String _deporteFavorito = 'Fútbol';
   String _nivelHabilidad = 'PRINCIPIANTE';
@@ -793,43 +795,6 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _mensaje;
   String? _sesionActiva;
   Map<String, dynamic>? _datosPerfil;
-
-  final List<String> _comunasSantiago = [
-    'Cerrillos',
-    'Cerro Navia',
-    'Conchalí',
-    'El Bosque',
-    'Estación Central',
-    'Huechuraba',
-    'Independencia',
-    'La Cisterna',
-    'La Florida',
-    'La Granja',
-    'La Pintana',
-    'La Reina',
-    'Las Condes',
-    'Lo Barnechea',
-    'Lo Espejo',
-    'Lo Prado',
-    'Macul',
-    'Maipú',
-    'Ñuñoa',
-    'Pedro Aguirre Cerda',
-    'Peñalolén',
-    'Providencia',
-    'Pudahuel',
-    'Puente Alto',
-    'Quilicura',
-    'Quinta Normal',
-    'Recoleta',
-    'Renca',
-    'San Bernardo',
-    'San Joaquín',
-    'San Miguel',
-    'San Ramón',
-    'Santiago',
-    'Vitacura',
-  ]..sort();
 
   final List<String> _listaDeportes = [
     'Fútbol',
@@ -903,11 +868,14 @@ class _LoginScreenState extends State<LoginScreen> {
         _datosPerfil = perfil;
         _biografiaController.text = perfil['biografia'] ?? '';
 
-        final comunaBackend = perfil['comuna'] ?? '';
-        if (_comunasSantiago.contains(comunaBackend)) {
+        final comunaBackend = (perfil['comuna'] ?? '').toString();
+        final regionBackend = regionDeComuna(comunaBackend);
+        if (regionBackend != null) {
+          _regionSeleccionada = regionBackend;
           _comunaSeleccionada = comunaBackend;
         } else {
-          _comunaSeleccionada = _comunasSantiago.first;
+          _regionSeleccionada = regionPorDefecto;
+          _comunaSeleccionada = null;
         }
 
         final dep = perfil['deporte_favorito'] ?? '';
@@ -928,6 +896,12 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _guardarPerfil() async {
+    if (_comunaSeleccionada == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Elige tu región y tu comuna.')),
+      );
+      return;
+    }
     setState(() => _guardandoPerfil = true);
 
     final exito = await ApiService.actualizarMiPerfil({
@@ -960,8 +934,10 @@ class _LoginScreenState extends State<LoginScreen> {
       _modoEdicion = false;
       if (_datosPerfil != null) {
         _biografiaController.text = _datosPerfil!['biografia'] ?? '';
-        final comunaBackend = _datosPerfil!['comuna'] ?? '';
-        if (_comunasSantiago.contains(comunaBackend)) {
+        final comunaBackend = (_datosPerfil!['comuna'] ?? '').toString();
+        final regionBackend = regionDeComuna(comunaBackend);
+        if (regionBackend != null) {
+          _regionSeleccionada = regionBackend;
           _comunaSeleccionada = comunaBackend;
         }
         final dep = _datosPerfil!['deporte_favorito'] ?? '';
@@ -1673,14 +1649,39 @@ class _LoginScreenState extends State<LoginScreen> {
           style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.4),
         ),
         const SizedBox(height: 16),
+        _etiquetaCampo('Región'),
+        DropdownButtonFormField<String>(
+          initialValue: _regionSeleccionada,
+          isExpanded: true,
+          menuMaxHeight: 360,
+          decoration: _decoracionCampoPerfil(
+            prefijo: const Icon(Icons.map_outlined, color: AppColors.primary),
+          ),
+          items: comunasPorRegion.keys.map((reg) {
+            return DropdownMenuItem(value: reg, child: Text(reg));
+          }).toList(),
+          onChanged: (val) {
+            if (val != null && val != _regionSeleccionada) {
+              // Al cambiar de región hay que volver a elegir la comuna.
+              setState(() {
+                _regionSeleccionada = val;
+                _comunaSeleccionada = null;
+              });
+            }
+          },
+        ),
+        const SizedBox(height: 16),
         _etiquetaCampo('Comuna habitual'),
         DropdownButtonFormField<String>(
+          key: ValueKey('comuna_$_regionSeleccionada'),
           initialValue: _comunaSeleccionada,
           isExpanded: true,
+          menuMaxHeight: 360,
+          hint: const Text('Elige tu comuna'),
           decoration: _decoracionCampoPerfil(
             prefijo: const Icon(Icons.location_on_outlined, color: AppColors.primary),
           ),
-          items: _comunasSantiago.map((com) {
+          items: (comunasPorRegion[_regionSeleccionada] ?? const <String>[]).map((com) {
             return DropdownMenuItem(value: com, child: Text(com));
           }).toList(),
           onChanged: (val) {
