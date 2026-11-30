@@ -731,7 +731,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(esEdicion ? 'Editar Partido' : 'Crear Partido'),
+        title: Text(esEdicion ? 'Editar partido' : 'Crear partido'),
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(

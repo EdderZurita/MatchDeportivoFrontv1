@@ -452,7 +452,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     // Mientras se confirma la sesión (justo después de iniciar sesión) solo se ve una barra de carga.
     if (sinUsuario && _cargando) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Mis partidos')),
+        appBar: AppBar(title: const Text('Partidos')),
         body: const Align(
           alignment: Alignment.topCenter,
           child: LinearProgressIndicator(minHeight: 3, color: AppColors.primary),
@@ -461,7 +461,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     }
     if (sinUsuario) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Mis partidos')),
+        appBar: AppBar(title: const Text('Partidos')),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24.0),
@@ -491,7 +491,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Mis partidos'),
+          title: const Text('Partidos'),
           actions: [
             IconButton(
               icon: const Icon(Icons.refresh),

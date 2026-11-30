@@ -111,7 +111,7 @@ class _AdminUsuariosScreenState extends State<AdminUsuariosScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Gestión de Cuentas'),
+        title: const Text('Gestión de cuentas'),
       ),
       body: Column(
         children: [

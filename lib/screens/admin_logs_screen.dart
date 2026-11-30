@@ -46,7 +46,7 @@ class _AdminLogsScreenState extends State<AdminLogsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Auditoría del Sistema'),
+        title: const Text('Auditoría del sistema'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
