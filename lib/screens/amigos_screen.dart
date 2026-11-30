@@ -21,6 +21,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
   List<dynamic> _amigosFiltrados = [];
   List<dynamic> _solicitudesPendientes = [];
   bool _cargando = true;
+  bool _errorCarga = false;
   final _busquedaLocalCtrl = TextEditingController();
 
   @override
@@ -36,15 +37,22 @@ class _AmigosScreenState extends State<AmigosScreen> {
   }
 
   Future<void> _cargarTodo() async {
-    setState(() => _cargando = true);
-    final amigosData = await ApiService.getMisAmigos();
-    final solicitudesData = await ApiService.getSolicitudesRecibidas();
+    setState(() {
+      _cargando = true;
+      _errorCarga = false;
+    });
+    final amigosData = await ApiService.getMisAmigosOrNull();
+    final solicitudesData = await ApiService.getSolicitudesRecibidasOrNull();
 
     if (mounted) {
       setState(() {
-        _amigos = amigosData;
-        _amigosFiltrados = amigosData;
-        _solicitudesPendientes = solicitudesData;
+        if (amigosData == null || solicitudesData == null) {
+          _errorCarga = true;
+        } else {
+          _amigos = amigosData;
+          _amigosFiltrados = amigosData;
+          _solicitudesPendientes = solicitudesData;
+        }
         _cargando = false;
       });
     }
@@ -208,6 +216,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
 
   Widget _pestanaAmigos() {
     if (_cargando) return const EsqueletoLista();
+    if (_errorCarga) return EstadoError(onReintentar: _cargarTodo);
 
     final vacio = _amigosFiltrados.isEmpty;
 
@@ -381,6 +390,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
 
   Widget _pestanaSolicitudes() {
     if (_cargando) return const EsqueletoLista();
+    if (_errorCarga) return EstadoError(onReintentar: _cargarTodo);
 
     return RefreshIndicator(
       onRefresh: _cargarTodo,

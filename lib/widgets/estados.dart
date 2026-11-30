@@ -164,3 +164,51 @@ class EstadoVacio extends StatelessWidget {
     );
   }
 }
+
+/// Fallo al cargar (sin conexión, servidor caído): lo dice en pantalla y deja reintentar.
+/// No se confunde con un vacío: aquí no sabemos si hay datos o no.
+class EstadoError extends StatelessWidget {
+  final String titulo;
+  final String mensaje;
+  final VoidCallback onReintentar;
+
+  const EstadoError({
+    super.key,
+    this.titulo = 'No pudimos cargar esto',
+    this.mensaje = 'Revisa tu conexión. Si el servidor estaba dormido, puede tardar hasta un minuto en despertar.',
+    required this.onReintentar,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off, size: 56, color: AppColors.primaryBorder),
+            const SizedBox(height: 12),
+            Text(
+              titulo,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.cuerpoGrande),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              mensaje,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.muted, fontSize: AppText.cuerpo),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: onReintentar,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reintentar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

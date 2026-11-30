@@ -20,6 +20,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
   List<dynamic> _organizadas = [];
   List<dynamic> _inscripciones = [];
   bool _cargando = true;
+  bool _errorCarga = false;
   String? _usuarioActual;
   bool _verPasados = false;
 
@@ -31,7 +32,10 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
   }
 
   Future<void> _cargarTodo() async {
-    setState(() => _cargando = true);
+    setState(() {
+      _cargando = true;
+      _errorCarga = false;
+    });
     try {
       final user = await ApiService.getUsername();
       _usuarioActual = user ?? widget.miUsername;
@@ -46,20 +50,27 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
       }
 
       final resultados = await Future.wait([
-        ApiService.getMisActividades(),
-        ApiService.getMisInscripciones(),
+        ApiService.getMisActividadesOrNull(),
+        ApiService.getMisInscripcionesOrNull(),
       ]);
 
       if (mounted) {
         setState(() {
-          _organizadas = resultados[0];
-          _inscripciones = resultados[1];
+          if (resultados[0] == null || resultados[1] == null) {
+            _errorCarga = true;
+          } else {
+            _organizadas = resultados[0]!;
+            _inscripciones = resultados[1]!;
+          }
           _cargando = false;
         });
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _cargando = false);
+        setState(() {
+          _errorCarga = true;
+          _cargando = false;
+        });
       }
     }
   }
@@ -512,7 +523,9 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
         ),
         body: _cargando
             ? const EsqueletoLista()
-            : Column(
+            : _errorCarga
+                ? EstadoError(onReintentar: _cargarTodo)
+                : Column(
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
