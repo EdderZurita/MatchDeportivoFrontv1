@@ -274,9 +274,18 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     }
   }
 
-  Future<void> _seleccionarFechaHora() async {
-    final ahora = DateTime.now();
+  void _avisoHoraPasada() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('La hora seleccionada ya pasó. Elige un horario futuro.'),
+        backgroundColor: AppColors.danger,
+      ),
+    );
+  }
 
+  Future<void> _elegirFecha() async {
+    final ahora = DateTime.now();
     final fecha = await showDatePicker(
       context: context,
       initialDate: _fechaHora.isBefore(ahora) ? ahora : _fechaHora,
@@ -284,29 +293,26 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
       lastDate: ahora.add(const Duration(days: 90)),
     );
     if (fecha == null || !mounted) return;
+    final nueva = DateTime(fecha.year, fecha.month, fecha.day, _fechaHora.hour, _fechaHora.minute);
+    if (nueva.isBefore(DateTime.now())) {
+      _avisoHoraPasada();
+      return;
+    }
+    setState(() => _fechaHora = nueva);
+  }
 
+  Future<void> _elegirHora() async {
     final hora = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(_fechaHora),
     );
-    if (hora == null) return;
-
-    final seleccion = DateTime(fecha.year, fecha.month, fecha.day, hora.hour, hora.minute);
-
-    if (seleccion.isBefore(DateTime.now())) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('La hora seleccionada ya pasó. Elige un horario futuro.'),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+    if (hora == null || !mounted) return;
+    final nueva = DateTime(_fechaHora.year, _fechaHora.month, _fechaHora.day, hora.hour, hora.minute);
+    if (nueva.isBefore(DateTime.now())) {
+      _avisoHoraPasada();
       return;
     }
-
-    setState(() {
-      _fechaHora = seleccion;
-    });
+    setState(() => _fechaHora = nueva);
   }
 
   void _mostrarModalLimitePremium(String mensaje) {
@@ -429,10 +435,77 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     setState(() => _cuposCtrl.text = nuevo.toString());
   }
 
-  void _fijarFecha(DateTime d) => setState(() => _fechaHora = d);
-
   bool _mismaFecha(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
+
+  String _textoDia() {
+    final hoy = DateTime.now();
+    final manana = hoy.add(const Duration(days: 1));
+    if (_mismaFecha(_fechaHora, hoy)) return 'Hoy';
+    if (_mismaFecha(_fechaHora, manana)) return 'Mañana';
+    return '${_dias[_fechaHora.weekday - 1]} ${_fechaHora.day} ${_meses[_fechaHora.month - 1]}';
+  }
+
+  String _textoHora() =>
+      '${_fechaHora.hour.toString().padLeft(2, '0')}:${_fechaHora.minute.toString().padLeft(2, '0')}';
+
+  Widget _campoCuando({required IconData icono, required String etiqueta, required String valor, required VoidCallback onTap}) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 60),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.primaryBorder),
+          ),
+          child: Row(
+            children: [
+              Icon(icono, color: AppColors.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(etiqueta,
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.muted)),
+                    Text(valor,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _decoracionTexto(String etiqueta, String pista) {
+    OutlineInputBorder borde(Color c, [double w = 1]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: c, width: w),
+        );
+    return InputDecoration(
+      labelText: etiqueta,
+      hintText: pista,
+      alignLabelWithHint: true,
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: borde(AppColors.line),
+      enabledBorder: borde(AppColors.line),
+      focusedBorder: borde(AppColors.primary, 1.6),
+      errorBorder: borde(AppColors.danger),
+      focusedErrorBorder: borde(AppColors.danger, 1.6),
+    );
+  }
 
   String _textoFecha() {
     final hoy = DateTime.now();
@@ -587,27 +660,6 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     );
   }
 
-  Widget _atajosCupos() {
-    const opciones = [2, 4, 6, 10, 14, 22]; // incluyen al organizador
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: opciones.map((n) {
-        final activo = _cupos == n;
-        return _chipSeleccion(
-          activo: activo,
-          onTap: () => setState(() => _cuposCtrl.text = n.toString()),
-          hijo: Text('$n',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: activo ? FontWeight.w800 : FontWeight.w600,
-                color: activo ? AppColors.primaryDark : AppColors.ink,
-              )),
-        );
-      }).toList(),
-    );
-  }
-
   Widget _resumen() {
     final lugar = _direccionCtrl.text.trim().isEmpty
         ? 'Aún sin ubicación'
@@ -653,50 +705,6 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _atajosHora() {
-    final ahora = DateTime.now();
-    final hoy20 = DateTime(ahora.year, ahora.month, ahora.day, 20, 0);
-    final man = ahora.add(const Duration(days: 1));
-    final man20 = DateTime(man.year, man.month, man.day, 20, 0);
-    final en2h = DateTime(ahora.year, ahora.month, ahora.day, ahora.hour + 2, 0);
-
-    bool es(DateTime d) => _fechaHora.year == d.year && _fechaHora.month == d.month &&
-        _fechaHora.day == d.day && _fechaHora.hour == d.hour && _fechaHora.minute == d.minute;
-
-    Widget atajo(String texto, DateTime d) => _chipSeleccion(
-          activo: es(d),
-          onTap: () => _fijarFecha(d),
-          hijo: Text(texto,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: es(d) ? FontWeight.w800 : FontWeight.w600,
-                color: es(d) ? AppColors.primaryDark : AppColors.ink,
-              )),
-        );
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        if (en2h.isAfter(ahora)) atajo('En 2 horas', en2h),
-        if (hoy20.isAfter(ahora)) atajo('Hoy 20:00', hoy20),
-        atajo('Mañana 20:00', man20),
-        _chipSeleccion(
-          activo: false,
-          onTap: _seleccionarFechaHora,
-          hijo: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.edit_calendar_outlined, size: 18, color: AppColors.primary),
-              SizedBox(width: 6),
-              Text('Elegir', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
-            ],
-          ),
-        ),
-      ],
     );
   }
 
@@ -760,11 +768,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             _tituloSeccion('Datos del partido'),
             TextFormField(
               controller: _tituloCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Título del partido *',
-                hintText: 'Ej: Pichanga 7 vs 7',
-                border: OutlineInputBorder(),
-              ),
+              decoration: _decoracionTexto('Título del partido *', 'Ej: Pichanga 7 vs 7'),
               onChanged: (_) => setState(() {}),
               textCapitalization: TextCapitalization.sentences,
               validator: (v) => v!.trim().isEmpty ? 'Ingresa un título' : null,
@@ -774,12 +778,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               controller: _descCtrl,
               maxLines: 3,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Detalles (opcional)',
-                hintText: 'Qué llevar, tipo de cancha, reglas...',
-                alignLabelWithHint: true,
-                border: OutlineInputBorder(),
-              ),
+              decoration: _decoracionTexto('Detalles (opcional)', 'Qué llevar, tipo de cancha, reglas...'),
             ),
             const SizedBox(height: 12),
             const SizedBox(height: 16),
@@ -790,32 +789,25 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             _selectorNivel(),
             const SizedBox(height: 16),
             _selectorCupos(),
-            const SizedBox(height: 8),
-            _atajosCupos(),
             const SizedBox(height: 24),
 
             _tituloSeccion('Cuándo'),
-            _atajosHora(),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              decoration: BoxDecoration(
-                color: AppColors.primarySoft,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.primaryBorder),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.event, color: AppColors.primary),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      _textoFecha(),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
-                    ),
-                  ),
-                ],
-              ),
+            Row(
+              children: [
+                _campoCuando(
+                  icono: Icons.calendar_today_outlined,
+                  etiqueta: 'Fecha',
+                  valor: _textoDia(),
+                  onTap: _elegirFecha,
+                ),
+                const SizedBox(width: 10),
+                _campoCuando(
+                  icono: Icons.schedule,
+                  etiqueta: 'Hora',
+                  valor: _textoHora(),
+                  onTap: _elegirHora,
+                ),
+              ],
             ),
             const SizedBox(height: 24),
 
