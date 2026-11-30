@@ -20,6 +20,7 @@ class DetalleActividadScreen extends StatefulWidget {
 class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
   late Map<String, dynamic> _actividad;
   List<dynamic> _participantes = [];
+  int _vistaOrg = 0; // organizador: 0 = Jugadores, 1 = Solicitudes
   bool _cargando = true;
   bool _procesandoAccion = false;
   String? _miUsuario;
@@ -286,6 +287,148 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
   static const List<String> _meses = [
     'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
   ];
+
+  Widget _selectorOrganizador(int jugadores, int solicitudes) {
+    Widget item(int i, String texto) {
+      final sel = _vistaOrg == i;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => setState(() => _vistaOrg = i),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: sel ? AppColors.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              texto,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: sel ? Colors.white : AppColors.muted,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          item(0, 'Jugadores ($jugadores)'),
+          item(1, 'Solicitudes ($solicitudes)'),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _listaSolicitudes(List<dynamic> pendientes) {
+    if (pendientes.isEmpty) {
+      return const [
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: 36),
+          child: Center(
+            child: Text(
+              'No tienes solicitudes pendientes.',
+              style: TextStyle(color: AppColors.muted, fontSize: 16),
+            ),
+          ),
+        ),
+      ];
+    }
+
+    return [
+      const Text(
+        'Toca al jugador para revisar su perfil e historial antes de decidir.',
+        style: TextStyle(fontSize: 12, color: AppColors.muted),
+      ),
+      const SizedBox(height: 8),
+      ...pendientes.map((p) {
+        final (uId, nombre) = _idNombre(p);
+        return Card(
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          elevation: 0,
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: AppColors.line),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => _abrirPerfilUsuario(usuarioId: uId, username: nombre),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: AppColors.primarySoft,
+                    child: Text(
+                      nombre.isNotEmpty ? nombre[0].toUpperCase() : 'J',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primaryDark,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          nombre,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const Text(
+                          'Quiere unirse al partido',
+                          style: TextStyle(fontSize: 12, color: AppColors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    children: [
+                      FilledButton(
+                        onPressed: () => _moderarParticipante(uId, nombre, 'CONFIRMADA'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          shape: const StadiumBorder(),
+                          minimumSize: const Size(92, 34),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                        ),
+                        child: const Text('Aceptar'),
+                      ),
+                      const SizedBox(height: 6),
+                      OutlinedButton(
+                        onPressed: () => _moderarParticipante(uId, nombre, 'RECHAZADA'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.danger,
+                          side: const BorderSide(color: AppColors.line),
+                          shape: const StadiumBorder(),
+                          minimumSize: const Size(92, 34),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                        ),
+                        child: const Text('Rechazar'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }),
+    ];
+  }
 
   Widget _contenedorBarra(Widget hijo) {
     return Container(
@@ -728,84 +871,14 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
             const SizedBox(height: 16),
           ],
 
-          // 4. APARTADO RF-14: SOLICITUDES PENDIENTES (Solo para el Organizador)
-          if (_esOrganizador && pendientes.isNotEmpty && !esPasada) ...[
-            Card(
-              color: Colors.amber.shade50,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: Colors.amber.shade300),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(12.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.pending_actions, color: Colors.amber),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Solicitudes Pendientes (${pendientes.length})',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.brown.shade900,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Toca al jugador para revisar su perfil e historial antes de decidir.',
-                      style: TextStyle(fontSize: 12, color: Colors.brown.shade700),
-                    ),
-                    const Divider(),
-                    ...pendientes.map((p) {
-                      final int uId = (p['usuario'] is int)
-                          ? p['usuario']
-                          : (p['usuario'] is Map ? p['usuario']['id'] : int.tryParse(p['usuario'].toString()) ?? 0);
-                      final String nombre = p['usuario_nombre'] ??
-                          (p['usuario'] is Map ? p['usuario']['username'] : 'Jugador');
-
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        onTap: () => _abrirPerfilUsuario(usuarioId: uId, username: nombre),
-                        leading: CircleAvatar(
-                          backgroundColor: Colors.amber.shade200,
-                          child: Text(
-                            nombre.isNotEmpty ? nombre[0].toUpperCase() : 'J',
-                            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.brown.shade900),
-                          ),
-                        ),
-                        title: Text(nombre, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.check_circle, color: AppColors.primary, size: 28),
-                              tooltip: 'Aceptar participante',
-                              onPressed: () => _moderarParticipante(uId, nombre, 'CONFIRMADA'),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.cancel, color: AppColors.danger, size: 28),
-                              tooltip: 'Rechazar solicitud',
-                              onPressed: () => _moderarParticipante(uId, nombre, 'RECHAZADA'),
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
+          // 4. ORGANIZADOR: pestañas Jugadores / Solicitudes
+          if (_esOrganizador && !esPasada) ...[
+            _selectorOrganizador(confirmados.length, pendientes.length),
+            const SizedBox(height: 14),
           ],
-
+          if (_esOrganizador && !esPasada && _vistaOrg == 1)
+            ..._listaSolicitudes(pendientes)
+          else ...[
           // 5. JUGADORES: avatares (con cupos libres vacíos) y, si hay acciones, la lista
           Row(
             children: [
@@ -954,10 +1027,10 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                           ),
                         ),
                       if (_esOrganizador && !esPasada && !soyYo)
-                        IconButton(
-                          icon: const Icon(Icons.person_remove, color: AppColors.danger),
-                          tooltip: 'Expulsar del partido',
+                        TextButton(
                           onPressed: () => _moderarParticipante(uId, nombre, 'EXPULSADA'),
+                          style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                          child: const Text('Expulsar'),
                         ),
                       const Icon(Icons.chevron_right, color: AppColors.muted),
                     ],
@@ -965,6 +1038,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                 ),
               );
             }),
+          ],
               ],
             ),
           ),
