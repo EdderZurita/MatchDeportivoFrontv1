@@ -1942,7 +1942,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   if (v == null) _orientacionVisible = false;
                 }),
               ),
-              SwitchListTile(
+              // Material propio: el fondo del Container taparía el efecto de toque del ListTile.
+              Material(
+                color: Colors.transparent,
+                child: SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Mostrar en mi perfil', style: TextStyle(fontSize: 14)),
                 subtitle: Text(
@@ -1955,6 +1958,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 onChanged: _orientacion == null
                     ? null
                     : (v) => setState(() => _orientacionVisible = v),
+                ),
               ),
             ],
           ),
