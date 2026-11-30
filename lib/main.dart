@@ -7,6 +7,7 @@ import 'screens/admin_usuarios_screen.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'services/api_service.dart';
+import 'utils/deporte_icono.dart';
 import 'screens/mapa_screen.dart';
 import 'screens/mis_actividades_screen.dart';
 import 'screens/crear_actividad_screen.dart';
@@ -1231,6 +1232,40 @@ class _LoginScreenState extends State<LoginScreen> {
                 'Ficha deportiva',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
               ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(6, 4, 12, 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.primarySoft,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconoDeporte(deporte: '$deporte', size: 20),
+                        const SizedBox(width: 6),
+                        Text('$deporte',
+                            style: const TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primaryDark)),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.primarySoft,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(nivelDisplay,
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primaryDark)),
+                  ),
+                ],
+              ),
               const SizedBox(height: 8),
               _filaFicha(
                 Icons.location_on,
@@ -1295,7 +1330,7 @@ class _LoginScreenState extends State<LoginScreen> {
           icono: Icons.support_agent,
           fondoIcono: AppColors.primarySoft,
           colorIcono: AppColors.primary,
-          titulo: 'Contacto y soporte',
+          titulo: 'Ayuda y soporte',
           subtitulo: _correoSoporte,
           trailing: IconButton(
             icon: const Icon(Icons.copy, size: 20, color: AppColors.muted),
@@ -1352,15 +1387,14 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        OutlinedButton.icon(
+        TextButton.icon(
           onPressed: _cerrarSesion,
-          icon: const Icon(Icons.logout, color: AppColors.danger),
-          label: const Text('Cerrar sesión', style: TextStyle(color: AppColors.danger)),
-          style: OutlinedButton.styleFrom(
-            side: const BorderSide(color: AppColors.danger),
-            minimumSize: const Size.fromHeight(48),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          icon: const Icon(Icons.logout, color: AppColors.danger, size: 20),
+          label: const Text(
+            'Cerrar sesión',
+            style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700),
           ),
+          style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
         const SizedBox(height: 20),
       ],

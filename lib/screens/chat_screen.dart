@@ -2,9 +2,12 @@ import 'dart:async';
 import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../utils/deporte_icono.dart';
 
 class ChatScreen extends StatefulWidget {
   final String titulo;
+  final String? subtitulo;
+  final String? deporte;
   final String miUsername;
   final int? actividadId;
   final int? amigoId;
@@ -12,6 +15,8 @@ class ChatScreen extends StatefulWidget {
   const ChatScreen({
     super.key,
     required this.titulo,
+    this.subtitulo,
+    this.deporte,
     required this.miUsername,
     this.actividadId,
     this.amigoId,
@@ -28,6 +33,13 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _cargandoInicial = true;
   bool _enviando = false;
   Timer? _timerPolling;
+
+  static const List<String> _respuestasRapidas = [
+    'Voy en camino',
+    'Llego en 10 min',
+    '¿Quién lleva balón?',
+    'Gracias',
+  ];
 
   @override
   void initState() {
@@ -114,7 +126,54 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.titulo),
+        backgroundColor: AppColors.primaryDark,
+        foregroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        toolbarHeight: 68,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+        ),
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            if (widget.deporte != null) ...[
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Center(child: IconoDeporte(deporte: widget.deporte, size: 32)),
+              ),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.titulo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                  if (widget.subtitulo != null && widget.subtitulo!.isNotEmpty)
+                    Text(
+                      widget.subtitulo!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, color: AppColors.primaryBorder),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
       body: Column(
         children: [
@@ -138,6 +197,10 @@ class _ChatScreenState extends State<ChatScreen> {
                 final emisor = msg['emisor_username'] ?? '';
                 final bool esMio = emisor.toLowerCase() == widget.miUsername.toLowerCase();
                 final contenido = msg['contenido'] ?? '';
+                final f = DateTime.tryParse('${msg['fecha_envio']}')?.toLocal();
+                final hora = f == null
+                    ? ''
+                    : '${f.hour.toString().padLeft(2, '0')}:${f.minute.toString().padLeft(2, '0')}';
 
                 return Align(
                   alignment: esMio ? Alignment.centerRight : Alignment.centerLeft,
@@ -179,6 +242,17 @@ class _ChatScreenState extends State<ChatScreen> {
                             fontSize: 15,
                           ),
                         ),
+                        if (hora.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Text(
+                              hora,
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: esMio ? Colors.white70 : AppColors.muted,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -186,6 +260,43 @@ class _ChatScreenState extends State<ChatScreen> {
               },
             ),
           ),
+          if (widget.actividadId != null)
+            SizedBox(
+              height: 46,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                itemCount: _respuestasRapidas.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (_, i) {
+                  final r = _respuestasRapidas[i];
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => setState(() {
+                      _mensajeCtrl.text = r;
+                      _mensajeCtrl.selection = TextSelection.collapsed(offset: r.length);
+                    }),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: AppColors.primaryBorder),
+                      ),
+                      child: Text(
+                        r,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primaryDark,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           SafeArea(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -213,15 +324,26 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  IconButton(
-                    icon: _enviando
-                        ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                        : const Icon(Icons.send, color: AppColors.primary),
-                    onPressed: _enviando ? null : _enviar,
+                  Material(
+                    color: AppColors.primary,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: _enviando ? null : _enviar,
+                      child: SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Center(
+                          child: _enviando
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                )
+                              : const Icon(Icons.send, color: Colors.white, size: 22),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
