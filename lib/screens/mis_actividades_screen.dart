@@ -48,18 +48,9 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
         ApiService.getMisInscripciones(),
       ]);
 
-      List<dynamic> misActividades = resultados[0];
-      if (misActividades.isEmpty) {
-        final todas = await ApiService.getActividades();
-        misActividades = todas.where((a) {
-          final orgNombre = a['organizador_nombre'] ?? a['organizador_username'] ?? '';
-          return orgNombre.toString().toLowerCase() == _usuarioActual!.toLowerCase();
-        }).toList();
-      }
-
       if (mounted) {
         setState(() {
-          _organizadas = misActividades;
+          _organizadas = resultados[0];
           _inscripciones = resultados[1];
           _cargando = false;
         });

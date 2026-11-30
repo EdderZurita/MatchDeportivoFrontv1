@@ -140,10 +140,9 @@ class ApiService {
   static Future<List<dynamic>> getMisActividades() async {
     try {
       final headers = await _getHeaders();
-      final response = await http.get(
-        Uri.parse('$baseUrl/actividades/mis-actividades/'),
-        headers: headers,
-      );
+      final response = await http
+          .get(Uri.parse('$baseUrl/actividades/mis-actividades/'), headers: headers)
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(utf8.decode(response.bodyBytes));
@@ -163,10 +162,9 @@ class ApiService {
   static Future<List<dynamic>> getMisInscripciones() async {
     try {
       final headers = await _getHeaders();
-      final response = await http.get(
-        Uri.parse('$baseUrl/actividades/mis-inscripciones/'),
-        headers: headers,
-      );
+      final response = await http
+          .get(Uri.parse('$baseUrl/actividades/mis-inscripciones/'), headers: headers)
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(utf8.decode(response.bodyBytes));
