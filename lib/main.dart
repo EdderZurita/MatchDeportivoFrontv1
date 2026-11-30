@@ -1022,7 +1022,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_sesionActiva != null
-            ? (_modoEdicion ? 'Editar Perfil' : 'Mi Perfil Deportivo')
+            ? (_modoEdicion ? 'Editar perfil' : 'Mi perfil')
             : 'Iniciar Sesión'),
         actions: [
           if (_sesionActiva != null && !_modoEdicion)
@@ -1033,41 +1033,113 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20.0),
-        child: _sesionActiva != null
-            ? (_modoEdicion ? _buildFormularioEdicion() : _buildVistaLectura())
-            : _buildLoginView(),
+      body: (_sesionActiva != null && _modoEdicion)
+          ? Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20.0),
+                    child: _buildFormularioEdicion(),
+                  ),
+                ),
+                _barraAccionesEdicion(),
+              ],
+            )
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(20.0),
+              child: _sesionActiva != null ? _buildVistaLectura() : _buildLoginView(),
+            ),
+    );
+  }
+
+  Widget _casillaFicha(String etiqueta, Widget valor) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(etiqueta, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+            const SizedBox(height: 4),
+            valor,
+          ],
+        ),
       ),
     );
   }
 
-  Widget _filaFicha(IconData icono, String etiqueta, String valor) {
+  Widget _valorFicha(String texto) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(texto, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+    );
+  }
+
+  // Barra de 3 tramos: cuántos se llenan depende del nivel de habilidad.
+  Widget _barraNivel(String? nivel) {
+    final llenos = (_niveles.keys.toList().indexOf(nivel ?? '') + 1).clamp(1, 3).toInt();
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.only(top: 6),
       child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(10),
+        children: List.generate(3, (i) {
+          return Expanded(
+            child: Container(
+              height: 4,
+              margin: EdgeInsets.only(right: i < 2 ? 3 : 0),
+              decoration: BoxDecoration(
+                color: i < llenos ? AppColors.primary : const Color(0xFFD5DAD2),
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-            child: Icon(icono, color: AppColors.primary, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(etiqueta, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-                const SizedBox(height: 2),
-                Text(valor, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              ],
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _filaAcceso({
+    required IconData icono,
+    required Color fondoIcono,
+    required Color colorIcono,
+    required String titulo,
+    required String subtitulo,
+    required Widget trailing,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: fondoIcono,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icono, color: colorIcono),
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(titulo, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  const SizedBox(height: 2),
+                  Text(subtitulo, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                ],
+              ),
+            ),
+            trailing,
+          ],
+        ),
       ),
     );
   }
@@ -1142,86 +1214,119 @@ class _LoginScreenState extends State<LoginScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Cabecera verde con avatar y datos de la cuenta
-        Container(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-          decoration: BoxDecoration(
-            color: AppColors.primaryDark,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(3),
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.lime,
-                ),
-                child: CircleAvatar(
-                  radius: 42,
-                  backgroundColor: AppColors.primary,
-                  child: Text(
-                    _sesionActiva!.isNotEmpty ? _sesionActiva![0].toUpperCase() : 'U',
-                    style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: Colors.white),
-                  ),
-                ),
+        Stack(
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
+              decoration: BoxDecoration(
+                color: AppColors.primaryDark,
+                borderRadius: BorderRadius.circular(24),
               ),
-              const SizedBox(height: 12),
-              Text(
-                _sesionActiva!,
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.white),
-              ),
-              if (email.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(email, style: const TextStyle(color: Colors.white70, fontSize: 13)),
-              ],
-              const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.lime,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                    child: CircleAvatar(
+                      radius: 33,
+                      backgroundColor: AppColors.primary,
+                      child: Text(
+                        _sesionActiva!.isNotEmpty ? _sesionActiva![0].toUpperCase() : 'U',
+                        style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.star, size: 16, color: AppColors.premium),
-                        const SizedBox(width: 4),
-                        Text(
-                          '$reputacion',
-                          style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 36),
+                          child: Text(
+                            _sesionActiva!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white),
+                          ),
+                        ),
+                        if (email.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            email,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white70, fontSize: 13),
+                          ),
+                        ],
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.star, size: 14, color: AppColors.premium),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '$reputacion',
+                                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: esPremium ? AppColors.premium : AppColors.lime,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                esPremium ? 'Plan Premium' : 'Plan Gratuito',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: esPremium ? AppColors.premium : AppColors.lime,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      esPremium ? 'Plan Premium' : 'Plan Gratuito',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 12,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  ),
                 ],
               ),
-            ],
-          ),
+            ),
+            Positioned(
+              top: 6,
+              right: 6,
+              child: IconButton(
+                tooltip: 'Editar perfil deportivo',
+                onPressed: () => setState(() => _modoEdicion = true),
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.white.withValues(alpha: 0.14),
+                ),
+                icon: const Icon(Icons.edit_outlined, color: Colors.white, size: 20),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
 
         // Ficha deportiva
         Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
@@ -1230,62 +1335,86 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Ficha deportiva',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(6, 4, 12, 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconoDeporte(deporte: '$deporte', size: 20),
-                        const SizedBox(width: 6),
-                        Text('$deporte',
-                            style: const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primaryDark)),
-                      ],
+                  const Expanded(
+                    child: Text(
+                      'Ficha deportiva',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(nivelDisplay,
-                        style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primaryDark)),
+                  TextButton(
+                    onPressed: () => setState(() => _modoEdicion = true),
+                    child: const Text('Editar', style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              _filaFicha(
-                Icons.location_on,
-                'Comuna / sector habitual',
-                comuna.isNotEmpty ? comuna : 'Sin comuna asignada',
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _casillaFicha(
+                      'Deporte',
+                      Row(
+                        children: [
+                          IconoDeporte(deporte: '$deporte', size: 22),
+                          const SizedBox(width: 6),
+                          Expanded(child: _valorFicha('$deporte')),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _casillaFicha(
+                      'Nivel',
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _valorFicha(nivelDisplay),
+                          _barraNivel(_datosPerfil?['nivel_habilidad']?.toString()),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _casillaFicha(
+                      'Comuna',
+                      _valorFicha(comuna.isNotEmpty ? comuna : 'Sin comuna asignada'),
+                    ),
+                  ],
+                ),
               ),
-              _filaFicha(Icons.sports_soccer, 'Deporte principal', deporte),
-              _filaFicha(Icons.fitness_center, 'Nivel de habilidad', nivelDisplay),
-              const SizedBox(height: 8),
-              const Text('Biografía atlética', style: TextStyle(fontSize: 12, color: AppColors.muted)),
-              const SizedBox(height: 4),
-              Text(
-                bio.isNotEmpty ? bio : 'No has agregado una descripción atlética aún.',
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.4,
-                  color: bio.isNotEmpty ? AppColors.ink : AppColors.muted,
-                  fontStyle: bio.isNotEmpty ? FontStyle.normal : FontStyle.italic,
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: bio.isNotEmpty ? AppColors.line : AppColors.primaryBorder),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Biografía atlética', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                    const SizedBox(height: 4),
+                    Text(
+                      bio.isNotEmpty
+                          ? bio
+                          : 'Cuéntales a otros jugadores cómo juegas: disponibilidad, posición o ritmo.',
+                      style: const TextStyle(fontSize: 14, height: 1.4, color: AppColors.ink),
+                    ),
+                    if (bio.isEmpty)
+                      TextButton(
+                        onPressed: () => setState(() => _modoEdicion = true),
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 44),
+                          alignment: Alignment.centerLeft,
+                        ),
+                        child: const Text('+ Agregar biografía', style: TextStyle(fontWeight: FontWeight.w700)),
+                      )
+                    else
+                      const SizedBox(height: 8),
+                  ],
                 ),
               ),
             ],
@@ -1293,53 +1422,61 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 12),
 
-        // RF-22, RF-23, RF-24: Acceso a Gestión de Suscripción Premium
-        _tarjetaAcceso(
-          icono: Icons.workspace_premium,
-          fondoIcono: esPremium ? AppColors.premium : AppColors.primarySoft,
-          colorIcono: esPremium ? AppColors.ink : AppColors.primary,
-          titulo: esPremium ? 'Membresía Premium activa' : 'MatchDeportivo Premium',
-          subtitulo: esPremium
-              ? 'Gestionar plan y facturación con Flow'
-              : 'Partidos ilimitados y filtros por \$4.990/mes',
-          trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
-          borde: esPremium ? AppColors.premium : AppColors.line,
-          onTap: () async {
-            await Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SuscripcionPremiumScreen()),
-            );
-            _cargarPerfil();
-          },
-        ),
-        const SizedBox(height: 10),
-
-        if (widget.onAbrirAmigos != null) ...[
-          _tarjetaAcceso(
-            icono: Icons.people_alt_outlined,
-            fondoIcono: AppColors.primarySoft,
-            colorIcono: AppColors.primary,
-            titulo: 'Amigos',
-            subtitulo: 'Tus amigos, solicitudes e invitaciones',
-            trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
-            onTap: widget.onAbrirAmigos!,
+        // Accesos agrupados: Premium (RF-22, RF-23, RF-24), Amigos y soporte
+        Material(
+          color: Colors.white,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: AppColors.line),
           ),
-          const SizedBox(height: 10),
-        ],
-
-        // Tarjeta de Contacto y Soporte
-        _tarjetaAcceso(
-          icono: Icons.support_agent,
-          fondoIcono: AppColors.primarySoft,
-          colorIcono: AppColors.primary,
-          titulo: 'Ayuda y soporte',
-          subtitulo: _correoSoporte,
-          trailing: IconButton(
-            icon: const Icon(Icons.copy, size: 20, color: AppColors.muted),
-            tooltip: 'Copiar correo',
-            onPressed: _copiarCorreoSoporte,
+          child: Column(
+            children: [
+              _filaAcceso(
+                icono: Icons.workspace_premium,
+                fondoIcono: esPremium ? AppColors.premium : AppColors.primarySoft,
+                colorIcono: esPremium ? AppColors.ink : AppColors.primary,
+                titulo: esPremium ? 'Membresía Premium activa' : 'MatchDeportivo Premium',
+                subtitulo: esPremium
+                    ? 'Gestionar plan y facturación con Flow'
+                    : 'Partidos ilimitados y filtros por \$4.990/mes',
+                trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
+                onTap: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SuscripcionPremiumScreen()),
+                  );
+                  _cargarPerfil();
+                },
+              ),
+              const Divider(height: 1, color: AppColors.line),
+              if (widget.onAbrirAmigos != null) ...[
+                _filaAcceso(
+                  icono: Icons.people_alt_outlined,
+                  fondoIcono: AppColors.primarySoft,
+                  colorIcono: AppColors.primary,
+                  titulo: 'Amigos',
+                  subtitulo: 'Tus amigos, solicitudes e invitaciones',
+                  trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
+                  onTap: widget.onAbrirAmigos!,
+                ),
+                const Divider(height: 1, color: AppColors.line),
+              ],
+              _filaAcceso(
+                icono: Icons.support_agent,
+                fondoIcono: AppColors.primarySoft,
+                colorIcono: AppColors.primary,
+                titulo: 'Ayuda y soporte',
+                subtitulo: _correoSoporte,
+                trailing: IconButton(
+                  icon: const Icon(Icons.copy, size: 20, color: AppColors.muted),
+                  tooltip: 'Copiar correo',
+                  onPressed: _copiarCorreoSoporte,
+                ),
+                onTap: _copiarCorreoSoporte,
+              ),
+            ],
           ),
-          onTap: _copiarCorreoSoporte,
         ),
 
         // PANEL EXCLUSIVO PARA ADMINISTRADORES / STAFF (RF-25 y RF-26)
@@ -1378,17 +1515,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ],
 
-        const SizedBox(height: 20),
-        ElevatedButton.icon(
-          onPressed: () => setState(() => _modoEdicion = true),
-          icon: const Icon(Icons.edit),
-          label: const Text('Editar perfil deportivo', style: TextStyle(fontSize: 16)),
-          style: ElevatedButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          ),
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         TextButton.icon(
           onPressed: _cerrarSesion,
           icon: const Icon(Icons.logout, color: AppColors.danger, size: 20),
@@ -1403,26 +1530,148 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  InputDecoration _decoracionCampoPerfil({Widget? prefijo, String? pista}) {
+    OutlineInputBorder borde(Color color, [double ancho = 1]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: color, width: ancho),
+        );
+    return InputDecoration(
+      hintText: pista,
+      prefixIcon: prefijo,
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      border: borde(AppColors.line),
+      enabledBorder: borde(AppColors.line),
+      focusedBorder: borde(AppColors.primary, 1.6),
+    );
+  }
+
+  Widget _etiquetaCampo(String texto) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        texto,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.muted),
+      ),
+    );
+  }
+
+  Widget _chipNivel(String clave, String texto) {
+    final sel = _nivelHabilidad == clave;
+    return Semantics(
+      button: true,
+      selected: sel,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => setState(() => _nivelHabilidad = clave),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: BoxDecoration(
+            color: sel ? AppColors.primarySoft : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: sel ? AppColors.primary : AppColors.line,
+              width: sel ? 1.6 : 1,
+            ),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (sel) ...[
+                  const Icon(Icons.check, size: 16, color: AppColors.primaryDark),
+                  const SizedBox(width: 4),
+                ],
+                Text(
+                  texto,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: sel ? FontWeight.w800 : FontWeight.w600,
+                    color: sel ? AppColors.primaryDark : AppColors.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Barra fija con Cancelar y Guardar: siempre visible aunque el formulario sea largo.
+  Widget _barraAccionesEdicion() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 26),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: AppColors.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: _guardandoPerfil ? null : _cancelarEdicion,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  foregroundColor: AppColors.ink,
+                  side: const BorderSide(color: AppColors.primaryBorder),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                ),
+                child: const Text('Cancelar', style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: ElevatedButton(
+                onPressed: _guardandoPerfil ? null : _guardarPerfil,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                ),
+                child: _guardandoPerfil
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Text('Guardar cambios', style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildFormularioEdicion() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text(
-          'Actualizar Información',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          'Actualizar información',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 4),
-        Text(
-          'Selecciona tus preferencias oficiales para mejorar el matchmaking.',
-          style: const TextStyle(color: AppColors.muted, fontSize: 13),
+        const Text(
+          'Elige tus preferencias para que te recomendemos mejores partidos.',
+          style: TextStyle(color: AppColors.muted, fontSize: 13, height: 1.4),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
+        _etiquetaCampo('Comuna habitual'),
         DropdownButtonFormField<String>(
           initialValue: _comunaSeleccionada,
-          decoration: const InputDecoration(
-            labelText: 'Comuna Habitual',
-            prefixIcon: Icon(Icons.location_on_outlined),
-            border: OutlineInputBorder(),
+          isExpanded: true,
+          decoration: _decoracionCampoPerfil(
+            prefijo: const Icon(Icons.location_on_outlined, color: AppColors.primary),
           ),
           items: _comunasSantiago.map((com) {
             return DropdownMenuItem(value: com, child: Text(com));
@@ -1432,12 +1681,15 @@ class _LoginScreenState extends State<LoginScreen> {
           },
         ),
         const SizedBox(height: 16),
+        _etiquetaCampo('Deporte principal'),
         DropdownButtonFormField<String>(
           initialValue: _deporteFavorito,
-          decoration: const InputDecoration(
-            labelText: 'Deporte Principal',
-            prefixIcon: Icon(Icons.sports_soccer),
-            border: OutlineInputBorder(),
+          isExpanded: true,
+          decoration: _decoracionCampoPerfil(
+            prefijo: Padding(
+              padding: const EdgeInsets.all(12),
+              child: IconoDeporte(deporte: _deporteFavorito, size: 22),
+            ),
           ),
           items: _listaDeportes.map((dep) {
             return DropdownMenuItem(value: dep, child: Text(dep));
@@ -1447,64 +1699,26 @@ class _LoginScreenState extends State<LoginScreen> {
           },
         ),
         const SizedBox(height: 16),
-        const Text(
-          'Nivel de Habilidad:',
-          style: TextStyle(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: _niveles.entries.map((entry) {
-            final sel = _nivelHabilidad == entry.key;
-            return ChoiceChip(
-              label: Text(entry.value),
-              selected: sel,
-              selectedColor: AppColors.lime,
-              onSelected: (val) {
-                if (val) setState(() => _nivelHabilidad = entry.key);
-              },
-            );
-          }).toList(),
+        _etiquetaCampo('Nivel de habilidad'),
+        Row(
+          children: [
+            for (final entry in _niveles.entries) ...[
+              if (entry.key != _niveles.keys.first) const SizedBox(width: 8),
+              Expanded(child: _chipNivel(entry.key, entry.value)),
+            ],
+          ],
         ),
         const SizedBox(height: 16),
+        _etiquetaCampo('Biografía atlética'),
         TextFormField(
           controller: _biografiaController,
-          maxLines: 3,
+          maxLines: 5,
           maxLength: 400,
-          decoration: const InputDecoration(
-            labelText: 'Biografía / Descripción atlética',
-            hintText: 'Cuéntale a otros jugadores tu disponibilidad, posición o perfil deportivo...',
-            border: OutlineInputBorder(),
+          decoration: _decoracionCampoPerfil(
+            pista: 'Cuéntale a otros jugadores tu disponibilidad, posición o estilo de juego.',
           ),
         ),
-        const SizedBox(height: 20),
-        ElevatedButton.icon(
-          onPressed: _guardandoPerfil ? null : _guardarPerfil,
-          icon: _guardandoPerfil
-              ? const SizedBox(
-            width: 18,
-            height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-          )
-              : const Icon(Icons.save),
-          label: const Text('Guardar Cambios', style: TextStyle(fontSize: 16)),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-        ),
-        const SizedBox(height: 10),
-        OutlinedButton(
-          onPressed: _guardandoPerfil ? null : _cancelarEdicion,
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-          child: const Text('Cancelar', style: TextStyle(color: AppColors.muted)),
-        ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 8),
       ],
     );
   }
