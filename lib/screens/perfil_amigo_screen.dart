@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../utils/perfil_opciones.dart';
 import '../services/api_service.dart';
 import '../utils/deporte_icono.dart';
 import 'chat_screen.dart';
@@ -140,6 +141,9 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
     final deporte = (_perfil?['deporte_favorito'] ?? '').toString().trim();
     final nivelDisplay = _niveles[_perfil?['nivel_habilidad']] ?? 'Principiante';
     final bio = (_perfil?['biografia'] ?? '').toString().trim();
+    final edadAmigo = _perfil?['edad'];
+    final generoAmigo = generos[_perfil?['genero']];
+    final orientacionAmigo = orientaciones[_perfil?['orientacion']];
 
     final organizadosCount = _historial.where((h) => h['rol'] == 'ORGANIZADOR').length;
     final participadosCount = _historial.where((h) => h['rol'] == 'PARTICIPANTE').length;
@@ -279,6 +283,42 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                               _pildora(
                                 Text(
                                   comuna,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                                const Color(0xFFF0F2EE),
+                              ),
+                            if (edadAmigo != null)
+                              _pildora(
+                                Text(
+                                  '$edadAmigo años',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                                const Color(0xFFF0F2EE),
+                              ),
+                            if (generoAmigo != null)
+                              _pildora(
+                                Text(
+                                  generoAmigo,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                                const Color(0xFFF0F2EE),
+                              ),
+                            if (orientacionAmigo != null)
+                              _pildora(
+                                Text(
+                                  orientacionAmigo,
                                   style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
