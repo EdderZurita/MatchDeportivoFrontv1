@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
 import '../utils/deporte_icono.dart';
 import '../utils/geo_utils.dart';
+import '../widgets/estados.dart';
 import 'detalle_actividad_screen.dart';
 
 class MapaScreen extends StatefulWidget {
@@ -27,6 +28,14 @@ class MapaScreenState extends State<MapaScreen> {
   LatLng? _miUbicacion;
   String? _miUsuario; // para no ofrecer "Solicitar unirme" en tus propios partidos
   bool _obteniendoGps = false;
+
+  /// Se completa cuando termina la fase de permisos de ubicación. El registro de push
+  /// la espera: Android no admite dos diálogos de permisos a la vez (ubicación y
+  /// notificaciones) y uno de los dos puede quedar colgado para siempre.
+  static final Completer<void> permisosListos = Completer<void>();
+  static void _liberarPermisos() {
+    if (!permisosListos.isCompleted) permisosListos.complete();
+  }
   final LatLng _centroInicial = const LatLng(-33.4489, -70.6693); // Santiago Centro por defecto
 
   // Nivel de zoom dinámico en tiempo real
@@ -99,6 +108,7 @@ class MapaScreenState extends State<MapaScreen> {
     setState(() => _obteniendoGps = true);
 
     void falla(String texto, {String? accion, VoidCallback? alPulsar}) {
+      _liberarPermisos();
       if (mounted) setState(() => _obteniendoGps = false);
       if (centrarCamara) _aviso(texto, accion: accion, alPulsar: alPulsar);
     }
@@ -116,7 +126,9 @@ class MapaScreenState extends State<MapaScreen> {
     }
 
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) {
+      debugPrint('Mapa GPS: inicio');
+      if (!await Geolocator.isLocationServiceEnabled()
+          .timeout(const Duration(seconds: 8))) {
         falla(
           'La ubicación del teléfono está apagada.',
           accion: 'Activar',
@@ -125,9 +137,11 @@ class MapaScreenState extends State<MapaScreen> {
         return;
       }
 
-      var permiso = await Geolocator.checkPermission();
+      var permiso = await Geolocator.checkPermission().timeout(const Duration(seconds: 8));
+      debugPrint('Mapa GPS: permiso=$permiso');
       if (permiso == LocationPermission.denied) {
-        permiso = await Geolocator.requestPermission();
+        permiso = await Geolocator.requestPermission().timeout(const Duration(seconds: 90));
+        debugPrint('Mapa GPS: permiso tras pedirlo=$permiso');
       }
       if (permiso == LocationPermission.denied) {
         falla('Sin permiso de ubicación no podemos mostrarte partidos cerca de ti.');
@@ -142,29 +156,46 @@ class MapaScreenState extends State<MapaScreen> {
         return;
       }
 
+      _liberarPermisos(); // permisos resueltos: ya pueden pedirse los de notificaciones
+
       // 1) Última ubicación conocida: instantánea (no existe en la versión web).
       Position? ultima;
       try {
-        ultima = await Geolocator.getLastKnownPosition();
-      } catch (_) {}
+        ultima = await Geolocator.getLastKnownPosition().timeout(const Duration(seconds: 5));
+      } catch (e) {
+        debugPrint('Mapa GPS: sin última ubicación conocida ($e)');
+      }
+      debugPrint('Mapa GPS: última conocida=${ultima != null}');
       if (ultima != null) aplicar(ultima);
 
       // 2) Lectura nueva, solo si no había una conocida o si se pulsó el botón (afina).
-      //    Con tiempo límite: el GPS puro puede no fijar nunca dentro de un edificio.
+      //    La primera vez el teléfono no tiene ninguna ubicación guardada y el GPS en
+      //    frío tarda: se pide primero precisión baja (red/wifi, rápida) y, si no llega,
+      //    se espera la primera posición del flujo hasta 45 s antes de rendirse.
       if (ultima == null || centrarCamara) {
+        Position? nueva;
         try {
-          final nueva = await Geolocator.getCurrentPosition(
+          nueva = await Geolocator.getCurrentPosition(
             locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.medium,
-              timeLimit: Duration(seconds: 12),
+              accuracy: LocationAccuracy.low,
+              timeLimit: Duration(seconds: 10),
             ),
           );
-          aplicar(nueva);
         } on TimeoutException {
-          if (ultima == null) {
-            falla('No pudimos fijar tu ubicación. Prueba al aire libre o con la ubicación en "Alta precisión".');
-            return;
+          debugPrint('Mapa GPS: precisión baja sin respuesta, espero el flujo');
+          try {
+            nueva = await Geolocator.getPositionStream(
+              locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium),
+            ).first.timeout(const Duration(seconds: 45));
+          } on TimeoutException {
+            debugPrint('Mapa GPS: sin posición tras 55 s');
           }
+        }
+        if (nueva != null) {
+          aplicar(nueva);
+        } else if (ultima == null) {
+          falla('No pudimos fijar tu ubicación. Prueba al aire libre o con la ubicación en "Alta precisión".');
+          return;
         }
       }
 
@@ -428,27 +459,11 @@ class MapaScreenState extends State<MapaScreen> {
   @override
   Widget build(BuildContext context) {
     if (_cargando) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: EsqueletoLista());
     }
 
     if (_error != null) {
-      return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(_error!),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: cargarDatos,
-                child: const Text('Reintentar'),
-              ),
-            ],
-          ),
-        ),
-      );
+      return Scaffold(body: EstadoError(onReintentar: cargarDatos));
     }
 
     final List<Marker> marcadores = [];

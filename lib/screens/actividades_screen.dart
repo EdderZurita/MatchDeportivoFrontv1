@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widgets/estados.dart';
+import 'mapa_screen.dart' show MapaScreenState;
 import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
 import '../utils/deporte_icono.dart';
@@ -23,6 +24,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
   List<dynamic> _todasActividades = [];
   List<dynamic> _actividadesRecomendadas = [];
   bool _cargando = true;
+  bool _errorCarga = false;
   bool _esPremium = true;
   Position? _miPosicion;
 
@@ -67,6 +69,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
     // La ubicación solo sirve para calcular distancias: no debe frenar la lista.
     // (Antes se esperaba hasta 12 s al GPS ANTES de pedir los partidos.)
     final ubicacion = _obtenerUbicacionActual();
+    _errorCarga = false;
     await Future.wait([
       _cargarActividades(),
       _cargarRecomendadas(),
@@ -91,6 +94,10 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
 
   Future<void> _obtenerUbicacionActual() async {
     try {
+      // El Mapa pide primero el permiso de ubicación; Android no admite dos diálogos
+      // de permisos a la vez, así que se espera a que termine.
+      await MapaScreenState.permisosListos.future
+          .timeout(const Duration(seconds: 120), onTimeout: () {});
       final habilitado = await Geolocator.isLocationServiceEnabled();
       if (!habilitado) return;
 
@@ -137,8 +144,13 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
   }
 
   Future<void> _cargarActividades() async {
-    final data = await ApiService.getActividades();
+    final lista = await ApiService.getActividadesOrNull();
     if (!mounted) return;
+    if (lista == null) {
+      setState(() => _errorCarga = true);
+      return;
+    }
+    final data = lista;
     setState(() {
       _todasActividades = data
           .where((a) => a is Map && _esActividadActiva(Map<String, dynamic>.from(a)))
@@ -990,10 +1002,12 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
     // Sin sesión: solo la lista para explorar, sin pestañas.
     if (!widget.conSesion) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Explorar partidos'), actions: acciones),
+        appBar: AppBar(title: const Text('Lista de partidos'), actions: acciones),
         body: _cargando
             ? const EsqueletoLista()
-            : _buildTabExplorar(actividadesFiltradas),
+            : _errorCarga
+                ? EstadoError(onReintentar: _inicializarDatos)
+                : _buildTabExplorar(actividadesFiltradas),
       );
     }
 
@@ -1001,7 +1015,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Explorar partidos'),
+          title: const Text('Lista de partidos'),
           bottom: const TabBar(
             indicatorColor: AppColors.primary,
             labelColor: AppColors.primary,
@@ -1021,7 +1035,9 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
         ),
         body: _cargando
             ? const EsqueletoLista()
-            : TabBarView(
+            : _errorCarga
+                ? EstadoError(onReintentar: _inicializarDatos)
+                : TabBarView(
           children: [
             _buildTabExplorar(actividadesFiltradas),
             _buildTabMatchmaking(),
