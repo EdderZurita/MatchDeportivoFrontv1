@@ -37,6 +37,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Los push que llegan con la app cerrada usan el mismo canal de alta prioridad -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="avisos" />
     </application>
 
     <!-- Reglas de visibilidad de paquetes (Android 11+ / API 30+) -->
