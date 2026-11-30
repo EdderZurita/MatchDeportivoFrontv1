@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'screens/admin_usuarios_screen.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'services/api_service.dart';
 import 'utils/deporte_icono.dart';
 import 'utils/regiones_chile.dart';
@@ -52,6 +53,31 @@ class MatchDeportivoApp extends StatelessWidget {
   }
 }
 
+const String _canalAvisos = 'avisos';
+final FlutterLocalNotificationsPlugin _notificaciones = FlutterLocalNotificationsPlugin();
+bool _notificacionesIniciadas = false;
+
+/// Crea el canal de alta prioridad y deja listo el plugin de notificaciones del sistema.
+Future<void> _iniciarNotificacionesLocales() async {
+  if (_notificacionesIniciadas) return;
+  await _notificaciones.initialize(
+    const InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+    ),
+  );
+  await _notificaciones
+      .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+      ?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          _canalAvisos,
+          'Avisos de partidos y amigos',
+          description: 'Solicitudes, confirmaciones y cambios de tus partidos',
+          importance: Importance.high,
+        ),
+      );
+  _notificacionesIniciadas = true;
+}
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -68,6 +94,7 @@ class _HomeScreenState extends State<HomeScreen> {
   static StreamSubscription<String>? _subTokenRefresh;
   static StreamSubscription<RemoteMessage>? _subMensajes;
   static String? _ultimoTokenRegistrado;
+  static final Set<String> _mensajesVistos = {};
 
   final GlobalKey<MapaScreenState> _mapaKey = GlobalKey<MapaScreenState>();
   int _misPartidosVersion = 0;
@@ -96,6 +123,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (kIsWeb) return; // push no disponible sin configuracion web de Firebase
     try {
       final messaging = FirebaseMessaging.instance;
+      await _iniciarNotificacionesLocales();
+
+      // Espera a que el mapa termine de pedir el permiso de ubicación: dos diálogos de
+      // permisos simultáneos en Android dejan uno colgado (el mapa quedaba "cargando").
+      await MapaScreenState.permisosListos.future
+          .timeout(const Duration(seconds: 120), onTimeout: () {});
 
       final settings = await messaging.requestPermission(
         alert: true,
@@ -123,39 +156,26 @@ class _HomeScreenState extends State<HomeScreen> {
         });
 
         _subMensajes = FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-          if (message.notification != null && mounted) {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Row(
-                  children: [
-                    const Icon(Icons.notifications_active, color: Colors.white),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            message.notification!.title ?? 'Match Deportivo',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          if (message.notification!.body != null)
-                            Text(
-                              message.notification!.body!,
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                backgroundColor: AppColors.primaryDark,
-                duration: const Duration(seconds: 4),
-                behavior: SnackBarBehavior.floating,
+          final id = message.messageId;
+          if (id != null && !_mensajesVistos.add(id)) return; // ya mostrado
+          final aviso = message.notification;
+          if (aviso == null) return;
+          // Con la app abierta Android no dibuja la notificación: se muestra aquí como
+          // notificación del sistema, igual que cuando la app está en segundo plano.
+          _notificaciones.show(
+            (id ?? '${aviso.title}${aviso.body}').hashCode & 0x7fffffff,
+            aviso.title ?? 'Match Deportivo',
+            aviso.body,
+            const NotificationDetails(
+              android: AndroidNotificationDetails(
+                _canalAvisos,
+                'Avisos de partidos y amigos',
+                channelDescription: 'Solicitudes, confirmaciones y cambios de tus partidos',
+                importance: Importance.high,
+                priority: Priority.high,
               ),
-            );
-          }
+            ),
+          );
         });
       }
     } catch (e) {

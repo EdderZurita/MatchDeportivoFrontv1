@@ -64,8 +64,15 @@ class _AmigosScreenState extends State<AmigosScreen> {
   }
 
   // --- SOLICITUDES PENDIENTES ---
+  final Set<int> _respondiendo = {}; // evita doble toque mientras se procesa
   Future<void> _responderSolicitud(int solicitudId, String accion) async {
-    final res = await ApiService.responderSolicitud(solicitudId, accion);
+    if (!_respondiendo.add(solicitudId)) return;
+    final Map<String, dynamic> res;
+    try {
+      res = await ApiService.responderSolicitud(solicitudId, accion);
+    } finally {
+      _respondiendo.remove(solicitudId);
+    }
 
     if (!mounted) return;
 
@@ -485,6 +492,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
     List<dynamic> resultados = [];
     bool buscando = false;
     String? feedback;
+    final enviando = <String>{}; // evita enviar dos veces la misma solicitud
 
     showModalBottomSheet(
       context: context,
@@ -514,7 +522,9 @@ class _AmigosScreenState extends State<AmigosScreen> {
             }
 
             Future<void> agregar(String targetUser) async {
+              if (!enviando.add(targetUser)) return;
               final resp = await ApiService.enviarSolicitudAmistad(targetUser);
+              enviando.remove(targetUser);
               setModalState(() {
                 feedback = resp['detail'];
               });
