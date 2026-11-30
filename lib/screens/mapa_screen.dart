@@ -86,8 +86,10 @@ class MapaScreenState extends State<MapaScreen> {
     }
   }
 
-  /// Lee la ubicación. Al abrir el mapa no se muestran carteles; si la persona
-  /// pulsa el botón de GPS (`centrarCamara`), cada falla se le explica.
+  /// Lee la ubicación. Primero usa la última conocida (instantánea) para que el mapa
+  /// responda al tiro, y después afina con una lectura nueva. Al abrir el mapa no se
+  /// muestran carteles; si la persona pulsa el botón de GPS (`centrarCamara`), cada
+  /// falla se le explica.
   Future<void> _determinarPosicionInicial({bool centrarCamara = false}) async {
     if (_obteniendoGps) return;
     setState(() => _obteniendoGps = true);
@@ -95,6 +97,18 @@ class MapaScreenState extends State<MapaScreen> {
     void falla(String texto, {String? accion, VoidCallback? alPulsar}) {
       if (mounted) setState(() => _obteniendoGps = false);
       if (centrarCamara) _aviso(texto, accion: accion, alPulsar: alPulsar);
+    }
+
+    // Guarda la posición y mueve la cámara. Al botón siempre se le obedece; al abrir,
+    // solo la primera vez que hay ubicación (antes el mapa se quedaba en Santiago Centro).
+    void aplicar(Position pos) {
+      if (!mounted) return;
+      final punto = LatLng(pos.latitude, pos.longitude);
+      setState(() => _miUbicacion = punto);
+      if (centrarCamara || !_camaraCentradaEnMi) {
+        _camaraCentradaEnMi = true;
+        _moverCamara(punto, centrarCamara ? 15.0 : 14.0);
+      }
     }
 
     try {
@@ -124,48 +138,33 @@ class MapaScreenState extends State<MapaScreen> {
         return;
       }
 
-      // 1) Al abrir el mapa: última ubicación conocida, que es instantánea
-      //    (no existe en la versión web). Si el usuario pulsa el botón de GPS se pide una lectura nueva.
-      Position? position;
-      if (!centrarCamara) {
-        try {
-          position = await Geolocator.getLastKnownPosition();
-        } catch (_) {}
-      }
-      // 2) Lectura nueva con tiempo límite: el GPS puro puede no fijar nunca dentro de un
-      //    edificio. Si vence, se prueba con la última conocida antes de rendirse.
+      // 1) Última ubicación conocida: instantánea (no existe en la versión web).
+      Position? ultima;
       try {
-        position ??= await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.medium,
-            timeLimit: Duration(seconds: 12),
-          ),
-        );
-      } on TimeoutException {
+        ultima = await Geolocator.getLastKnownPosition();
+      } catch (_) {}
+      if (ultima != null) aplicar(ultima);
+
+      // 2) Lectura nueva, solo si no había una conocida o si se pulsó el botón (afina).
+      //    Con tiempo límite: el GPS puro puede no fijar nunca dentro de un edificio.
+      if (ultima == null || centrarCamara) {
         try {
-          position = await Geolocator.getLastKnownPosition();
-        } catch (_) {}
+          final nueva = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.medium,
+              timeLimit: Duration(seconds: 12),
+            ),
+          );
+          aplicar(nueva);
+        } on TimeoutException {
+          if (ultima == null) {
+            falla('No pudimos fijar tu ubicación. Prueba al aire libre o con la ubicación en "Alta precisión".');
+            return;
+          }
+        }
       }
 
-      if (position == null) {
-        falla('No pudimos fijar tu ubicación. Prueba al aire libre o con la ubicación en "Alta precisión".');
-        return;
-      }
-
-      final nuevaUbicacion = LatLng(position.latitude, position.longitude);
-      if (!mounted) return;
-
-      setState(() {
-        _miUbicacion = nuevaUbicacion;
-        _obteniendoGps = false;
-      });
-
-      // Al botón siempre se le obedece; al abrir, solo la primera vez que hay ubicación
-      // (antes el mapa se quedaba en Santiago Centro aunque el GPS ya hubiera respondido).
-      if (centrarCamara || !_camaraCentradaEnMi) {
-        _camaraCentradaEnMi = true;
-        _moverCamara(nuevaUbicacion, centrarCamara ? 15.0 : 14.0);
-      }
+      if (mounted) setState(() => _obteniendoGps = false);
     } catch (e) {
       debugPrint('Mapa: error al leer el GPS: $e');
       falla('No se pudo leer tu ubicación. Inténtalo de nuevo.');
