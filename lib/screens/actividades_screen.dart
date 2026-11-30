@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../widgets/estados.dart';
 import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
 import '../utils/deporte_icono.dart';
@@ -957,12 +958,11 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
         // Listado filtrado
         Expanded(
           child: actividadesFiltradas.isEmpty
-              ? Center(
-            child: Text(
-              'No se encontraron partidos activos con los filtros seleccionados.',
-              style: const TextStyle(color: AppColors.muted),
-            ),
-          )
+              ? const EstadoVacio(
+                  icono: Icons.search_off,
+                  titulo: 'No hay partidos con esos filtros',
+                  mensaje: 'Prueba quitando algún filtro o buscando en otra comuna.',
+                )
               : RefreshIndicator(
             onRefresh: _inicializarDatos,
             child: ListView(
@@ -992,7 +992,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
       return Scaffold(
         appBar: AppBar(title: const Text('Explorar partidos'), actions: acciones),
         body: _cargando
-            ? const Center(child: CircularProgressIndicator())
+            ? const EsqueletoLista()
             : _buildTabExplorar(actividadesFiltradas),
       );
     }
@@ -1020,7 +1020,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
           ],
         ),
         body: _cargando
-            ? const Center(child: CircularProgressIndicator())
+            ? const EsqueletoLista()
             : TabBarView(
           children: [
             _buildTabExplorar(actividadesFiltradas),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import '../config/app_config.dart';
 import '../theme/app_theme.dart';
+import '../widgets/estados.dart';
 import '../services/api_service.dart';
 import 'chat_screen.dart';
 import 'perfil_amigo_screen.dart';
@@ -199,7 +200,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
   }
 
   Widget _pestanaAmigos() {
-    if (_cargando) return const Center(child: CircularProgressIndicator());
+    if (_cargando) return const EsqueletoLista();
 
     final vacio = _amigosFiltrados.isEmpty;
 
@@ -372,7 +373,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
   }
 
   Widget _pestanaSolicitudes() {
-    if (_cargando) return const Center(child: CircularProgressIndicator());
+    if (_cargando) return const EsqueletoLista();
 
     return RefreshIndicator(
       onRefresh: _cargarTodo,

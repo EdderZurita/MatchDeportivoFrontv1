@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../widgets/estados.dart';
 import '../services/api_service.dart';
 import '../utils/deporte_icono.dart';
 import 'crear_actividad_screen.dart';
@@ -510,7 +511,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
           ),
         ),
         body: _cargando
-            ? const Center(child: CircularProgressIndicator())
+            ? const EsqueletoLista()
             : Column(
                 children: [
                   Padding(
