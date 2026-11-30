@@ -23,6 +23,15 @@ class AppConfig {
     defaultValue: 'e4xPAyc5rrsbCKddop5Z',
   );
 
+  /// Enlace de descarga de la app que se incluye al invitar amigos.
+  /// Vacío = el mensaje se envía solo con tu usuario. Cuando la app esté
+  /// publicada, cambiar el defaultValue (una línea) o pasar
+  /// --dart-define=APP_DOWNLOAD_URL=https://...
+  static const String enlaceDescarga = String.fromEnvironment(
+    'APP_DOWNLOAD_URL',
+    defaultValue: '',
+  );
+
   /// Plantilla de cuadros del mapa (flutter_map).
   static const String mapTilesUrl =
       'https://api.maptiler.com/maps/dataviz/{z}/{x}/{y}.png?key=$mapTilerKey';
