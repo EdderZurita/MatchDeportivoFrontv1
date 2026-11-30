@@ -1021,6 +1021,13 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     return Scaffold(
       appBar: AppBar(
+        leading: (_sesionActiva != null && _modoEdicion)
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back),
+                tooltip: 'Volver',
+                onPressed: _guardandoPerfil ? null : _cancelarEdicion,
+              )
+            : null,
         title: Text(_sesionActiva != null
             ? (_modoEdicion ? 'Editar perfil' : 'Mi perfil')
             : 'Iniciar Sesión'),
