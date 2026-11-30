@@ -48,83 +48,170 @@ class _CalificarJugadorDialogState extends State<CalificarJugadorDialog> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(mensaje),
-        backgroundColor: exito ? Colors.green : Colors.red,
+        backgroundColor: exito ? AppColors.primary : AppColors.danger,
       ),
+    );
+  }
+
+  static const List<String> _etiquetasEstrellas = [
+    'Mala experiencia',
+    'Regular',
+    'Bien',
+    'Muy bien',
+    'Excelente',
+  ];
+
+  Widget _estrellasSelector(int valorActual, ValueChanged<int> alElegir) {
+    return Column(
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(5, (i) {
+              final valor = i + 1;
+              return IconButton(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                tooltip: '$valor ${valor == 1 ? 'estrella' : 'estrellas'}',
+                icon: Icon(
+                  Icons.star_rounded,
+                  color: valor <= valorActual ? AppColors.premium : AppColors.primaryBorder,
+                  size: 38,
+                ),
+                onPressed: () => alElegir(valor),
+              );
+            }),
+          ),
+        ),
+        Text(
+          _etiquetasEstrellas[valorActual - 1],
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: AppColors.primaryDark,
+          ),
+        ),
+      ],
+    );
+  }
+
+  InputDecoration _decoracionCampo({String? etiqueta, required String sugerencia}) {
+    OutlineInputBorder borde(Color c, [double w = 1]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: c, width: w),
+        );
+    return InputDecoration(
+      labelText: etiqueta,
+      hintText: sugerencia,
+      filled: true,
+      fillColor: AppColors.surface,
+      border: borde(AppColors.line),
+      enabledBorder: borde(AppColors.line),
+      focusedBorder: borde(AppColors.primary, 2),
+    );
+  }
+
+  Widget _boton({required String texto, required VoidCallback? onPressed, bool lleno = false, bool cargando = false}) {
+    const forma = StadiumBorder();
+    final contenido = cargando
+        ? const SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+          )
+        : Text(texto);
+    const estiloTexto = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
+    if (lleno) {
+      return FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(0, 48),
+          shape: forma,
+          textStyle: estiloTexto,
+        ),
+        child: contenido,
+      );
+    }
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.ink,
+        side: const BorderSide(color: AppColors.line),
+        minimumSize: const Size(0, 48),
+        shape: forma,
+        textStyle: estiloTexto,
+      ),
+      child: contenido,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final inicial = widget.username.isNotEmpty ? widget.username[0].toUpperCase() : 'U';
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: Text(
-        'Calificar a ${widget.username}',
-        style: const TextStyle(fontWeight: FontWeight.bold),
-      ),
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      contentPadding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
+      actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            CircleAvatar(
+              radius: 28,
+              backgroundColor: AppColors.primary,
+              child: Text(
+                inicial,
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.white),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Calificar a ${widget.username}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+            ),
+            const SizedBox(height: 6),
             const Text(
               '¿Qué tal fue su juego limpio y puntualidad?',
               textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: AppColors.muted),
             ),
-            const SizedBox(height: 12),
-
-            // Ajuste responsivo para evitar el desborde horizontal de píxeles
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(5, (index) {
-                  final valor = index + 1;
-                  return IconButton(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    constraints: const BoxConstraints(),
-                    icon: Icon(
-                      valor <= _estrellas ? Icons.star : Icons.star_border,
-                      color: Colors.amber,
-                      size: 32,
-                    ),
-                    onPressed: () => setState(() => _estrellas = valor),
-                  );
-                }),
-              ),
-            ),
+            const SizedBox(height: 8),
+            _estrellasSelector(_estrellas, (v) => setState(() => _estrellas = v)),
             const SizedBox(height: 12),
             TextField(
               controller: _comentarioCtrl,
               maxLines: 2,
               maxLength: 200,
-              decoration: const InputDecoration(
-                hintText: 'Comentario opcional sobre su desempeño...',
-                border: OutlineInputBorder(),
-              ),
+              decoration: _decoracionCampo(sugerencia: 'Comentario opcional sobre su desempeño...'),
             ),
           ],
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: _enviando ? null : () => Navigator.pop(context, false),
-          child: const Text('Cancelar'),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-          ),
-          onPressed: _enviando ? null : _enviar,
-          child: _enviando
-              ? const SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: Colors.white,
+        Row(
+          children: [
+            Expanded(
+              child: _boton(
+                texto: 'Cancelar',
+                onPressed: _enviando ? null : () => Navigator.pop(context, false),
+              ),
             ),
-          )
-              : const Text('Enviar Calificación'),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 2,
+              child: _boton(
+                texto: 'Enviar calificación',
+                lleno: true,
+                cargando: _enviando,
+                onPressed: _enviando ? null : _enviar,
+              ),
+            ),
+          ],
         ),
       ],
     );
