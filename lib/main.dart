@@ -273,8 +273,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     _itemNav(Icons.map_outlined, Icons.map, 'Mapa', 0, actual, estaLogueado),
                     _itemNav(Icons.format_list_bulleted, Icons.list_alt, 'Lista', 1, actual, estaLogueado),
                     _botonCrearCentral(estaLogueado),
-                    _itemNav(Icons.event_outlined, Icons.event, 'Mis partidos', 2, actual, estaLogueado),
-                    _itemNav(Icons.account_circle_outlined, Icons.account_circle, 'Mi cuenta', 3, actual, estaLogueado),
+                    _itemNav(Icons.event_outlined, Icons.event, 'Partidos', 2, actual, estaLogueado),
+                    _itemNav(Icons.account_circle_outlined, Icons.account_circle, 'Cuenta', 3, actual, estaLogueado),
                   ]
                 : [
                     _itemNav(Icons.map_outlined, Icons.map, 'Mapa', 0, actual, estaLogueado),
@@ -296,6 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
       MapaScreen(key: _mapaKey),
       ActividadesScreen(
         key: ValueKey('lista_$_listaVersion'),
+        conSesion: true,
       ),
       MisActividadesScreen(
         key: ValueKey('mis_partidos_$_misPartidosVersion'),

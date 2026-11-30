@@ -8,7 +8,10 @@ import 'detalle_actividad_screen.dart';
 import 'suscripcion_premium_screen.dart';
 
 class ActividadesScreen extends StatefulWidget {
-  const ActividadesScreen({super.key});
+  /// Sin sesión solo se muestra «Explorar»; con sesión se suma «Para ti».
+  final bool conSesion;
+
+  const ActividadesScreen({super.key, this.conSesion = false});
 
   @override
   State<ActividadesScreen> createState() => _ActividadesScreenState();
@@ -976,18 +979,36 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
   Widget build(BuildContext context) {
     final actividadesFiltradas = _filtrarYOrdenar();
 
+    final acciones = [
+      IconButton(
+        icon: const Icon(Icons.refresh),
+        tooltip: 'Actualizar',
+        onPressed: _inicializarDatos,
+      )
+    ];
+
+    // Sin sesión: solo la lista para explorar, sin pestañas.
+    if (!widget.conSesion) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Explorar partidos'), actions: acciones),
+        body: _cargando
+            ? const Center(child: CircularProgressIndicator())
+            : _buildTabExplorar(actividadesFiltradas),
+      );
+    }
+
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Partidos'),
+          title: const Text('Explorar partidos'),
           bottom: const TabBar(
             indicatorColor: AppColors.primary,
             labelColor: AppColors.primary,
             unselectedLabelColor: AppColors.muted,
             tabs: [
-              Tab(text: 'Para ti'),
               Tab(text: 'Explorar'),
+              Tab(text: 'Para ti'),
             ],
           ),
           actions: [
@@ -1002,8 +1023,8 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
             ? const Center(child: CircularProgressIndicator())
             : TabBarView(
           children: [
-            _buildTabMatchmaking(),
             _buildTabExplorar(actividadesFiltradas),
+            _buildTabMatchmaking(),
           ],
         ),
       ),

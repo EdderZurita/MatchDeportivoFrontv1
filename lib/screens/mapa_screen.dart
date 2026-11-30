@@ -25,6 +25,7 @@ class MapaScreenState extends State<MapaScreen> {
   String? _error;
 
   LatLng? _miUbicacion;
+  String? _miUsuario; // para no ofrecer "Solicitar unirme" en tus propios partidos
   bool _obteniendoGps = false;
   final LatLng _centroInicial = const LatLng(-33.4489, -70.6693); // Santiago Centro por defecto
 
@@ -43,6 +44,9 @@ class MapaScreenState extends State<MapaScreen> {
     super.initState();
     cargarDatos();
     _determinarPosicionInicial();
+    ApiService.getUsername().then((u) {
+      if (mounted) setState(() => _miUsuario = u);
+    });
   }
 
   // Selección de icono pixel art según el deporte de la actividad
@@ -225,6 +229,8 @@ class MapaScreenState extends State<MapaScreen> {
     final int cuposLibres = int.tryParse('${actividad['cupos_disponibles'] ?? 0}') ?? 0;
     final int cuposTot = int.tryParse('${actividad['cupos_totales'] ?? 0}') ?? 0;
     final int ocupados = (cuposTot - cuposLibres).clamp(0, cuposTot).toInt();
+    final bool esMio = _miUsuario != null &&
+        '${actividad['organizador_nombre'] ?? ''}'.toLowerCase() == _miUsuario!.toLowerCase();
 
     final fecha = DateTime.tryParse('${actividad['fecha_hora']}')?.toLocal();
     String cuando = '';
@@ -397,7 +403,7 @@ class MapaScreenState extends State<MapaScreen> {
                         child: const Text('Ver detalle'),
                       ),
                     ),
-                    if (cuposLibres > 0) ...[
+                    if (esMio || cuposLibres > 0) ...[
                       const SizedBox(width: 10),
                       Expanded(
                         flex: 3,
@@ -407,7 +413,7 @@ class MapaScreenState extends State<MapaScreen> {
                             minimumSize: const Size.fromHeight(48),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
-                          child: const Text('Solicitar unirme'),
+                          child: Text(esMio ? 'Gestionar partido' : 'Solicitar unirme'),
                         ),
                       ),
                     ],
