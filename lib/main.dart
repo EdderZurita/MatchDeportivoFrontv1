@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -62,6 +63,12 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
   String _currentUser = '';
 
+  // Suscripciones FCM únicas: evita que cada reconstrucción de la pantalla
+  // agregue otro listener y la misma notificación salga repetida.
+  static StreamSubscription<String>? _subTokenRefresh;
+  static StreamSubscription<RemoteMessage>? _subMensajes;
+  static String? _ultimoTokenRegistrado;
+
   final GlobalKey<MapaScreenState> _mapaKey = GlobalKey<MapaScreenState>();
   int _misPartidosVersion = 0;
   int _listaVersion = 0;
@@ -100,17 +107,24 @@ class _HomeScreenState extends State<HomeScreen> {
           settings.authorizationStatus == AuthorizationStatus.provisional) {
         // ignore: deprecated_member_use
         final token = await messaging.getToken();
-        if (token != null) {
+        if (token != null && token != _ultimoTokenRegistrado) {
           await ApiService.registrarTokenFCM(token);
+          _ultimoTokenRegistrado = token;
         }
 
+        await _subTokenRefresh?.cancel();
+        await _subMensajes?.cancel();
+
         // ignore: deprecated_member_use
-        messaging.onTokenRefresh.listen((nuevoToken) async {
+        _subTokenRefresh = messaging.onTokenRefresh.listen((nuevoToken) async {
+          if (nuevoToken == _ultimoTokenRegistrado) return;
           await ApiService.registrarTokenFCM(nuevoToken);
+          _ultimoTokenRegistrado = nuevoToken;
         });
 
-        FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+        _subMensajes = FirebaseMessaging.onMessage.listen((RemoteMessage message) {
           if (message.notification != null && mounted) {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Row(
