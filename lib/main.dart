@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'screens/admin_usuarios_screen.dart';
+import 'screens/eliminar_cuenta_screen.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -1082,6 +1083,17 @@ class _LoginScreenState extends State<LoginScreen> {
     });
   }
 
+  Future<void> _eliminarCuenta() async {
+    final eliminada = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const EliminarCuentaScreen()),
+    );
+    if (eliminada != true || !mounted) return;
+    await _cerrarSesion();
+    if (!mounted) return;
+    setState(() => _mensaje = 'Tu cuenta fue eliminada.');
+  }
+
   Future<void> _cerrarSesion() async {
     await ApiService.logout();
     setState(() {
@@ -1650,6 +1662,14 @@ class _LoginScreenState extends State<LoginScreen> {
             style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700),
           ),
           style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+        ),
+        TextButton(
+          onPressed: _eliminarCuenta,
+          style: TextButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+          child: const Text(
+            'Eliminar mi cuenta',
+            style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600),
+          ),
         ),
         const SizedBox(height: 20),
       ],

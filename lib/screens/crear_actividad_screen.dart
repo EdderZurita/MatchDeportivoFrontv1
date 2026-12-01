@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
 import '../utils/deporte_icono.dart';
 import '../utils/regiones_chile.dart';
+import '../utils/ubicacion.dart';
 import 'suscripcion_premium_screen.dart';
 
 class CrearActividadScreen extends StatefulWidget {
@@ -110,12 +111,16 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
         return;
       }
 
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 15),
-        ),
-      );
+      final pos = await obtenerPosicion();
+      if (pos == null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No pudimos obtener tu ubicación. Prueba al aire libre o elige el punto en el mapa.'),
+          ),
+        );
+        return;
+      }
 
       final nuevoPunto = LatLng(pos.latitude, pos.longitude);
 
@@ -171,7 +176,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error al obtener GPS: $e')),
+        const SnackBar(content: Text('No se pudo usar el GPS. Elige el punto tocando el mapa.')),
       );
     } finally {
       if (mounted) setState(() => _obteniendoGps = false);

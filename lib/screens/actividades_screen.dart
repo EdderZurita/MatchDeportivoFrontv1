@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
 import '../utils/deporte_icono.dart';
 import '../utils/geo_utils.dart';
+import '../utils/ubicacion.dart';
 import 'detalle_actividad_screen.dart';
 import 'suscripcion_premium_screen.dart';
 
@@ -108,17 +109,9 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
       }
       if (permiso == LocationPermission.deniedForever) return;
 
-      // Última ubicación conocida: instantánea y suficiente para calcular distancias.
-      Position? pos;
-      try {
-        pos = await Geolocator.getLastKnownPosition();
-      } catch (_) {}
-      pos ??= await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 12),
-        ),
-      );
+      // Última ubicación conocida (instantánea) o, si no hay, una lectura nueva.
+      final pos = await obtenerPosicion(espera: const Duration(seconds: 12));
+      if (pos == null) return;
       if (mounted) {
         setState(() {
           _miPosicion = pos;
