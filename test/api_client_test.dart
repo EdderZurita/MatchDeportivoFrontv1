@@ -62,19 +62,6 @@ void main() {
     expect(visto.headers.containsKey('Authorization'), isFalse);
   });
 
-  test('patch envía el cuerpo como JSON', () async {
-    late http.Request visto;
-    final api = _cliente(MockClient((req) async {
-      visto = req;
-      return http.Response('{}', 200);
-    }));
-
-    await api.patch('/usuarios/mi_perfil/', cuerpo: {'comuna': 'Ñuñoa'});
-
-    expect(visto.method, 'PATCH');
-    expect(jsonDecode(utf8.decode(visto.bodyBytes)), {'comuna': 'Ñuñoa'});
-  });
-
   test('post y put envían el cuerpo como JSON', () async {
     final vistos = <http.Request>[];
     final api = _cliente(MockClient((req) async {

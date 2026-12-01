@@ -4,29 +4,10 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
-import 'api_client.dart';
 
 class ApiService {
   static const String baseUrl = AppConfig.apiBaseUrl; // por defecto STAGING; ver lib/config/app_config.dart
   static const _storage = FlutterSecureStorage();
-
-  // Cliente HTTP común: cabeceras, token, tiempo máximo y aviso único ante un 401.
-  static final ApiClient _api = ApiClient(
-    baseUrl: baseUrl,
-    obtenerToken: getAccessToken,
-    alSesionExpirada: _sesionExpirada,
-    // El servidor de pruebas (plan gratis) puede tardar cerca de un minuto en despertar.
-    tiempoMaximo: const Duration(seconds: 60),
-  );
-
-  /// La pantalla principal lo asigna para llevar a la persona al ingreso cuando la
-  /// sesión venció (el servidor respondió 401 estando con sesión).
-  static void Function()? alSesionExpirada;
-
-  static Future<void> _sesionExpirada() async {
-    await logout();
-    alSesionExpirada?.call();
-  }
 
   // ==========================================
   // GESTIÓN DE TOKENS Y SESIÓN (RF-2)
@@ -65,18 +46,25 @@ class ApiService {
     await _storage.deleteAll();
   }
 
+  static Future<Map<String, String>> _getHeaders() async {
+    final token = await getAccessToken();
+    return {
+      'Content-Type': 'application/json',
+      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+  }
+
   // Último mensaje de error ya redactado para la persona. Lo deja cada llamada que falla
   // (las que devuelven solo verdadero o falso) para que la pantalla lo muestre en vez de
   // un texto genérico.
   static String? ultimoError;
 
-  static const String sesionExpirada = 'Tu sesión expiró. Vuelve a iniciar sesión.';
   static const String sinConexion = 'No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.';
 
   /// Convierte la respuesta de error del servidor en una frase para la persona.
   /// Nunca devuelve textos técnicos: 401, 429 y 5xx usan frases propias.
   static String mensajeDeError(http.Response res, [String porDefecto = 'No se pudo completar la acción. Inténtalo de nuevo.']) {
-    if (res.statusCode == 401) return sesionExpirada;
+    if (res.statusCode == 401) return 'Tu sesión expiró. Vuelve a iniciar sesión.';
     if (res.statusCode == 429) return 'Demasiados intentos. Espera un momento e inténtalo de nuevo.';
     if (res.statusCode >= 500) return 'Ocurrió un problema en el servidor. Inténtalo de nuevo en un momento.';
     try {
@@ -119,7 +107,12 @@ class ApiService {
   // ==========================================
   static Future<Map<String, dynamic>> registrarUsuario(Map<String, dynamic> datosUsuario) async {
     try {
-      final response = await _api.post('/auth/registro/', cuerpo: datosUsuario, conSesion: false);
+      final url = Uri.parse('$baseUrl/auth/registro/');
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(datosUsuario),
+      );
 
       final decoded = jsonDecode(response.body);
       if (response.statusCode == 201 || response.statusCode == 200) {
@@ -134,10 +127,15 @@ class ApiService {
 
   static Future<bool> login(String username, String password) async {
     try {
-      final response = await _api.post('/auth/token/', cuerpo: {
-        'username': username,
-        'password': password,
-      }, conSesion: false);
+      final url = Uri.parse('$baseUrl/auth/token/');
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'username': username,
+          'password': password,
+        }),
+      );
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -167,7 +165,10 @@ class ApiService {
   // null = no se pudo consultar (error de red o del servidor); [] = consulta correcta sin partidos.
   static Future<List<dynamic>?> getActividadesOrNull() async {
     try {
-      final response = await _api.get('/actividades/');
+      final headers = await _getHeaders();
+      final response = await http
+          .get(Uri.parse('$baseUrl/actividades/'), headers: headers)
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(utf8.decode(response.bodyBytes));
@@ -192,7 +193,10 @@ class ApiService {
   // null = no se pudo consultar; [] = consulta correcta sin resultados.
   static Future<List<dynamic>?> getMisActividadesOrNull() async {
     try {
-      final response = await _api.get('/actividades/mis-actividades/');
+      final headers = await _getHeaders();
+      final response = await http
+          .get(Uri.parse('$baseUrl/actividades/mis-actividades/'), headers: headers)
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(utf8.decode(response.bodyBytes));
@@ -214,7 +218,10 @@ class ApiService {
   // null = no se pudo consultar; [] = consulta correcta sin resultados.
   static Future<List<dynamic>?> getMisInscripcionesOrNull() async {
     try {
-      final response = await _api.get('/actividades/mis-inscripciones/');
+      final headers = await _getHeaders();
+      final response = await http
+          .get(Uri.parse('$baseUrl/actividades/mis-inscripciones/'), headers: headers)
+          .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(utf8.decode(response.bodyBytes));
@@ -232,7 +239,12 @@ class ApiService {
 
   static Future<bool> crearActividad(Map<String, dynamic> data) async {
     try {
-      final response = await _api.post('/actividades/', cuerpo: data);
+      final headers = await _getHeaders();
+      final response = await http.post(
+        Uri.parse('$baseUrl/actividades/'),
+        headers: headers,
+        body: jsonEncode(data),
+      );
       return response.statusCode == 201;
     } catch (e) {
       print('Excepción en crearActividad: $e');
@@ -242,7 +254,12 @@ class ApiService {
 
   static Future<bool> editarActividad(int id, Map<String, dynamic> data) async {
     try {
-      final response = await _api.patch('/actividades/$id/', cuerpo: data);
+      final headers = await _getHeaders();
+      final response = await http.patch(
+        Uri.parse('$baseUrl/actividades/$id/'),
+        headers: headers,
+        body: jsonEncode(data),
+      );
       return response.statusCode == 200;
     } catch (e) {
       print('Excepción en editarActividad: $e');
@@ -252,7 +269,11 @@ class ApiService {
 
   static Future<bool> eliminarActividad(int id) async {
     try {
-      final response = await _api.delete('/actividades/$id/');
+      final headers = await _getHeaders();
+      final response = await http.delete(
+        Uri.parse('$baseUrl/actividades/$id/'),
+        headers: headers,
+      );
       return response.statusCode == 204 || response.statusCode == 200;
     } catch (e) {
       print('Excepción en eliminarActividad: $e');
@@ -267,7 +288,8 @@ class ApiService {
   // Obtener el detalle fresco de una actividad
   static Future<Map<String, dynamic>?> getDetalleActividad(int actividadId) async {
     try {
-      final res = await _api.get('/actividades/$actividadId/');
+      final headers = await _getHeaders();
+      final res = await http.get(Uri.parse('$baseUrl/actividades/$actividadId/'), headers: headers);
       if (res.statusCode == 200) {
         return jsonDecode(utf8.decode(res.bodyBytes));
       }
@@ -280,7 +302,11 @@ class ApiService {
   // Inscribirse al partido (RF-10, RF-12, RF-14)
   static Future<Map<String, dynamic>> inscribirseActividad(int actividadId) async {
     try {
-      final res = await _api.post('/actividades/$actividadId/inscribirse/');
+      final headers = await _getHeaders();
+      final res = await http.post(
+        Uri.parse('$baseUrl/actividades/$actividadId/inscribirse/'),
+        headers: headers,
+      );
       return _resultado(res, 201, 'Solicitud enviada.', 'No se pudo enviar la solicitud. Inténtalo de nuevo.');
     } catch (_) {
       return {'exito': false, 'detail': sinConexion};
@@ -290,7 +316,11 @@ class ApiService {
   // Abandonar partido (RF-11)
   static Future<Map<String, dynamic>> abandonarActividad(int actividadId) async {
     try {
-      final res = await _api.post('/actividades/$actividadId/abandonar/');
+      final headers = await _getHeaders();
+      final res = await http.post(
+        Uri.parse('$baseUrl/actividades/$actividadId/abandonar/'),
+        headers: headers,
+      );
       return _resultado(res, 200, 'Saliste del partido.', 'No se pudo salir del partido. Inténtalo de nuevo.');
     } catch (_) {
       return {'exito': false, 'detail': sinConexion};
@@ -300,7 +330,11 @@ class ApiService {
   // Listar los inscritos de un partido
   static Future<List<dynamic>> getParticipantesActividad(int actividadId) async {
     try {
-      final res = await _api.get('/inscripciones/?actividad=$actividadId');
+      final headers = await _getHeaders();
+      final res = await http.get(
+        Uri.parse('$baseUrl/inscripciones/?actividad=$actividadId'),
+        headers: headers,
+      );
       if (res.statusCode == 200) {
         final decoded = jsonDecode(utf8.decode(res.bodyBytes));
         if (decoded is Map<String, dynamic> && decoded.containsKey('results')) {
@@ -317,10 +351,15 @@ class ApiService {
   // Moderar participante (RF-14: 'CONFIRMADA', 'RECHAZADA', 'EXPULSADA')
   static Future<bool> gestionarParticipante(int actividadId, int usuarioId, String nuevoEstado) async {
     try {
-      final res = await _api.post('/actividades/$actividadId/gestionar_participante/', cuerpo: {
-        'usuario_id': usuarioId,
-        'estado': nuevoEstado,
-      });
+      final headers = await _getHeaders();
+      final res = await http.post(
+        Uri.parse('$baseUrl/actividades/$actividadId/gestionar_participante/'),
+        headers: headers,
+        body: jsonEncode({
+          'usuario_id': usuarioId,
+          'estado': nuevoEstado,
+        }),
+      );
       if (res.statusCode == 200) {
         ultimoError = null;
         return true;
@@ -339,7 +378,11 @@ class ApiService {
 
   static Future<Map<String, dynamic>> solicitarCodigoRecuperacion(String email) async {
     try {
-      final res = await _api.post('/auth/solicitar-recuperacion/', cuerpo: {'email': email}, conSesion: false);
+      final res = await http.post(
+        Uri.parse('$baseUrl/auth/solicitar-recuperacion/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': email}),
+      );
 
       if (res.statusCode != 200) {
         return {
@@ -364,11 +407,15 @@ class ApiService {
     required String nuevaPassword,
   }) async {
     try {
-      final res = await _api.post('/auth/restablecer-password/', cuerpo: {
-        'email': email,
-        'codigo': codigo,
-        'nueva_password': nuevaPassword,
-      }, conSesion: false);
+      final res = await http.post(
+        Uri.parse('$baseUrl/auth/restablecer-password/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'email': email,
+          'codigo': codigo,
+          'nueva_password': nuevaPassword,
+        }),
+      );
       return _resultado(res, 200, 'Contraseña actualizada.', 'No se pudo cambiar la contraseña. Inténtalo de nuevo.');
     } catch (_) {
       return {'exito': false, 'detail': sinConexion};
@@ -382,7 +429,14 @@ class ApiService {
   // null = no se pudo consultar; [] = consulta correcta sin resultados.
   static Future<List<dynamic>?> getMisAmigosOrNull() async {
     try {
-      final res = await _api.get('/amistades/mis-amigos/');
+      final token = await getAccessToken();
+      final res = await http.get(
+        Uri.parse('$baseUrl/amistades/mis-amigos/'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
       if (res.statusCode == 200) {
         return jsonDecode(utf8.decode(res.bodyBytes));
       }
@@ -396,7 +450,14 @@ class ApiService {
 
   static Future<List<dynamic>> buscarUsuarios(String query) async {
     try {
-      final res = await _api.get('/usuarios/?search=$query');
+      final token = await getAccessToken();
+      final res = await http.get(
+        Uri.parse('$baseUrl/usuarios/?search=$query'),
+        headers: {
+          'Content-Type': 'application/json',
+          if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+        },
+      );
       if (res.statusCode == 200) {
         final decoded = jsonDecode(utf8.decode(res.bodyBytes));
         if (decoded is List) return decoded;
@@ -410,7 +471,15 @@ class ApiService {
 
   static Future<Map<String, dynamic>> enviarSolicitudAmistad(String username) async {
     try {
-      final res = await _api.post('/amistades/enviar-solicitud/', cuerpo: {'username': username});
+      final token = await getAccessToken();
+      final res = await http.post(
+        Uri.parse('$baseUrl/amistades/enviar-solicitud/'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({'username': username}),
+      );
       final exito = res.statusCode == 200 || res.statusCode == 201;
       String detail = mensajeDeError(res, 'No se pudo enviar la solicitud. Inténtalo de nuevo.');
       if (exito) {
@@ -427,7 +496,15 @@ class ApiService {
 
   static Future<Map<String, dynamic>> eliminarAmigo(int amigoId) async {
     try {
-      final res = await _api.post('/amistades/eliminar-amigo/', cuerpo: {'amigo_id': amigoId});
+      final token = await getAccessToken();
+      final res = await http.post(
+        Uri.parse('$baseUrl/amistades/eliminar-amigo/'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({'amigo_id': amigoId}),
+      );
 
       return _resultado(res, 200, 'Amistad eliminada.', 'No se pudo eliminar al amigo. Inténtalo de nuevo.');
     } catch (_) {
@@ -438,7 +515,14 @@ class ApiService {
   // null = no se pudo consultar; [] = consulta correcta sin resultados.
   static Future<List<dynamic>?> getSolicitudesRecibidasOrNull() async {
     try {
-      final res = await _api.get('/amistades/solicitudes-recibidas/');
+      final token = await getAccessToken();
+      final res = await http.get(
+        Uri.parse('$baseUrl/amistades/solicitudes-recibidas/'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
       if (res.statusCode == 200) {
         return jsonDecode(utf8.decode(res.bodyBytes));
       }
@@ -452,10 +536,18 @@ class ApiService {
 
   static Future<Map<String, dynamic>> responderSolicitud(int solicitudId, String accion) async {
     try {
-      final res = await _api.post('/amistades/responder-solicitud/', cuerpo: {
-        'solicitud_id': solicitudId,
-        'accion': accion,
-      });
+      final token = await getAccessToken();
+      final res = await http.post(
+        Uri.parse('$baseUrl/amistades/responder-solicitud/'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({
+          'solicitud_id': solicitudId,
+          'accion': accion,
+        }),
+      );
       return _resultado(res, 200, 'Listo.', 'No se pudo responder la solicitud. Inténtalo de nuevo.');
     } catch (_) {
       return {'exito': false, 'detail': sinConexion};
@@ -467,7 +559,11 @@ class ApiService {
   // ==========================================
   static Future<Map<String, dynamic>?> getMiPerfil() async {
     try {
-      final res = await _api.get('/usuarios/mi_perfil/');
+      final headers = await _getHeaders();
+      final res = await http.get(
+        Uri.parse('$baseUrl/usuarios/mi_perfil/'),
+        headers: headers,
+      );
       if (res.statusCode == 200) {
         return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
       }
@@ -479,7 +575,12 @@ class ApiService {
 
   static Future<bool> actualizarMiPerfil(Map<String, dynamic> datos) async {
     try {
-      final res = await _api.patch('/usuarios/mi_perfil/', cuerpo: datos);
+      final headers = await _getHeaders();
+      final res = await http.patch(
+        Uri.parse('$baseUrl/usuarios/mi_perfil/'),
+        headers: headers,
+        body: jsonEncode(datos),
+      );
       return res.statusCode == 200;
     } catch (e) {
       return false;
@@ -491,6 +592,7 @@ class ApiService {
   // ==========================================
   static Future<List<dynamic>> getMensajes({int? actividadId, int? amigoId}) async {
     try {
+      final token = await getAccessToken();
       String queryParam = '';
       if (actividadId != null) {
         queryParam = '?actividad_id=$actividadId';
@@ -498,7 +600,13 @@ class ApiService {
         queryParam = '?amigo_id=$amigoId';
       }
 
-      final res = await _api.get('/mensajes/$queryParam');
+      final res = await http.get(
+        Uri.parse('$baseUrl/mensajes/$queryParam'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(utf8.decode(res.bodyBytes));
@@ -517,6 +625,7 @@ class ApiService {
     required String contenido,
   }) async {
     try {
+      final token = await getAccessToken();
       final body = <String, dynamic>{
         'contenido': contenido,
       };
@@ -524,7 +633,14 @@ class ApiService {
       if (actividadId != null) body['actividad'] = actividadId;
       if (amigoId != null) body['receptor'] = amigoId;
 
-      final res = await _api.post('/mensajes/', cuerpo: body);
+      final res = await http.post(
+        Uri.parse('$baseUrl/mensajes/'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode(body),
+      );
 
       if (res.statusCode == 201 || res.statusCode == 200) {
         ultimoError = null;
@@ -543,7 +659,11 @@ class ApiService {
   // ==========================================
   static Future<Map<String, dynamic>?> getPerfilUsuario(int usuarioId) async {
     try {
-      final res = await _api.get('/usuarios/$usuarioId/');
+      final headers = await _getHeaders();
+      final res = await http.get(
+        Uri.parse('$baseUrl/usuarios/$usuarioId/'),
+        headers: headers,
+      );
       if (res.statusCode == 200) {
         return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
       }
@@ -555,7 +675,11 @@ class ApiService {
 
   static Future<List<dynamic>> getHistorialUsuario(int usuarioId) async {
     try {
-      final res = await _api.get('/usuarios/$usuarioId/historial/');
+      final headers = await _getHeaders();
+      final res = await http.get(
+        Uri.parse('$baseUrl/usuarios/$usuarioId/historial/'),
+        headers: headers,
+      );
       if (res.statusCode == 200) {
         return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
       }
@@ -566,7 +690,12 @@ class ApiService {
   }
   static Future<bool> registrarTokenFCM(String token) async {
     try {
-      final res = await _api.post('/usuarios/registrar-fcm/', cuerpo: {'token': token});
+      final headers = await _getHeaders();
+      final res = await http.post(
+        Uri.parse('$baseUrl/usuarios/registrar-fcm/'),
+        headers: headers,
+        body: jsonEncode({'token': token}),
+      );
       return res.statusCode == 200;
     } catch (e) {
       return false;
@@ -577,7 +706,11 @@ class ApiService {
   // ==========================================
   static Future<List<dynamic>> getPendientesCalificar(int actividadId) async {
     try {
-      final res = await _api.get('/calificaciones/pendientes/$actividadId/');
+      final headers = await _getHeaders();
+      final res = await http.get(
+        Uri.parse('$baseUrl/calificaciones/pendientes/$actividadId/'),
+        headers: headers,
+      );
       if (res.statusCode == 200) {
         return jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
       }
@@ -594,12 +727,17 @@ class ApiService {
     String? comentario,
   }) async {
     try {
-      final res = await _api.post('/calificaciones/', cuerpo: {
-        'actividad': actividadId,
-        'evaluado': evaluadoId,
-        'puntuacion': puntuacion,
-        'comentario': comentario ?? '',
-      });
+      final headers = await _getHeaders();
+      final res = await http.post(
+        Uri.parse('$baseUrl/calificaciones/'),
+        headers: headers,
+        body: jsonEncode({
+          'actividad': actividadId,
+          'evaluado': evaluadoId,
+          'puntuacion': puntuacion,
+          'comentario': comentario ?? '',
+        }),
+      );
       return _resultado(res, 201, 'Calificación enviada correctamente.', 'No se pudo enviar la calificación. Inténtalo de nuevo.');
     } catch (_) {
       return {'exito': false, 'detail': sinConexion};
@@ -616,6 +754,7 @@ class ApiService {
     int? actividadId,
   }) async {
     try {
+      final headers = await _getHeaders();
       final body = <String, dynamic>{
         'reportado': reportadoId,
         'motivo': motivo,
@@ -623,7 +762,11 @@ class ApiService {
       };
       if (actividadId != null) body['actividad'] = actividadId;
 
-      final res = await _api.post('/reportes/', cuerpo: body);
+      final res = await http.post(
+        Uri.parse('$baseUrl/reportes/'),
+        headers: headers,
+        body: jsonEncode(body),
+      );
       return _resultado(res, 201, 'Reporte registrado y enviado a moderación.', 'No se pudo enviar el reporte. Inténtalo de nuevo.');
     } catch (_) {
       return {'exito': false, 'detail': sinConexion};
@@ -635,7 +778,12 @@ class ApiService {
   // ==========================================
   static Future<bool> bloquearUsuario(int usuarioId) async {
     try {
-      final res = await _api.post('/bloqueos/', cuerpo: {'bloqueado': usuarioId});
+      final headers = await _getHeaders();
+      final res = await http.post(
+        Uri.parse('$baseUrl/bloqueos/'),
+        headers: headers,
+        body: jsonEncode({'bloqueado': usuarioId}),
+      );
       if (res.statusCode == 201) {
         ultimoError = null;
         return true;
@@ -650,7 +798,12 @@ class ApiService {
 
   static Future<bool> desbloquearUsuario(int usuarioId) async {
     try {
-      final res = await _api.post('/bloqueos/desbloquear/', cuerpo: {'bloqueado_id': usuarioId});
+      final headers = await _getHeaders();
+      final res = await http.post(
+        Uri.parse('$baseUrl/bloqueos/desbloquear/'),
+        headers: headers,
+        body: jsonEncode({'bloqueado_id': usuarioId}),
+      );
       if (res.statusCode == 200) {
         ultimoError = null;
         return true;
@@ -669,7 +822,9 @@ class ApiService {
   // RF-22: Solicita la URL y token para vincular tarjeta
   static Future<Map<String, dynamic>> iniciarSuscripcionPremium() async {
     try {
-      final res = await _api.post('/pagos/iniciar-suscripcion/');
+      final headers = await _getHeaders();
+      final url = Uri.parse('$baseUrl/pagos/iniciar-suscripcion/');
+      final res = await http.post(url, headers: headers);
 
       if (res.statusCode != 200) {
         return {
@@ -693,7 +848,11 @@ class ApiService {
   // RF-23: Consulta el estado vigente de la suscripción
   static Future<Map<String, dynamic>?> getEstadoSuscripcion() async {
     try {
-      final res = await _api.get('/pagos/mi-suscripcion/');
+      final headers = await _getHeaders();
+      final res = await http.get(
+        Uri.parse('$baseUrl/pagos/mi-suscripcion/'),
+        headers: headers,
+      );
       if (res.statusCode == 200) {
         return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
       }
@@ -706,7 +865,11 @@ class ApiService {
   // RF-24: Cancela el cobro recurrente en Flow
   static Future<Map<String, dynamic>> cancelarSuscripcion() async {
     try {
-      final res = await _api.post('/pagos/cancelar-suscripcion/');
+      final headers = await _getHeaders();
+      final res = await http.post(
+        Uri.parse('$baseUrl/pagos/cancelar-suscripcion/'),
+        headers: headers,
+      );
       return _resultado(res, 200, 'Suscripción cancelada.', 'No se pudo cancelar la suscripción. Inténtalo de nuevo.');
     } catch (_) {
       return {'exito': false, 'detail': sinConexion};
@@ -714,7 +877,12 @@ class ApiService {
   }
   static Future<Map<String, dynamic>> crearActividadConDetalle(Map<String, dynamic> datos) async {
     try {
-      final res = await _api.post('/actividades/', cuerpo: datos);
+      final headers = await _getHeaders();
+      final res = await http.post(
+        Uri.parse('$baseUrl/actividades/'),
+        headers: headers,
+        body: jsonEncode(datos),
+      );
 
       final body = res.statusCode < 300 ? jsonDecode(utf8.decode(res.bodyBytes)) : null;
       if (res.statusCode == 201) {
@@ -733,7 +901,12 @@ class ApiService {
 
   static Future<Map<String, dynamic>> editarActividadConDetalle(int id, Map<String, dynamic> datos) async {
     try {
-      final res = await _api.put('/actividades/$id/', cuerpo: datos);
+      final headers = await _getHeaders();
+      final res = await http.put(
+        Uri.parse('$baseUrl/actividades/$id/'),
+        headers: headers,
+        body: jsonEncode(datos),
+      );
 
       final body = res.statusCode < 300 ? jsonDecode(utf8.decode(res.bodyBytes)) : null;
       if (res.statusCode == 200) {
@@ -755,11 +928,13 @@ class ApiService {
   // ==========================================
   static Future<List<dynamic>> getLogsSistema({String? modulo, String? nivel}) async {
     try {
+      final headers = await _getHeaders();
       String query = '';
       if (modulo != null && modulo.isNotEmpty) query += 'modulo=$modulo&';
       if (nivel != null && nivel.isNotEmpty) query += 'nivel=$nivel&';
 
-      final res = await _api.get('/admin/logs/?$query');
+      final url = Uri.parse('$baseUrl/admin/logs/?$query');
+      final res = await http.get(url, headers: headers);
 
       // Logs de diagnóstico en la consola de Flutter
       print('--> [LOGS HTTP] Status: ${res.statusCode}');
@@ -792,7 +967,14 @@ class ApiService {
     required String motivo,
   }) async {
     try {
-      final res = await _api.post('/usuarios/$usuarioId/cambiar-estado-cuenta/', cuerpo: {'motivo': motivo});
+      final headers = await _getHeaders();
+      final url = Uri.parse('$baseUrl/usuarios/$usuarioId/cambiar-estado-cuenta/');
+
+      final res = await http.post(
+        url,
+        headers: headers,
+        body: jsonEncode({'motivo': motivo}),
+      );
 
       if (res.statusCode == 200) {
         return {'exito': true, 'data': jsonDecode(utf8.decode(res.bodyBytes))};
@@ -807,7 +989,14 @@ class ApiService {
   // ==========================================
   static Future<Map<String, dynamic>> eliminarCuenta(String password) async {
     try {
-      final res = await _api.post('/usuarios/eliminar-cuenta/', cuerpo: {'password': password});
+      final headers = await _getHeaders();
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/usuarios/eliminar-cuenta/'),
+            headers: headers,
+            body: jsonEncode({'password': password}),
+          )
+          .timeout(const Duration(seconds: 40));
       if (res.statusCode == 200) {
         await logout();
         return {'exito': true};
@@ -830,11 +1019,18 @@ class ApiService {
     required String comentario,
   }) async {
     try {
-      final res = await _api.post('/resenas/', cuerpo: {
-        'actividad': actividadId,
-        'puntuacion': puntuacion,
-        'comentario': comentario,
-      });
+      final headers = await _getHeaders();
+      final url = Uri.parse('$baseUrl/resenas/');
+
+      final res = await http.post(
+        url,
+        headers: headers,
+        body: jsonEncode({
+          'actividad': actividadId,
+          'puntuacion': puntuacion,
+          'comentario': comentario,
+        }),
+      );
 
       if (res.statusCode == 201) {
         return {'exito': true, 'data': jsonDecode(utf8.decode(res.bodyBytes))};
@@ -847,7 +1043,9 @@ class ApiService {
 
   static Future<dynamic> getMiResenaActividad(int actividadId) async {
     try {
-      final res = await _api.get('/resenas/mi-resena/$actividadId/');
+      final headers = await _getHeaders();
+      final url = Uri.parse('$baseUrl/resenas/mi-resena/$actividadId/');
+      final res = await http.get(url, headers: headers);
 
       if (res.statusCode == 200) {
         return jsonDecode(utf8.decode(res.bodyBytes));
@@ -860,7 +1058,9 @@ class ApiService {
 
   static Future<List<dynamic>> getResenasActividad(int actividadId) async {
     try {
-      final res = await _api.get('/resenas/?actividad=$actividadId');
+      final headers = await _getHeaders();
+      final url = Uri.parse('$baseUrl/resenas/?actividad=$actividadId');
+      final res = await http.get(url, headers: headers);
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(utf8.decode(res.bodyBytes));
@@ -880,7 +1080,11 @@ class ApiService {
   // ==========================================
   static Future<dynamic> getActividadesRecomendadas() async {
     try {
-      final res = await _api.get('/actividades/recomendadas/');
+      final headers = await _getHeaders();
+      final res = await http.get(
+        Uri.parse('$baseUrl/actividades/recomendadas/'),
+        headers: headers,
+      );
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(utf8.decode(res.bodyBytes));
