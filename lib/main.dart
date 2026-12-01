@@ -12,6 +12,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'services/api_service.dart';
 import 'services/mensajes_sin_leer.dart';
+import 'widgets/cambiar_password_sheet.dart';
 import 'widgets/insignia_numero.dart';
 import 'utils/deporte_icono.dart';
 import 'utils/regiones_chile.dart';
@@ -1254,6 +1255,15 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  Future<void> _cambiarPassword() async {
+    final cambiada = await mostrarCambiarPassword(context);
+    if (cambiada == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tu contraseña fue actualizada.')),
+      );
+    }
+  }
+
   Widget _filaAcceso({
     required IconData icono,
     required Color fondoIcono,
@@ -1670,6 +1680,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const Divider(height: 1, color: AppColors.line),
               ],
+              _filaAcceso(
+                icono: Icons.lock_outline,
+                fondoIcono: AppColors.primarySoft,
+                colorIcono: AppColors.primary,
+                titulo: 'Cambiar contraseña',
+                subtitulo: 'Actualiza tu clave de acceso',
+                trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
+                onTap: _cambiarPassword,
+              ),
+              const Divider(height: 1, color: AppColors.line),
               _filaAcceso(
                 icono: Icons.support_agent,
                 fondoIcono: AppColors.primarySoft,
