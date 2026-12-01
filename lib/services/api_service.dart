@@ -999,6 +999,36 @@ class ApiService {
     }
   }
   // ==========================================
+  // ELIMINAR LA PROPIA CUENTA (Google Play / App Store)
+  // ==========================================
+  static Future<Map<String, dynamic>> eliminarCuenta(String password) async {
+    try {
+      final headers = await _getHeaders();
+      final res = await http
+          .post(
+            Uri.parse('$baseUrl/usuarios/eliminar-cuenta/'),
+            headers: headers,
+            body: jsonEncode({'password': password}),
+          )
+          .timeout(const Duration(seconds: 40));
+      Map<String, dynamic> data = {};
+      try {
+        data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      } catch (_) {}
+      if (res.statusCode == 200) {
+        await logout();
+        return {'exito': true};
+      }
+      if (res.statusCode == 429) {
+        return {'exito': false, 'error': 'Demasiados intentos. Espera un rato e inténtalo de nuevo.'};
+      }
+      return {'exito': false, 'error': data['detail'] ?? 'No se pudo eliminar la cuenta.'};
+    } catch (e) {
+      return {'exito': false, 'error': 'Error de conexión. Revisa tu internet e inténtalo de nuevo.'};
+    }
+  }
+
+  // ==========================================
   // RF-27: RESEÑAS GENERALES DE ACTIVIDAD
   // ==========================================
   static Future<dynamic> crearResenaActividad({
