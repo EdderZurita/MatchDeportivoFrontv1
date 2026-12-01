@@ -138,6 +138,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    ApiService.alSesionExpirada = _alExpirarSesion;
     WidgetsBinding.instance.addObserver(this);
     // Respaldo del aviso en vivo: si un push no llega, el número se corrige solo.
     _timerSinLeer = Timer.periodic(const Duration(seconds: 45), (_) => _refrescarSinLeer());
@@ -148,6 +149,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     _timerSinLeer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    if (ApiService.alSesionExpirada == _alExpirarSesion) ApiService.alSesionExpirada = null;
     super.dispose();
   }
 
@@ -162,6 +164,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } else {
       MensajesSinLeer.actualizar();
     }
+  }
+
+  // El servidor respondió 401 estando con sesión: ya se borraron los datos de la sesión;
+  // se vuelve a la pantalla principal como visitante y se lleva a la persona al ingreso.
+  void _alExpirarSesion() {
+    if (!mounted) return;
+    _navegador.currentState?.popUntil((ruta) => ruta.isFirst);
+    setState(() {
+      _currentUser = '';
+      _misPartidosVersion++;
+      _listaVersion++;
+      _selectedIndex = 2; // pestaña de ingreso
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text(ApiService.sesionExpirada)),
+    );
   }
 
   Future<void> _sincronizarUsuario() async {
