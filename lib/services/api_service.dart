@@ -64,9 +64,9 @@ class ApiService {
   /// Convierte la respuesta de error del servidor en una frase para la persona.
   /// Nunca devuelve textos técnicos: 401, 429 y 5xx usan frases propias.
   static String mensajeDeError(http.Response res, [String porDefecto = 'No se pudo completar la acción. Inténtalo de nuevo.']) {
-    if (res.statusCode == 401) return 'Tu sesión venció. Vuelve a iniciar sesión.';
+    if (res.statusCode == 401) return 'Tu sesión expiró. Vuelve a iniciar sesión.';
     if (res.statusCode == 429) return 'Demasiados intentos. Espera un momento e inténtalo de nuevo.';
-    if (res.statusCode >= 500) return 'Tuvimos un problema de nuestro lado. Inténtalo de nuevo en un momento.';
+    if (res.statusCode >= 500) return 'Ocurrió un problema en el servidor. Inténtalo de nuevo en un momento.';
     try {
       final data = jsonDecode(utf8.decode(res.bodyBytes));
       if (data is Map) {
