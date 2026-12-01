@@ -62,6 +62,19 @@ void main() {
     expect(visto.headers.containsKey('Authorization'), isFalse);
   });
 
+  test('patch envía el cuerpo como JSON', () async {
+    late http.Request visto;
+    final api = _cliente(MockClient((req) async {
+      visto = req;
+      return http.Response('{}', 200);
+    }));
+
+    await api.patch('/usuarios/mi_perfil/', cuerpo: {'comuna': 'Ñuñoa'});
+
+    expect(visto.method, 'PATCH');
+    expect(jsonDecode(utf8.decode(visto.bodyBytes)), {'comuna': 'Ñuñoa'});
+  });
+
   test('post y put envían el cuerpo como JSON', () async {
     final vistos = <http.Request>[];
     final api = _cliente(MockClient((req) async {
@@ -98,6 +111,31 @@ void main() {
       final res = await api.get('/amistades/');
 
       expect(res.statusCode, 401);
+      expect(avisos, 1);
+    });
+
+    test('un 401 por otro motivo (código distinto) no cierra la sesión', () async {
+      var avisos = 0;
+      final api = _cliente(
+        MockClient((_) async => http.Response('{"detail":"x","code":"credenciales_invalidas"}', 401)),
+        alSesionExpirada: () async => avisos++,
+      );
+
+      final res = await api.post('/usuarios/eliminar-cuenta/', cuerpo: {'password': 'mala'});
+
+      expect(res.statusCode, 401);
+      expect(avisos, 0);
+    });
+
+    test('un 401 con código sesion_expirada sí avisa', () async {
+      var avisos = 0;
+      final api = _cliente(
+        MockClient((_) async => http.Response('{"detail":"x","code":"sesion_expirada"}', 401)),
+        alSesionExpirada: () async => avisos++,
+      );
+
+      await api.get('/amistades/');
+
       expect(avisos, 1);
     });
 
