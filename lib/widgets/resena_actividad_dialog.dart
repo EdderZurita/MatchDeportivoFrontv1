@@ -53,7 +53,7 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
     final bool exito = res['exito'] == true;
     final String mensaje = res['data']?['detail'] ??
         res['error']?.toString() ??
-        (exito ? '¡Reseña registrada con éxito!' : 'No se pudo registrar la reseña.');
+        (exito ? '¡Reseña registrada con éxito!' : 'No se pudo enviar la reseña. Inténtalo de nuevo.');
 
     Navigator.pop(context, exito);
     ScaffoldMessenger.of(context).showSnackBar(

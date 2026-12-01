@@ -42,7 +42,7 @@ class _CalificarJugadorDialogState extends State<CalificarJugadorDialog> {
 
     final bool exito = res['exito'] == true;
     final String mensaje = res['detail']?.toString() ??
-        (exito ? 'Calificación registrada correctamente.' : 'Error al calificar.');
+        (exito ? 'Calificación registrada correctamente.' : 'No se pudo enviar la calificación. Inténtalo de nuevo.');
 
     Navigator.pop(context, exito);
     ScaffoldMessenger.of(context).showSnackBar(
