@@ -135,7 +135,30 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    ApiService.alSesionExpirada = _alExpirarSesion;
     _sincronizarUsuario();
+  }
+
+  @override
+  void dispose() {
+    if (ApiService.alSesionExpirada == _alExpirarSesion) ApiService.alSesionExpirada = null;
+    super.dispose();
+  }
+
+  // El servidor respondió 401 estando con sesión: ya se borraron los datos de la sesión;
+  // se vuelve a la pantalla principal como visitante y se lleva a la persona al ingreso.
+  void _alExpirarSesion() {
+    if (!mounted) return;
+    _navegador.currentState?.popUntil((ruta) => ruta.isFirst);
+    setState(() {
+      _currentUser = '';
+      _misPartidosVersion++;
+      _listaVersion++;
+      _selectedIndex = 2; // pestaña de ingreso
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text(ApiService.sesionExpirada)),
+    );
   }
 
   Future<void> _sincronizarUsuario() async {
