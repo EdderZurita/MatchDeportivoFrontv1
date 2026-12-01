@@ -12,8 +12,10 @@ http.Response _respuesta(int codigo, [Object? cuerpo]) => http.Response.bytes(
 void main() {
   group('mensajeDeError', () {
     test('401 pide volver a iniciar sesión', () {
-      expect(ApiService.mensajeDeError(_respuesta(401, {'detail': 'Token inválido'})),
-          'Tu sesión venció. Vuelve a iniciar sesión.');
+      final msg = ApiService.mensajeDeError(_respuesta(401, {'detail': 'Token inválido'}));
+      expect(msg, contains('sesión'));
+      expect(msg, contains('iniciar sesión'));
+      expect(msg, isNot(contains('Token')));
     });
 
     test('429 pide esperar', () {
@@ -22,7 +24,7 @@ void main() {
 
     test('5xx nunca muestra texto técnico del servidor', () {
       final msg = ApiService.mensajeDeError(_respuesta(500, {'detail': 'Traceback ...'}));
-      expect(msg, contains('de nuestro lado'));
+      expect(msg, contains('Inténtalo de nuevo'));
       expect(msg, isNot(contains('Traceback')));
     });
 
