@@ -11,6 +11,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'services/api_service.dart';
+import 'services/mensajes_sin_leer.dart';
+import 'widgets/insignia_numero.dart';
 import 'utils/deporte_icono.dart';
 import 'utils/regiones_chile.dart';
 import 'utils/perfil_opciones.dart';
@@ -115,7 +117,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _selectedIndex = 0;
   String _currentUser = '';
 
@@ -131,11 +133,35 @@ class _HomeScreenState extends State<HomeScreen> {
   final GlobalKey<MapaScreenState> _mapaKey = GlobalKey<MapaScreenState>();
   int _misPartidosVersion = 0;
   int _listaVersion = 0;
+  Timer? _timerSinLeer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Respaldo del aviso en vivo: si un push no llega, el número se corrige solo.
+    _timerSinLeer = Timer.periodic(const Duration(seconds: 45), (_) => _refrescarSinLeer());
     _sincronizarUsuario();
+  }
+
+  @override
+  void dispose() {
+    _timerSinLeer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refrescarSinLeer();
+  }
+
+  void _refrescarSinLeer() {
+    if (_currentUser.isEmpty) {
+      MensajesSinLeer.limpiar();
+    } else {
+      MensajesSinLeer.actualizar();
+    }
   }
 
   Future<void> _sincronizarUsuario() async {
@@ -147,6 +173,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (_currentUser.isNotEmpty) {
         _configurarNotificacionesPush();
       }
+      _refrescarSinLeer();
     }
   }
 
@@ -190,6 +217,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _subMensajes = FirebaseMessaging.onMessage.listen((RemoteMessage message) {
           final id = message.messageId;
           if (id != null && !_mensajesVistos.add(id)) return; // ya mostrado
+          if ('${message.data['tipo']}'.startsWith('MENSAJE')) MensajesSinLeer.actualizar();
           final aviso = message.notification;
           if (aviso == null) return;
           // Con la app abierta el chat ya se actualiza solo cada pocos segundos: avisar cada
@@ -278,7 +306,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _refrescarPestana(index, estaLogueado);
   }
 
-  Widget _itemNav(IconData icono, IconData iconoActivo, String texto, int index, int actual, bool estaLogueado) {
+  Widget _itemNav(IconData icono, IconData iconoActivo, String texto, int index, int actual, bool estaLogueado,
+      {bool conInsignia = false}) {
     final bool activo = index == actual;
     final color = activo ? AppColors.primary : AppColors.muted;
     return Expanded(
@@ -289,7 +318,21 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(activo ? iconoActivo : icono, color: color, size: 26),
+              if (conInsignia)
+                ValueListenableBuilder<Map<int, int>>(
+                  valueListenable: MensajesSinLeer.porAmigo,
+                  builder: (context, porAmigo, hijo) {
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Icon(activo ? iconoActivo : icono, color: color, size: 26),
+                        Positioned(top: -4, right: -12, child: InsigniaNumero(cantidad: MensajesSinLeer.total, tamano: 18)),
+                      ],
+                    );
+                  },
+                )
+              else
+                Icon(activo ? iconoActivo : icono, color: color, size: 26),
               const SizedBox(height: 2),
               Text(
                 texto,
@@ -356,7 +399,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     _itemNav(Icons.format_list_bulleted, Icons.list_alt, 'Lista', 1, actual, estaLogueado),
                     _botonCrearCentral(estaLogueado),
                     _itemNav(Icons.event_outlined, Icons.event, 'Partidos', 2, actual, estaLogueado),
-                    _itemNav(Icons.account_circle_outlined, Icons.account_circle, 'Cuenta', 3, actual, estaLogueado),
+                    _itemNav(Icons.account_circle_outlined, Icons.account_circle, 'Cuenta', 3, actual, estaLogueado, conInsignia: true),
                   ]
                 : [
                     _itemNav(Icons.map_outlined, Icons.map, 'Mapa', 0, actual, estaLogueado),
@@ -386,10 +429,13 @@ class _HomeScreenState extends State<HomeScreen> {
         onExplorar: () => _irAPestana(1, true),
       ),
       LoginScreen(
-        onAbrirAmigos: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => AmigosScreen(miUsername: _currentUser)),
-        ),
+        onAbrirAmigos: () async {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => AmigosScreen(miUsername: _currentUser)),
+          );
+          _refrescarSinLeer();
+        },
         onLoginSuccess: () {
           _sincronizarUsuario();
           setState(() {
@@ -1216,6 +1262,7 @@ class _LoginScreenState extends State<LoginScreen> {
     required String subtitulo,
     required Widget trailing,
     required VoidCallback onTap,
+    bool subtituloDestacado = false,
   }) {
     return InkWell(
       onTap: onTap,
@@ -1239,7 +1286,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   Text(titulo, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   const SizedBox(height: 2),
-                  Text(subtitulo, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                  Text(
+                    subtitulo,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: subtituloDestacado ? AppColors.primaryDark : AppColors.muted,
+                      fontWeight: subtituloDestacado ? FontWeight.w800 : FontWeight.normal,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -1589,14 +1643,30 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const Divider(height: 1, color: AppColors.line),
               if (widget.onAbrirAmigos != null) ...[
-                _filaAcceso(
-                  icono: Icons.people_alt_outlined,
-                  fondoIcono: AppColors.primarySoft,
-                  colorIcono: AppColors.primary,
-                  titulo: 'Amigos',
-                  subtitulo: 'Tus amigos, solicitudes e invitaciones',
-                  trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
-                  onTap: widget.onAbrirAmigos!,
+                ValueListenableBuilder<Map<int, int>>(
+                  valueListenable: MensajesSinLeer.porAmigo,
+                  builder: (context, porAmigo, hijo) {
+                    final nuevos = MensajesSinLeer.total;
+                    return _filaAcceso(
+                      icono: Icons.people_alt_outlined,
+                      fondoIcono: AppColors.primarySoft,
+                      colorIcono: AppColors.primary,
+                      titulo: 'Amigos',
+                      subtitulo: nuevos == 0
+                          ? 'Tus amigos, solicitudes e invitaciones'
+                          : (nuevos == 1 ? 'Tienes 1 mensaje nuevo' : 'Tienes $nuevos mensajes nuevos'),
+                      subtituloDestacado: nuevos > 0,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          InsigniaNumero(cantidad: nuevos, tamano: 24),
+                          if (nuevos > 0) const SizedBox(width: 6),
+                          const Icon(Icons.chevron_right, color: AppColors.muted),
+                        ],
+                      ),
+                      onTap: widget.onAbrirAmigos!,
+                    );
+                  },
                 ),
                 const Divider(height: 1, color: AppColors.line),
               ],
