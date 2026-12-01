@@ -265,15 +265,20 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
     if (exito) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Participante actualizado: $nuevoEstado'),
+          content: Text(switch (nuevoEstado) {
+            'CONFIRMADA' => 'Participante confirmado.',
+            'RECHAZADA' => 'Solicitud rechazada.',
+            'EXPULSADA' => 'Participante expulsado del partido.',
+            _ => 'Participante actualizado.',
+          }),
           backgroundColor: nuevoEstado == 'CONFIRMADA' ? AppColors.primary : AppColors.warning,
         ),
       );
       _recargarDetalles();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No se pudo modificar al participante o no quedan cupos libres.'),
+        SnackBar(
+          content: Text(ApiService.ultimoError ?? 'No se pudo actualizar al participante.'),
           backgroundColor: AppColors.danger,
         ),
       );

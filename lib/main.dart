@@ -1077,7 +1077,7 @@ class _LoginScreenState extends State<LoginScreen> {
         widget.onLoginSuccess();
         _cargarPerfil();
       } else {
-        _mensaje = 'Credenciales inválidas o problema de conexión.';
+        _mensaje = ApiService.ultimoError ?? 'Usuario o contraseña incorrectos.';
       }
     });
   }

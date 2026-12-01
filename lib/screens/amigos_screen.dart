@@ -804,7 +804,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(exito ? 'Usuario bloqueado exitosamente.' : 'No se pudo bloquear al usuario.'),
+          content: Text(exito ? 'Usuario bloqueado exitosamente.' : ApiService.ultimoError ?? 'No se pudo bloquear a esta persona.'),
           backgroundColor: exito ? AppColors.ink : AppColors.danger,
         ),
       );

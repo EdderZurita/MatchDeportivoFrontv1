@@ -113,8 +113,8 @@ class _ChatScreenState extends State<ChatScreen> {
         _bajarScroll();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No se pudo enviar el mensaje.'),
+          SnackBar(
+            content: Text(ApiService.ultimoError ?? 'No se pudo enviar el mensaje.'),
             backgroundColor: AppColors.danger,
           ),
         );
