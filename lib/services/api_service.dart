@@ -54,6 +54,35 @@ class ApiService {
     };
   }
 
+  // Último mensaje de error ya redactado para la persona. Lo deja cada llamada que falla
+  // (las que devuelven solo verdadero o falso) para que la pantalla lo muestre en vez de
+  // un texto genérico.
+  static String? ultimoError;
+
+  static const String sinConexion = 'No hay conexión con el servidor. Revisa tu internet e inténtalo de nuevo.';
+
+  /// Convierte la respuesta de error del servidor en una frase para la persona.
+  /// Nunca devuelve textos técnicos: 401, 429 y 5xx usan frases propias.
+  static String mensajeDeError(http.Response res, [String porDefecto = 'No se pudo completar la acción. Inténtalo de nuevo.']) {
+    if (res.statusCode == 401) return 'Tu sesión venció. Vuelve a iniciar sesión.';
+    if (res.statusCode == 429) return 'Demasiados intentos. Espera un momento e inténtalo de nuevo.';
+    if (res.statusCode >= 500) return 'Tuvimos un problema de nuestro lado. Inténtalo de nuevo en un momento.';
+    try {
+      final data = jsonDecode(utf8.decode(res.bodyBytes));
+      if (data is Map) {
+        final detalle = data['detail'];
+        if (detalle is String && detalle.trim().isNotEmpty) return detalle;
+        for (final valor in data.values) {
+          if (valor is List && valor.isNotEmpty && valor.first is String) return valor.first as String;
+          if (valor is String && valor.trim().isNotEmpty) return valor;
+        }
+      }
+    } catch (_) {}
+    if (res.statusCode == 403) return 'No tienes permiso para hacer esto.';
+    if (res.statusCode == 404) return 'No encontramos lo que buscabas.';
+    return porDefecto;
+  }
+
   // ==========================================
   // AUTENTICACIÓN: REGISTRO Y LOGIN (RF-1, RF-2)
   // ==========================================
@@ -96,12 +125,17 @@ class ApiService {
 
         if (access != null && refresh != null) {
           await saveTokens(access: access, refresh: refresh, username: username);
+          ultimoError = null;
           return true;
         }
       }
+      ultimoError = response.statusCode == 401 || response.statusCode == 400
+          ? 'Usuario o contraseña incorrectos.'
+          : mensajeDeError(response);
       return false;
     } catch (e) {
       print('Excepción en login: $e');
+      ultimoError = sinConexion;
       return false;
     }
   }
@@ -315,8 +349,14 @@ class ApiService {
           'estado': nuevoEstado,
         }),
       );
-      return res.statusCode == 200;
+      if (res.statusCode == 200) {
+        ultimoError = null;
+        return true;
+      }
+      ultimoError = mensajeDeError(res, 'No se pudo actualizar al participante. Inténtalo de nuevo.');
+      return false;
     } catch (e) {
+      ultimoError = sinConexion;
       return false;
     }
   }
@@ -433,13 +473,17 @@ class ApiService {
         },
         body: jsonEncode({'username': username}),
       );
-      final decoded = jsonDecode(utf8.decode(res.bodyBytes));
-      return {
-        'exito': res.statusCode == 200 || res.statusCode == 201,
-        'detail': decoded['detail'] ?? 'Respuesta del servidor',
-      };
+      final exito = res.statusCode == 200 || res.statusCode == 201;
+      String detail = mensajeDeError(res, 'No se pudo enviar la solicitud. Inténtalo de nuevo.');
+      if (exito) {
+        try {
+          final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+          if (decoded is Map && decoded['detail'] is String) detail = decoded['detail'] as String;
+        } catch (_) {}
+      }
+      return {'exito': exito, 'detail': detail};
     } catch (e) {
-      return {'exito': false, 'detail': 'Error de conexión: $e'};
+      return {'exito': false, 'detail': sinConexion};
     }
   }
 
@@ -599,8 +643,14 @@ class ApiService {
         body: jsonEncode(body),
       );
 
-      return res.statusCode == 201 || res.statusCode == 200;
+      if (res.statusCode == 201 || res.statusCode == 200) {
+        ultimoError = null;
+        return true;
+      }
+      ultimoError = mensajeDeError(res, 'No se pudo enviar el mensaje. Inténtalo de nuevo.');
+      return false;
     } catch (e) {
+      ultimoError = sinConexion;
       return false;
     }
   }
@@ -743,8 +793,14 @@ class ApiService {
         headers: headers,
         body: jsonEncode({'bloqueado': usuarioId}),
       );
-      return res.statusCode == 201;
+      if (res.statusCode == 201) {
+        ultimoError = null;
+        return true;
+      }
+      ultimoError = mensajeDeError(res, 'No se pudo bloquear a esta persona. Inténtalo de nuevo.');
+      return false;
     } catch (e) {
+      ultimoError = sinConexion;
       return false;
     }
   }
@@ -757,8 +813,14 @@ class ApiService {
         headers: headers,
         body: jsonEncode({'bloqueado_id': usuarioId}),
       );
-      return res.statusCode == 200;
+      if (res.statusCode == 200) {
+        ultimoError = null;
+        return true;
+      }
+      ultimoError = mensajeDeError(res, 'No se pudo desbloquear a esta persona. Inténtalo de nuevo.');
+      return false;
     } catch (e) {
+      ultimoError = sinConexion;
       return false;
     }
   }

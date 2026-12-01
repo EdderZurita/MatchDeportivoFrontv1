@@ -25,6 +25,9 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
   Map<String, dynamic>? _perfil;
   List<dynamic> _historial = [];
   bool _cargando = true;
+  // YO, AMIGOS, ENVIADA, RECIBIDA o NINGUNA (lo informa el servidor en el perfil).
+  String _estadoAmistad = 'NINGUNA';
+  bool _enviandoSolicitud = false;
 
   final Map<String, String> _niveles = {
     'PRINCIPIANTE': 'Principiante',
@@ -49,6 +52,7 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
     setState(() {
       _perfil = resultados[0] as Map<String, dynamic>?;
       _historial = (resultados[1] as List<dynamic>?) ?? [];
+      _estadoAmistad = (_perfil?['estado_amistad'] ?? 'NINGUNA').toString();
       _cargando = false;
     });
   }
@@ -132,6 +136,100 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
     );
   }
 
+  void _aviso(String texto, {bool error = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(texto), backgroundColor: error ? AppColors.danger : AppColors.ink),
+    );
+  }
+
+  Future<void> _agregarAmigo() async {
+    if (_enviandoSolicitud) return;
+    switch (_estadoAmistad) {
+      case 'AMIGOS':
+        _aviso('Ya eres amigo de ${widget.username}.');
+        return;
+      case 'ENVIADA':
+        _aviso('Ya le enviaste una solicitud a ${widget.username}. Está esperando su respuesta.');
+        return;
+      case 'RECIBIDA':
+        _aviso('${widget.username} te envió una solicitud. Acéptala en la sección Amigos.');
+        return;
+    }
+    setState(() => _enviandoSolicitud = true);
+    final res = await ApiService.enviarSolicitudAmistad(widget.username);
+    if (!mounted) return;
+    setState(() {
+      _enviandoSolicitud = false;
+      if (res['exito'] == true) _estadoAmistad = 'ENVIADA';
+    });
+    _aviso(
+      res['exito'] == true ? 'Solicitud enviada a ${widget.username}.' : res['detail'].toString(),
+      error: res['exito'] != true,
+    );
+  }
+
+  Widget _botonAmistad() {
+    if (_estadoAmistad == 'YO') return const SizedBox.shrink();
+    final IconData icono;
+    final String etiqueta;
+    Color fondo = Colors.white;
+    Color borde = AppColors.primary;
+    Color color = AppColors.primary;
+    switch (_estadoAmistad) {
+      case 'AMIGOS':
+        icono = Icons.how_to_reg;
+        etiqueta = 'Son amigos';
+        fondo = AppColors.primarySoft;
+        borde = Colors.transparent;
+        color = AppColors.primaryDark;
+      case 'ENVIADA':
+        icono = Icons.schedule;
+        etiqueta = 'Solicitud enviada';
+        fondo = AppColors.line;
+        borde = Colors.transparent;
+        color = AppColors.muted;
+      case 'RECIBIDA':
+        icono = Icons.mark_email_unread_outlined;
+        etiqueta = 'Te envió una solicitud';
+      default:
+        icono = Icons.person_add_alt_1;
+        etiqueta = 'Agregar amigo';
+    }
+    return Tooltip(
+      message: etiqueta,
+      child: Material(
+        color: fondo,
+        shape: CircleBorder(side: BorderSide(color: borde)),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: _agregarAmigo,
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: _enviandoSolicitud
+                ? const Padding(
+                    padding: EdgeInsets.all(11),
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(icono, size: 20, color: color, semanticLabel: etiqueta),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String get _ayudaChat {
+    switch (_estadoAmistad) {
+      case 'ENVIADA':
+        return 'Podrás escribirle cuando acepte tu solicitud.';
+      case 'RECIBIDA':
+        return 'Acepta su solicitud en Amigos para poder escribirse.';
+      default:
+        return 'Para escribirle, primero deben ser amigos.';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final repNum = double.tryParse('${_perfil?['reputacion_promedio'] ?? ''}');
@@ -145,6 +243,7 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
     final generoAmigo = generos[_perfil?['genero']];
     final orientacionAmigo = orientaciones[_perfil?['orientacion']];
 
+    final sonAmigos = _estadoAmistad == 'AMIGOS';
     final organizadosCount = _historial.where((h) => h['rol'] == 'ORGANIZADOR').length;
     final participadosCount = _historial.where((h) => h['rol'] == 'PARTICIPANTE').length;
 
@@ -208,6 +307,8 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                                 ],
                               ),
                             ),
+                            const SizedBox(width: 8),
+                            _botonAmistad(),
                             if (esPremium) ...[
                               const SizedBox(width: 8),
                               _pildora(
@@ -432,27 +533,43 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                  child: FilledButton(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ChatScreen(
-                            titulo: 'Chat con ${widget.username}',
-                            miUsername: widget.miUsername,
-                            amigoId: widget.usuarioId,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!sonAmigos)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            _ayudaChat,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 13, color: AppColors.muted),
                           ),
                         ),
-                      );
-                    },
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size.fromHeight(52),
-                      shape: const StadiumBorder(),
-                      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                    ),
-                    child: const Text('Enviar mensaje'),
+                      FilledButton(
+                        onPressed: sonAmigos
+                            ? () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => ChatScreen(
+                                      titulo: 'Chat con ${widget.username}',
+                                      miUsername: widget.miUsername,
+                                      amigoId: widget.usuarioId,
+                                    ),
+                                  ),
+                                );
+                              }
+                            : () => _aviso(_ayudaChat),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: sonAmigos ? AppColors.primary : AppColors.line,
+                          foregroundColor: sonAmigos ? Colors.white : AppColors.muted,
+                          minimumSize: const Size.fromHeight(52),
+                          shape: const StadiumBorder(),
+                          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                        ),
+                        child: const Text('Enviar mensaje'),
+                      ),
+                    ],
                   ),
                 ),
               ),
