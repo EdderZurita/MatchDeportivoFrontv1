@@ -501,14 +501,19 @@ class _AmigosScreenState extends State<AmigosScreen> {
     final searchCtrl = TextEditingController();
     List<dynamic> resultados = [];
     bool buscando = false;
+    bool yaBusco = false;
     String? feedback;
+    bool feedbackOk = true;
     final enviando = <String>{}; // evita enviar dos veces la misma solicitud
+    final enviadas = <String>{}; // solicitudes enviadas desde esta ventana
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (context) {
         return StatefulBuilder(
@@ -523,113 +528,314 @@ class _AmigosScreenState extends State<AmigosScreen> {
               });
 
               final res = await ApiService.buscarUsuarios(q);
+              if (!context.mounted) return;
 
               setModalState(() {
                 buscando = false;
+                yaBusco = true;
                 resultados = res;
-                if (res.isEmpty) feedback = 'No se encontró a nadie con ese nombre.';
               });
             }
 
-            Future<void> agregar(String targetUser) async {
-              if (!enviando.add(targetUser)) return;
-              final resp = await ApiService.enviarSolicitudAmistad(targetUser);
-              enviando.remove(targetUser);
+            Future<void> agregar(String usuario) async {
+              if (!enviando.add(usuario)) return;
+              setModalState(() {});
+              final resp = await ApiService.enviarSolicitudAmistad(usuario);
+              enviando.remove(usuario);
+              if (!context.mounted) return;
+
+              final bool ok = resp['exito'] == true;
               setModalState(() {
-                feedback = resp['detail'];
+                feedback = resp['detail']?.toString();
+                feedbackOk = ok;
+                if (ok) enviadas.add(usuario);
               });
             }
 
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-                top: 20,
-                left: 16,
-                right: 16,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Buscar nuevos amigos',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                      IconButton(
-                        tooltip: 'Cerrar',
-                        icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.pop(context),
-                      ),
+            Widget pastilla(String texto, {IconData? icono, Color fondo = AppColors.primarySoft, Color color = AppColors.primaryDark}) {
+              return Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(color: fondo, borderRadius: BorderRadius.circular(22)),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icono != null) ...[
+                      Icon(icono, size: 18, color: color),
+                      const SizedBox(width: 6),
                     ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: searchCtrl,
-                          decoration: const InputDecoration(
-                            hintText: 'Nickname exacto o parcial...',
-                            prefixIcon: Icon(Icons.person_search),
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                          onSubmitted: (_) => buscar(),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      ElevatedButton(
-                        onPressed: buscando ? null : buscar,
-                        child: buscando
-                            ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                            : const Text('Buscar'),
-                      ),
-                    ],
-                  ),
-                  if (feedback != null) ...[
-                    const SizedBox(height: 10),
                     Text(
-                      feedback!,
-                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600),
-                      textAlign: TextAlign.center,
+                      texto,
+                      style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: AppText.cuerpo),
                     ),
                   ],
-                  const SizedBox(height: 12),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 220),
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: resultados.length,
-                      itemBuilder: (context, i) {
-                        final u = resultados[i];
-                        final String username = u['username'] ?? '';
-                        final bool esYo = username.toLowerCase() == widget.miUsername.toLowerCase();
+                ),
+              );
+            }
 
-                        return ListTile(
-                          leading: const CircleAvatar(child: Icon(Icons.person)),
-                          title: Text(username),
-                          trailing: esYo
-                              ? const Chip(label: Text('Tú'))
-                              : ElevatedButton(
-                            onPressed: () => agregar(username),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
-                            ),
-                            child: const Text('Agregar'),
-                          ),
-                        );
-                      },
+            Widget mensajeVacio(IconData icono, String titulo, String texto) {
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(12, 28, 12, 8),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: const BoxDecoration(color: AppColors.primarySoft, shape: BoxShape.circle),
+                      child: Icon(icono, size: 34, color: AppColors.primary),
                     ),
+                    const SizedBox(height: 16),
+                    Text(
+                      titulo,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: AppText.cuerpoGrande,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      texto,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: AppText.cuerpo, color: AppColors.muted, height: 1.4),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            Widget filaResultado(Map<String, dynamic> u) {
+              final String username = (u['username'] ?? '').toString();
+              final bool esYo = username.toLowerCase() == widget.miUsername.toLowerCase();
+
+              final Widget accion;
+              if (esYo) {
+                accion = pastilla('Tú', fondo: const Color(0xFFE9EEE6), color: AppColors.muted);
+              } else if (enviadas.contains(username)) {
+                accion = pastilla('Enviada', icono: Icons.check);
+              } else {
+                accion = ElevatedButton.icon(
+                  onPressed: enviando.contains(username) ? null : () => agregar(username),
+                  icon: const Icon(Icons.person_add_alt_1, size: 18),
+                  label: const Text('Agregar'),
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(104, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    shape: const StadiumBorder(),
+                    textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.cuerpo),
                   ),
-                ],
+                );
+              }
+
+              return Container(
+                constraints: const BoxConstraints(minHeight: 64),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: AppColors.primarySoft,
+                      child: Text(
+                        username.isEmpty ? '?' : username[0].toUpperCase(),
+                        style: const TextStyle(
+                          color: AppColors.primaryDark,
+                          fontWeight: FontWeight.w700,
+                          fontSize: AppText.subtitulo,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        username,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: AppText.cuerpoGrande,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    accion,
+                  ],
+                ),
+              );
+            }
+
+            final Color colorAviso = feedbackOk ? AppColors.primary : AppColors.danger;
+
+            return Padding(
+              padding: EdgeInsets.fromLTRB(20, 4, 20, MediaQuery.of(context).viewInsets.bottom + 24),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Agregar amigos',
+                                style: TextStyle(
+                                  fontSize: AppText.tituloPantalla,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                'Busca por nombre de usuario',
+                                style: TextStyle(fontSize: AppText.cuerpo, color: AppColors.muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Cerrar',
+                          icon: const Icon(Icons.close, color: AppColors.ink),
+                          style: IconButton.styleFrom(
+                            backgroundColor: const Color(0xFFE9EEE6),
+                            fixedSize: const Size(44, 44),
+                          ),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      height: 56,
+                      padding: const EdgeInsets.only(left: 18, right: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(color: AppColors.fieldBorder, width: 1.5),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.search, color: AppColors.muted),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              controller: searchCtrl,
+                              textInputAction: TextInputAction.search,
+                              style: const TextStyle(fontSize: AppText.cuerpoGrande, color: AppColors.ink),
+                              decoration: const InputDecoration.collapsed(
+                                hintText: 'Buscar por usuario',
+                                hintStyle: TextStyle(color: AppColors.muted),
+                              ),
+                              onChanged: (_) => setModalState(() {}),
+                              onSubmitted: (_) => buscar(),
+                            ),
+                          ),
+                          if (searchCtrl.text.isNotEmpty)
+                            IconButton(
+                              tooltip: 'Borrar búsqueda',
+                              icon: const Icon(Icons.close, size: 18, color: AppColors.muted),
+                              style: IconButton.styleFrom(fixedSize: const Size(44, 44)),
+                              onPressed: () {
+                                searchCtrl.clear();
+                                setModalState(() {});
+                              },
+                            ),
+                          IconButton.filled(
+                            tooltip: 'Buscar',
+                            onPressed: buscando ? null : buscar,
+                            icon: buscando
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : const Icon(Icons.arrow_forward),
+                            style: IconButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              disabledBackgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              fixedSize: const Size(44, 44),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (feedback != null)
+                      Semantics(
+                        liveRegion: true,
+                        child: Container(
+                          margin: const EdgeInsets.only(top: 14),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: colorAviso.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: colorAviso.withValues(alpha: 0.35)),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                feedbackOk ? Icons.check_circle_outline : Icons.error_outline,
+                                size: 20,
+                                color: colorAviso,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  feedback!,
+                                  style: const TextStyle(fontSize: AppText.cuerpo, color: AppColors.ink, height: 1.4),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (!yaBusco)
+                      mensajeVacio(
+                        Icons.group_outlined,
+                        'Encuentra a tus amigos',
+                        'Escribe su usuario completo o una parte, por ejemplo «tob».',
+                      )
+                    else if (resultados.isEmpty)
+                      mensajeVacio(
+                        Icons.search_off,
+                        'No encontramos a nadie',
+                        'Revisa cómo está escrito el usuario o prueba con menos letras.',
+                      )
+                    else ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+                        child: Text(
+                          '${resultados.length} RESULTADO${resultados.length == 1 ? '' : 'S'}',
+                          style: const TextStyle(
+                            fontSize: AppText.etiqueta,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                      ),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 300),
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: resultados.length,
+                          separatorBuilder: (context, index) => const SizedBox(height: 8),
+                          itemBuilder: (context, i) => filaResultado(Map<String, dynamic>.from(resultados[i] as Map)),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             );
           },
