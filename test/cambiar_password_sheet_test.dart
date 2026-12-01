@@ -46,6 +46,12 @@ void main() {
     await t.enterText(find.widgetWithText(TextField, 'Repite la nueva contraseña'), repetir);
   }
 
+  testWidgets('el botón Cancelar es legible (no queda aplastado)', (t) async {
+    await abrir(t);
+    final ancho = t.getSize(find.widgetWithText(OutlinedButton, 'Cancelar')).width;
+    expect(ancho, greaterThan(100));
+  });
+
   testWidgets('si las nuevas no coinciden avisa y no llama al servidor', (t) async {
     final llamadas = await abrir(t);
     await escribir(t, 'ClaveVieja123', 'ClaveNueva-456x', 'otra-distinta');

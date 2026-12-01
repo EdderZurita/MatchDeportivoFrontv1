@@ -127,6 +127,7 @@ class _CambiarPasswordSheetState extends State<CambiarPasswordSheet> {
             Row(
               children: [
                 Expanded(
+                  flex: 10,
                   child: OutlinedButton(
                     onPressed: _cargando ? null : () => Navigator.pop(context, false),
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const StadiumBorder()),
