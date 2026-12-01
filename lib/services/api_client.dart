@@ -39,9 +39,6 @@ class ApiClient {
   Future<http.Response> put(String ruta, {Object? cuerpo, bool conSesion = true, Duration? tiempoMaximo}) =>
       _enviar('PUT', ruta, cuerpo: cuerpo, conSesion: conSesion, tiempoMaximo: tiempoMaximo);
 
-  Future<http.Response> patch(String ruta, {Object? cuerpo, bool conSesion = true, Duration? tiempoMaximo}) =>
-      _enviar('PATCH', ruta, cuerpo: cuerpo, conSesion: conSesion, tiempoMaximo: tiempoMaximo);
-
   Future<http.Response> delete(String ruta, {bool conSesion = true, Duration? tiempoMaximo}) =>
       _enviar('DELETE', ruta, conSesion: conSesion, tiempoMaximo: tiempoMaximo);
 
@@ -64,7 +61,6 @@ class ApiClient {
     final Future<http.Response> envio = switch (metodo) {
       'POST' => _cliente.post(uri, headers: cabeceras, body: texto),
       'PUT' => _cliente.put(uri, headers: cabeceras, body: texto),
-      'PATCH' => _cliente.patch(uri, headers: cabeceras, body: texto),
       'DELETE' => _cliente.delete(uri, headers: cabeceras),
       _ => _cliente.get(uri, headers: cabeceras),
     };
