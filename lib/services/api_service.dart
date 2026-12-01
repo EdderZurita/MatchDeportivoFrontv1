@@ -448,6 +448,20 @@ class ApiService {
 
   static Future<List<dynamic>> getMisAmigos() async => await getMisAmigosOrNull() ?? [];
 
+  // Mensajes privados sin leer: {total, por_amigo: {id: cantidad}}. null = no se pudo consultar.
+  static Future<Map<String, dynamic>?> getMensajesSinLeer() async {
+    try {
+      final headers = await _getHeaders();
+      final res = await http.get(Uri.parse('$baseUrl/mensajes/sin-leer/'), headers: headers);
+      if (res.statusCode == 200) {
+        return Map<String, dynamic>.from(jsonDecode(utf8.decode(res.bodyBytes)) as Map);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<List<dynamic>> buscarUsuarios(String query) async {
     try {
       final token = await getAccessToken();

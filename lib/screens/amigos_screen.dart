@@ -5,6 +5,8 @@ import '../config/app_config.dart';
 import '../theme/app_theme.dart';
 import '../widgets/estados.dart';
 import '../services/api_service.dart';
+import '../services/mensajes_sin_leer.dart';
+import '../widgets/insignia_numero.dart';
 import 'chat_screen.dart';
 import 'perfil_amigo_screen.dart';
 
@@ -28,6 +30,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
   void initState() {
     super.initState();
     _cargarTodo();
+    MensajesSinLeer.actualizar();
   }
 
   @override
@@ -280,24 +283,33 @@ class _AmigosScreenState extends State<AmigosScreen> {
               ),
             )
           else
-            ..._amigosFiltrados.map(_tarjetaAmigo),
+            ..._ordenadosPorMensajes(_amigosFiltrados).map(_tarjetaAmigo),
           _tarjetaInvitar(),
         ],
       ),
     );
   }
 
+  // Primero quienes te escribieron (los que más mensajes tienen arriba); el resto, en su orden.
+  List<dynamic> _ordenadosPorMensajes(List<dynamic> amigos) {
+    int nuevos(dynamic a) => MensajesSinLeer.de((a['id'] as int?) ?? 0);
+    final con = amigos.where((a) => nuevos(a) > 0).toList()..sort((a, b) => nuevos(b).compareTo(nuevos(a)));
+    final sin = amigos.where((a) => nuevos(a) == 0);
+    return [...con, ...sin];
+  }
+
   Widget _tarjetaAmigo(dynamic amigo) {
     final String username = amigo['username'] ?? 'Usuario';
     final int amigoId = amigo['id'] ?? 0;
+    final int nuevos = MensajesSinLeer.de(amigoId);
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       elevation: 0,
-      color: Colors.white,
+      color: nuevos > 0 ? AppColors.primarySoft : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.line),
+        side: BorderSide(color: nuevos > 0 ? AppColors.primaryBorder : AppColors.line),
       ),
       child: ListTile(
         onTap: () {
@@ -314,18 +326,26 @@ class _AmigosScreenState extends State<AmigosScreen> {
         },
         leading: _avatar(username),
         title: Text(username, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: const Text(
-          'Toca para ver perfil e historial',
-          style: TextStyle(fontSize: 12, color: AppColors.muted),
-        ),
+        subtitle: nuevos > 0
+            ? Text(
+                nuevos == 1 ? '1 mensaje nuevo' : '$nuevos mensajes nuevos',
+                style: const TextStyle(fontSize: 12, color: AppColors.primaryDark, fontWeight: FontWeight.w800),
+              )
+            : const Text(
+                'Toca para ver perfil e historial',
+                style: TextStyle(fontSize: 12, color: AppColors.muted),
+              ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              icon: const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
-              tooltip: 'Enviar mensaje directo',
-              onPressed: () {
-                Navigator.push(
+              icon: nuevos > 0
+                  ? InsigniaNumero(cantidad: nuevos, tamano: 24)
+                  : const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
+              tooltip: nuevos > 0 ? 'Abrir chat: tienes mensajes nuevos' : 'Enviar mensaje directo',
+              onPressed: () async {
+                MensajesSinLeer.marcarLeidosLocal(amigoId);
+                await Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (_) => ChatScreen(
@@ -335,6 +355,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                     ),
                   ),
                 );
+                MensajesSinLeer.actualizar();
               },
             ),
             PopupMenuButton<String>(
@@ -1025,7 +1046,9 @@ class _AmigosScreenState extends State<AmigosScreen> {
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 2,
-      child: Scaffold(
+      child: ValueListenableBuilder<Map<int, int>>(
+        valueListenable: MensajesSinLeer.porAmigo,
+        builder: (context, porAmigo, hijo) => Scaffold(
         appBar: AppBar(
           title: const Text('Amigos'),
           actions: [
@@ -1049,7 +1072,18 @@ class _AmigosScreenState extends State<AmigosScreen> {
             indicatorColor: AppColors.primary,
             labelStyle: const TextStyle(fontWeight: FontWeight.w800),
             tabs: [
-              Tab(text: 'Amigos (${_amigos.length})'),
+              Tab(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Amigos (${_amigos.length})'),
+                    if (MensajesSinLeer.total > 0) ...[
+                      const SizedBox(width: 8),
+                      InsigniaNumero(cantidad: MensajesSinLeer.total, tamano: 20),
+                    ],
+                  ],
+                ),
+              ),
               Tab(text: 'Solicitudes (${_solicitudesPendientes.length})'),
             ],
           ),
@@ -1060,6 +1094,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
             _pestanaSolicitudes(),
           ],
         ),
+      ),
       ),
     );
   }

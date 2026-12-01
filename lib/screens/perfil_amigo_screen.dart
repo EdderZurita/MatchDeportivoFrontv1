@@ -4,6 +4,7 @@ import '../utils/perfil_opciones.dart';
 import '../services/api_service.dart';
 import '../utils/deporte_icono.dart';
 import 'chat_screen.dart';
+import '../services/mensajes_sin_leer.dart';
 
 class PerfilAmigoScreen extends StatefulWidget {
   final int usuarioId;
@@ -547,8 +548,9 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                         ),
                       FilledButton(
                         onPressed: sonAmigos
-                            ? () {
-                                Navigator.push(
+                            ? () async {
+                                MensajesSinLeer.marcarLeidosLocal(widget.usuarioId);
+                                await Navigator.push(
                                   context,
                                   MaterialPageRoute(
                                     builder: (_) => ChatScreen(
@@ -558,6 +560,7 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
                                     ),
                                   ),
                                 );
+                                MensajesSinLeer.actualizar();
                               }
                             : () => _aviso(_ayudaChat),
                         style: FilledButton.styleFrom(
