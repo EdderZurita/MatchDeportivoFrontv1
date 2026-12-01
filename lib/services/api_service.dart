@@ -83,6 +83,25 @@ class ApiService {
     return porDefecto;
   }
 
+  /// Resultado estándar de una acción: si salió bien usa el mensaje del servidor (o uno por
+  /// defecto); si salió mal, una frase entendible para la persona (nunca texto técnico).
+  static Map<String, dynamic> _resultado(
+    http.Response res,
+    int codigoExito,
+    String exitoPorDefecto,
+    String errorPorDefecto,
+  ) {
+    if (res.statusCode != codigoExito) {
+      return {'exito': false, 'detail': mensajeDeError(res, errorPorDefecto)};
+    }
+    var detail = exitoPorDefecto;
+    try {
+      final data = jsonDecode(utf8.decode(res.bodyBytes));
+      if (data is Map && data['detail'] is String) detail = data['detail'] as String;
+    } catch (_) {}
+    return {'exito': true, 'detail': detail};
+  }
+
   // ==========================================
   // AUTENTICACIÓN: REGISTRO Y LOGIN (RF-1, RF-2)
   // ==========================================
@@ -101,8 +120,8 @@ class ApiService {
       } else {
         return {'exito': false, 'errores': decoded};
       }
-    } catch (e) {
-      return {'exito': false, 'errores': {'detail': 'Error de conexión: $e'}};
+    } catch (_) {
+      return {'exito': false, 'errores': {'detail': sinConexion}};
     }
   }
 
@@ -288,13 +307,9 @@ class ApiService {
         Uri.parse('$baseUrl/actividades/$actividadId/inscribirse/'),
         headers: headers,
       );
-      final decoded = jsonDecode(utf8.decode(res.bodyBytes));
-      return {
-        'exito': res.statusCode == 201,
-        'detail': decoded['detail'] ?? 'Respuesta del servidor',
-      };
-    } catch (e) {
-      return {'exito': false, 'detail': 'Error de conexión: $e'};
+      return _resultado(res, 201, 'Solicitud enviada.', 'No se pudo enviar la solicitud. Inténtalo de nuevo.');
+    } catch (_) {
+      return {'exito': false, 'detail': sinConexion};
     }
   }
 
@@ -306,13 +321,9 @@ class ApiService {
         Uri.parse('$baseUrl/actividades/$actividadId/abandonar/'),
         headers: headers,
       );
-      final decoded = jsonDecode(utf8.decode(res.bodyBytes));
-      return {
-        'exito': res.statusCode == 200,
-        'detail': decoded['detail'] ?? 'Respuesta del servidor',
-      };
-    } catch (e) {
-      return {'exito': false, 'detail': 'Error de conexión: $e'};
+      return _resultado(res, 200, 'Saliste del partido.', 'No se pudo salir del partido. Inténtalo de nuevo.');
+    } catch (_) {
+      return {'exito': false, 'detail': sinConexion};
     }
   }
 
@@ -376,7 +387,7 @@ class ApiService {
       if (res.statusCode != 200) {
         return {
           'exito': false,
-          'detail': 'Error del servidor (${res.statusCode}): Revisa los logs de Render.',
+          'detail': mensajeDeError(res, 'No se pudo enviar el código. Inténtalo de nuevo.'),
         };
       }
 
@@ -385,8 +396,8 @@ class ApiService {
         'exito': true,
         'detail': decoded['detail'] ?? 'Código enviado con éxito.',
       };
-    } catch (e) {
-      return {'exito': false, 'detail': 'Error de conexión: $e'};
+    } catch (_) {
+      return {'exito': false, 'detail': sinConexion};
     }
   }
 
@@ -405,13 +416,9 @@ class ApiService {
           'nueva_password': nuevaPassword,
         }),
       );
-      final decoded = jsonDecode(utf8.decode(res.bodyBytes));
-      return {
-        'exito': res.statusCode == 200,
-        'detail': decoded['detail'] ?? 'Respuesta del servidor',
-      };
-    } catch (e) {
-      return {'exito': false, 'detail': 'Error de conexión: $e'};
+      return _resultado(res, 200, 'Contraseña actualizada.', 'No se pudo cambiar la contraseña. Inténtalo de nuevo.');
+    } catch (_) {
+      return {'exito': false, 'detail': sinConexion};
     }
   }
 
@@ -482,7 +489,7 @@ class ApiService {
         } catch (_) {}
       }
       return {'exito': exito, 'detail': detail};
-    } catch (e) {
+    } catch (_) {
       return {'exito': false, 'detail': sinConexion};
     }
   }
@@ -499,13 +506,9 @@ class ApiService {
         body: jsonEncode({'amigo_id': amigoId}),
       );
 
-      final decoded = jsonDecode(utf8.decode(res.bodyBytes));
-      return {
-        'exito': res.statusCode == 200,
-        'detail': decoded['detail'] ?? 'Respuesta del servidor',
-      };
-    } catch (e) {
-      return {'exito': false, 'detail': 'Error de conexión: $e'};
+      return _resultado(res, 200, 'Amistad eliminada.', 'No se pudo eliminar al amigo. Inténtalo de nuevo.');
+    } catch (_) {
+      return {'exito': false, 'detail': sinConexion};
     }
   }
 
@@ -545,13 +548,9 @@ class ApiService {
           'accion': accion,
         }),
       );
-      final decoded = jsonDecode(utf8.decode(res.bodyBytes));
-      return {
-        'exito': res.statusCode == 200,
-        'detail': decoded['detail'] ?? 'Respuesta del servidor',
-      };
-    } catch (e) {
-      return {'exito': false, 'detail': 'Error de conexión: $e'};
+      return _resultado(res, 200, 'Listo.', 'No se pudo responder la solicitud. Inténtalo de nuevo.');
+    } catch (_) {
+      return {'exito': false, 'detail': sinConexion};
     }
   }
 
@@ -739,13 +738,9 @@ class ApiService {
           'comentario': comentario ?? '',
         }),
       );
-      final decoded = jsonDecode(utf8.decode(res.bodyBytes));
-      return {
-        'exito': res.statusCode == 201,
-        'detail': decoded['detail'] ?? 'Calificación enviada correctamente.',
-      };
-    } catch (e) {
-      return {'exito': false, 'detail': 'Error de conexión: $e'};
+      return _resultado(res, 201, 'Calificación enviada correctamente.', 'No se pudo enviar la calificación. Inténtalo de nuevo.');
+    } catch (_) {
+      return {'exito': false, 'detail': sinConexion};
     }
   }
 
@@ -772,13 +767,9 @@ class ApiService {
         headers: headers,
         body: jsonEncode(body),
       );
-      final decoded = jsonDecode(utf8.decode(res.bodyBytes));
-      return {
-        'exito': res.statusCode == 201,
-        'detail': decoded['detail'] ?? 'Reporte registrado y enviado a moderación.',
-      };
-    } catch (e) {
-      return {'exito': false, 'detail': 'Error de conexión: $e'};
+      return _resultado(res, 201, 'Reporte registrado y enviado a moderación.', 'No se pudo enviar el reporte. Inténtalo de nuevo.');
+    } catch (_) {
+      return {'exito': false, 'detail': sinConexion};
     }
   }
 
@@ -835,22 +826,22 @@ class ApiService {
       final url = Uri.parse('$baseUrl/pagos/iniciar-suscripcion/');
       final res = await http.post(url, headers: headers);
 
-      final data = jsonDecode(utf8.decode(res.bodyBytes));
-
       if (res.statusCode != 200) {
         return {
           'exito': false,
-          'detail': data['detail'] ?? 'El servidor respondió con código ${res.statusCode}.',
+          'detail': mensajeDeError(res, 'No pudimos iniciar la suscripción. Inténtalo de nuevo.'),
         };
       }
+
+      final data = jsonDecode(utf8.decode(res.bodyBytes));
 
       return {
         'exito': true,
         'url': data['url'],
         'detail': data['detail'] ?? '',
       };
-    } catch (e) {
-      return {'exito': false, 'detail': 'Error de conexión: $e'};
+    } catch (_) {
+      return {'exito': false, 'detail': sinConexion};
     }
   }
 
@@ -879,13 +870,9 @@ class ApiService {
         Uri.parse('$baseUrl/pagos/cancelar-suscripcion/'),
         headers: headers,
       );
-      final data = jsonDecode(utf8.decode(res.bodyBytes));
-      return {
-        'exito': res.statusCode == 200,
-        'detail': data['detail'] ?? 'Suscripción cancelada.',
-      };
-    } catch (e) {
-      return {'exito': false, 'detail': 'Error de conexión: $e'};
+      return _resultado(res, 200, 'Suscripción cancelada.', 'No se pudo cancelar la suscripción. Inténtalo de nuevo.');
+    } catch (_) {
+      return {'exito': false, 'detail': sinConexion};
     }
   }
   static Future<Map<String, dynamic>> crearActividadConDetalle(Map<String, dynamic> datos) async {
@@ -897,18 +884,18 @@ class ApiService {
         body: jsonEncode(datos),
       );
 
-      final body = jsonDecode(utf8.decode(res.bodyBytes));
+      final body = res.statusCode < 300 ? jsonDecode(utf8.decode(res.bodyBytes)) : null;
       if (res.statusCode == 201) {
         return {'exito': true, 'data': body};
       } else {
         return {
           'exito': false,
           'codigo': res.statusCode,
-          'detail': body['detail'] ?? 'No se pudo crear la actividad.',
+          'detail': mensajeDeError(res, 'No se pudo crear el partido. Inténtalo de nuevo.'),
         };
       }
-    } catch (e) {
-      return {'exito': false, 'codigo': 500, 'detail': 'Error de conexión: $e'};
+    } catch (_) {
+      return {'exito': false, 'codigo': 500, 'detail': sinConexion};
     }
   }
 
@@ -921,18 +908,18 @@ class ApiService {
         body: jsonEncode(datos),
       );
 
-      final body = jsonDecode(utf8.decode(res.bodyBytes));
+      final body = res.statusCode < 300 ? jsonDecode(utf8.decode(res.bodyBytes)) : null;
       if (res.statusCode == 200) {
         return {'exito': true, 'data': body};
       } else {
         return {
           'exito': false,
           'codigo': res.statusCode,
-          'detail': body['detail'] ?? 'No se pudo editar la actividad.',
+          'detail': mensajeDeError(res, 'No se pudo guardar los cambios. Inténtalo de nuevo.'),
         };
       }
-    } catch (e) {
-      return {'exito': false, 'codigo': 500, 'detail': 'Error de conexión: $e'};
+    } catch (_) {
+      return {'exito': false, 'codigo': 500, 'detail': sinConexion};
     }
   }
 
@@ -989,13 +976,12 @@ class ApiService {
         body: jsonEncode({'motivo': motivo}),
       );
 
-      final data = jsonDecode(utf8.decode(res.bodyBytes));
       if (res.statusCode == 200) {
-        return {'exito': true, 'data': data};
+        return {'exito': true, 'data': jsonDecode(utf8.decode(res.bodyBytes))};
       }
-      return {'exito': false, 'error': data['detail'] ?? 'Error al procesar la solicitud.'};
-    } catch (e) {
-      return {'exito': false, 'error': 'Error de conexión: $e'};
+      return {'exito': false, 'error': mensajeDeError(res, 'No se pudo cambiar el estado de la cuenta. Inténtalo de nuevo.')};
+    } catch (_) {
+      return {'exito': false, 'error': sinConexion};
     }
   }
   // ==========================================
@@ -1011,10 +997,6 @@ class ApiService {
             body: jsonEncode({'password': password}),
           )
           .timeout(const Duration(seconds: 40));
-      Map<String, dynamic> data = {};
-      try {
-        data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-      } catch (_) {}
       if (res.statusCode == 200) {
         await logout();
         return {'exito': true};
@@ -1022,9 +1004,9 @@ class ApiService {
       if (res.statusCode == 429) {
         return {'exito': false, 'error': 'Demasiados intentos. Espera un rato e inténtalo de nuevo.'};
       }
-      return {'exito': false, 'error': data['detail'] ?? 'No se pudo eliminar la cuenta.'};
-    } catch (e) {
-      return {'exito': false, 'error': 'Error de conexión. Revisa tu internet e inténtalo de nuevo.'};
+      return {'exito': false, 'error': mensajeDeError(res, 'No se pudo eliminar la cuenta. Inténtalo de nuevo.')};
+    } catch (_) {
+      return {'exito': false, 'error': sinConexion};
     }
   }
 
@@ -1050,13 +1032,12 @@ class ApiService {
         }),
       );
 
-      final data = jsonDecode(utf8.decode(res.bodyBytes));
       if (res.statusCode == 201) {
-        return {'exito': true, 'data': data};
+        return {'exito': true, 'data': jsonDecode(utf8.decode(res.bodyBytes))};
       }
-      return {'exito': false, 'error': data['detail'] ?? 'No se pudo enviar la reseña.'};
-    } catch (e) {
-      return {'exito': false, 'error': 'Error de conexión: $e'};
+      return {'exito': false, 'error': mensajeDeError(res, 'No se pudo enviar la reseña. Inténtalo de nuevo.')};
+    } catch (_) {
+      return {'exito': false, 'error': sinConexion};
     }
   }
 

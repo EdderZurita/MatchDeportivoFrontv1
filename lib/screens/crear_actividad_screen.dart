@@ -418,7 +418,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     if (respuesta['exito'] == true) {
       Navigator.pop(context, true);
     } else {
-      final String mensajeError = respuesta['detail'] ?? 'Error al procesar la solicitud.';
+      final String mensajeError = respuesta['detail'] ?? 'No se pudo guardar el partido. Inténtalo de nuevo.';
       final int codigo = respuesta['codigo'] ?? 0;
 
       if (codigo == 403 || mensajeError.contains('límite') || mensajeError.contains('Premium')) {

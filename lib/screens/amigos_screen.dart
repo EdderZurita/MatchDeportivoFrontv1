@@ -86,7 +86,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(res['detail'] ?? 'Respuesta procesada'),
+        content: Text(res['detail'] ?? 'Listo.'),
         backgroundColor: res['exito'] == true ? AppColors.primary : AppColors.danger,
       ),
     );
@@ -666,7 +666,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(res['detail'] ?? 'Acción realizada'),
+          content: Text(res['detail'] ?? 'Listo.'),
           backgroundColor: res['exito'] == true ? AppColors.primary : AppColors.danger,
         ),
       );
@@ -759,7 +759,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                 navigator.pop();
                 scaffoldMessenger.showSnackBar(
                   SnackBar(
-                    content: Text(res['detail'] ?? 'Reporte procesado'),
+                    content: Text(res['detail'] ?? 'Reporte enviado.'),
                     backgroundColor: res['exito'] == true ? AppColors.primary : AppColors.danger,
                   ),
                 );

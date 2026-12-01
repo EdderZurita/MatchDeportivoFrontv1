@@ -117,7 +117,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(res['detail'] ?? 'Error al conectar con Flow.'),
+          content: Text(res['detail'] ?? 'No pudimos conectar con el pago. Inténtalo de nuevo.'),
           backgroundColor: AppColors.danger,
         ),
       );

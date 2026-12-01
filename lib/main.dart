@@ -561,7 +561,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
       });
       if (mensajes.isNotEmpty) return mensajes.join('\n');
     }
-    return errores?.toString() ?? 'No se pudo completar el registro.';
+    return 'No se pudo completar el registro. Revisa los datos e inténtalo de nuevo.';
   }
 
   Future<void> _ejecutarRegistro() async {
@@ -1017,7 +1017,7 @@ class _LoginScreenState extends State<LoginScreen> {
       SnackBar(
         content: Text(exito
             ? '¡Perfil deportivo actualizado con éxito!'
-            : 'Error al actualizar el perfil.'),
+            : 'No se pudo actualizar el perfil. Inténtalo de nuevo.'),
         backgroundColor: exito ? AppColors.primary : Colors.red,
       ),
     );
