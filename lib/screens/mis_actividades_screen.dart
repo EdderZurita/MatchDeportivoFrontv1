@@ -3,6 +3,7 @@ import '../theme/app_theme.dart';
 import '../widgets/estados.dart';
 import '../services/api_service.dart';
 import '../utils/deporte_icono.dart';
+import '../utils/texto_actividad.dart';
 import 'crear_actividad_screen.dart';
 import 'detalle_actividad_screen.dart';
 
@@ -274,7 +275,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
               width: double.infinity,
               child: TextButton(
                 onPressed: abrirDetalle,
-                child: const Text('Evaluar partido y recinto'),
+                child: Text('Opinar sobre ${textoDeActividad(deporte).el} ${textoDeActividad(deporte).nombre}'),
               ),
             ),
           ],
