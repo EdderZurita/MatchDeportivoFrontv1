@@ -179,4 +179,108 @@ void main() {
       expect(avisos, 1);
     });
   });
+
+  group('renovación automática del token', () {
+    const vencido = '{"code":"sesion_expirada"}';
+
+    // Cliente con token en memoria; el servidor acepta solo 'nuevo'.
+    ({ApiClient api, List<String> vistos, List<int> avisos}) montar(
+      Future<bool?> Function(void Function() poner) renovar,
+    ) {
+      var token = 'viejo';
+      final vistos = <String>[];
+      final avisos = <int>[];
+      final api = ApiClient(
+        baseUrl: 'https://api.test/api',
+        obtenerToken: () async => token,
+        alSesionExpirada: () async => avisos.add(1),
+        renovarSesion: () => renovar(() => token = 'nuevo'),
+        cliente: MockClient((req) async {
+          final enviado = req.headers['Authorization'] ?? '';
+          vistos.add(enviado);
+          return enviado == 'Bearer nuevo' ? http.Response('{"ok":true}', 200) : http.Response(vencido, 401);
+        }),
+      );
+      return (api: api, vistos: vistos, avisos: avisos);
+    }
+
+    test('renueva y repite la llamada una vez con el token nuevo', () async {
+      final t = montar((poner) async {
+        poner();
+        return true;
+      });
+
+      final res = await t.api.get('/mis-cosas/');
+
+      expect(res.statusCode, 200);
+      expect(t.vistos, ['Bearer viejo', 'Bearer nuevo']);
+      expect(t.avisos, isEmpty);
+    });
+
+    test('si el servidor rechaza la renovación, cierra la sesión una vez', () async {
+      final t = montar((_) async => false);
+
+      final res = await t.api.get('/mis-cosas/');
+
+      expect(res.statusCode, 401);
+      expect(t.vistos, ['Bearer viejo']);
+      expect(t.avisos, hasLength(1));
+    });
+
+    test('si no se pudo saber (sin conexión), no cierra la sesión', () async {
+      final t = montar((_) async => null);
+
+      final res = await t.api.get('/mis-cosas/');
+
+      expect(res.statusCode, 401);
+      expect(t.avisos, isEmpty);
+    });
+
+    test('varias llamadas fallidas a la vez comparten una sola renovación', () async {
+      var renovaciones = 0;
+      final t = montar((poner) async {
+        renovaciones++;
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        poner();
+        return true;
+      });
+
+      final res = await Future.wait([t.api.get('/a/'), t.api.get('/b/'), t.api.get('/c/')]);
+
+      expect(res.map((r) => r.statusCode), [200, 200, 200]);
+      expect(renovaciones, 1);
+      expect(t.avisos, isEmpty);
+    });
+
+    test('si el segundo intento también falla, no repite otra renovación', () async {
+      var renovaciones = 0;
+      final t = montar((_) async {
+        renovaciones++;
+        return true; // dice renovado pero el token sigue siendo 'viejo'
+      });
+
+      final res = await t.api.get('/mis-cosas/');
+
+      expect(res.statusCode, 401);
+      expect(renovaciones, 1);
+      expect(t.vistos, ['Bearer viejo', 'Bearer viejo']);
+    });
+
+    test('un 401 con otro código no intenta renovar', () async {
+      var renovaciones = 0;
+      final api = ApiClient(
+        baseUrl: 'https://api.test/api',
+        obtenerToken: () async => 'viejo',
+        renovarSesion: () async {
+          renovaciones++;
+          return true;
+        },
+        cliente: MockClient((_) async => http.Response('{"code":"credenciales_invalidas"}', 401)),
+      );
+
+      await api.post('/usuarios/cambiar-password/', cuerpo: {});
+
+      expect(renovaciones, 0);
+    });
+  });
 }
