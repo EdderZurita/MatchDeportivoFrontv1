@@ -246,7 +246,7 @@ class _ElegirPuntoScreenState extends State<ElegirPuntoScreen> {
                       shrinkWrap: true,
                       padding: EdgeInsets.zero,
                       itemCount: _resultados.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      separatorBuilder: (_, _) => const Divider(height: 1),
                       itemBuilder: (_, i) {
                         final r = _resultados[i];
                         return ListTile(
