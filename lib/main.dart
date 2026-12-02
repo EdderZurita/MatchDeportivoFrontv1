@@ -82,6 +82,23 @@ Future<void> _abrirPartidoDesdeAviso(Map<String, dynamic> data) async {
   final actividad = await ApiService.getDetalleActividad(id);
   final nav = _navegador.currentState;
   if (actividad == null || nav == null) return;
+  if ('${data['tipo']}' == 'MENSAJE_ACTIVIDAD') {
+    // Mensaje del chat de un partido: se abre el chat directo.
+    final miUsername = await ApiService.getUsername();
+    if (miUsername != null && miUsername.isNotEmpty) {
+      MensajesSinLeer.marcarLeidosActividadLocal(id);
+      await nav.push(MaterialPageRoute(
+        builder: (_) => ChatScreen(
+          titulo: '${actividad['titulo'] ?? 'Chat'}',
+          deporte: '${actividad['deporte_display'] ?? actividad['deporte'] ?? ''}',
+          miUsername: miUsername,
+          actividadId: id,
+        ),
+      ));
+      MensajesSinLeer.actualizar();
+      return;
+    }
+  }
   nav.push(MaterialPageRoute(builder: (_) => DetalleActividadScreen(actividad: actividad)));
 }
 
@@ -347,7 +364,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _itemNav(IconData icono, IconData iconoActivo, String texto, int index, int actual, bool estaLogueado,
-      {bool conInsignia = false}) {
+      {bool conInsignia = false, bool conInsigniaPartidos = false}) {
     final bool activo = index == actual;
     final color = activo ? AppColors.primary : AppColors.muted;
     return Expanded(
@@ -358,15 +375,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (conInsignia)
+              if (conInsignia || conInsigniaPartidos)
                 ValueListenableBuilder<Map<int, int>>(
-                  valueListenable: MensajesSinLeer.porAmigo,
+                  valueListenable: conInsigniaPartidos ? MensajesSinLeer.porActividad : MensajesSinLeer.porAmigo,
                   builder: (context, porAmigo, hijo) {
                     return Stack(
                       clipBehavior: Clip.none,
                       children: [
                         Icon(activo ? iconoActivo : icono, color: color, size: 26),
-                        Positioned(top: -4, right: -12, child: InsigniaNumero(cantidad: MensajesSinLeer.total, tamano: 18)),
+                        Positioned(top: -4, right: -12, child: InsigniaNumero(cantidad: conInsigniaPartidos ? MensajesSinLeer.totalActividades : MensajesSinLeer.total, tamano: 18)),
                       ],
                     );
                   },
@@ -438,7 +455,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     _itemNav(Icons.map_outlined, Icons.map, 'Mapa', 0, actual, estaLogueado),
                     _itemNav(Icons.format_list_bulleted, Icons.list_alt, 'Lista', 1, actual, estaLogueado),
                     _botonCrearCentral(estaLogueado),
-                    _itemNav(Icons.event_outlined, Icons.event, 'Actividades', 2, actual, estaLogueado),
+                    _itemNav(Icons.event_outlined, Icons.event, 'Actividades', 2, actual, estaLogueado, conInsigniaPartidos: true),
                     _itemNav(Icons.account_circle_outlined, Icons.account_circle, 'Cuenta', 3, actual, estaLogueado, conInsignia: true),
                   ]
                 : [

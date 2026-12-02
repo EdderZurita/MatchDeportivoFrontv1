@@ -6,6 +6,7 @@ import '../widgets/opiniones_partido.dart';
 import '../widgets/resena_actividad_dialog.dart';
 import 'crear_actividad_screen.dart';
 import 'chat_screen.dart';
+import '../widgets/insignia_numero.dart';
 import 'perfil_amigo_screen.dart';
 import '../utils/deporte_icono.dart';
 import '../utils/texto_actividad.dart';
@@ -467,14 +468,18 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
     return SizedBox(
       width: 52,
       height: 52,
-      child: OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          padding: EdgeInsets.zero,
-          side: const BorderSide(color: AppColors.primary),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      child: InsigniaChatPartido(
+        actividadId: _actividad['id'],
+        tamano: 22,
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            padding: EdgeInsets.zero,
+            side: const BorderSide(color: AppColors.primary),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+          onPressed: _abrirChat,
+          child: const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
         ),
-        onPressed: _abrirChat,
-        child: const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
       ),
     );
   }
@@ -533,11 +538,15 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
     if (_esOrganizador) {
       if (!hayChat) return null;
       return _contenedorBarra(
-        ElevatedButton.icon(
-          style: estiloPrincipal,
-          onPressed: _abrirChat,
-          icon: const Icon(Icons.forum_outlined),
-          label: Text('Abrir chat ${_t.del} ${_t.nombre}', style: const TextStyle(fontSize: 16)),
+        InsigniaChatPartido(
+          actividadId: _actividad['id'],
+          tamano: 22,
+          child: ElevatedButton.icon(
+            style: estiloPrincipal,
+            onPressed: _abrirChat,
+            icon: const Icon(Icons.forum_outlined),
+            label: Text('Abrir chat ${_t.del} ${_t.nombre}', style: const TextStyle(fontSize: 16)),
+          ),
         ),
       );
     }
