@@ -339,9 +339,19 @@ class _AmigosScreenState extends State<AmigosScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              icon: nuevos > 0
-                  ? InsigniaNumero(cantidad: nuevos, tamano: 24)
-                  : const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
+              // El ícono de chat siempre está; con mensajes nuevos suma un globito pequeño en la esquina.
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
+                  if (nuevos > 0)
+                    Positioned(
+                      top: -9,
+                      right: -11,
+                      child: InsigniaNumero(cantidad: nuevos, tamano: 18),
+                    ),
+                ],
+              ),
               tooltip: nuevos > 0 ? 'Abrir chat: tienes mensajes nuevos' : 'Enviar mensaje directo',
               onPressed: () async {
                 MensajesSinLeer.marcarLeidosLocal(amigoId);
@@ -1072,24 +1082,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
             indicatorColor: AppColors.primary,
             labelStyle: const TextStyle(fontWeight: FontWeight.w800),
             tabs: [
-              Tab(
-                // Globito pequeño sobre la esquina del texto, igual que en la pestaña Cuenta.
-                child: ValueListenableBuilder<Map<int, int>>(
-                  valueListenable: MensajesSinLeer.porAmigo,
-                  builder: (context, _, __) => Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Text('Amigos (${_amigos.length})'),
-                      if (MensajesSinLeer.total > 0)
-                        Positioned(
-                          top: -10,
-                          right: -18,
-                          child: InsigniaNumero(cantidad: MensajesSinLeer.total, tamano: 18),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
+              Tab(text: 'Amigos (${_amigos.length})'),
               Tab(text: 'Solicitudes (${_solicitudesPendientes.length})'),
             ],
           ),
