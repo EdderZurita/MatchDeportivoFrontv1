@@ -95,6 +95,26 @@ class ApiService {
     await _storage.deleteAll();
   }
 
+  /// Cierra la sesión de la persona: avisa al servidor para que anule el refresh de este
+  /// teléfono y luego borra los datos locales. Si no hay conexión o el servidor falla, la
+  /// sesión se cierra igual en el teléfono (el aviso es de mejor esfuerzo).
+  static Future<void> cerrarSesion() async {
+    try {
+      final refresh = await _storage.read(key: 'jwt_refresh');
+      if (refresh != null && refresh.isNotEmpty) {
+        await _api.post(
+          '/auth/token/blacklist/',
+          cuerpo: {'refresh': refresh},
+          conSesion: false,
+          tiempoMaximo: const Duration(seconds: 5),
+        );
+      }
+    } catch (_) {
+      // Sin conexión o servidor sin el endpoint: se cierra la sesión local de todos modos.
+    }
+    await logout();
+  }
+
   // Último mensaje de error ya redactado para la persona. Lo deja cada llamada que falla
   // (las que devuelven solo verdadero o falso) para que la pantalla lo muestre en vez de
   // un texto genérico.
