@@ -23,6 +23,7 @@ import 'screens/crear_actividad_screen.dart';
 import 'screens/recuperar_password_screen.dart';
 import 'screens/amigos_screen.dart';
 import 'screens/actividades_screen.dart';
+import 'screens/chat_screen.dart';
 import 'screens/detalle_actividad_screen.dart';
 import 'screens/suscripcion_premium_screen.dart';
 import 'screens/admin_logs_screen.dart'; // RF-25: Pantalla de Auditoría
@@ -71,15 +72,35 @@ class MatchDeportivoApp extends StatelessWidget {
 final GlobalKey<NavigatorState> _navegador = GlobalKey<NavigatorState>();
 
 /// Abre el detalle del partido al tocar un aviso (push con la app abierta, en segundo plano
-/// o cerrada). El `actividad_id` viaja en los datos del push; los avisos sin partido
-/// (por ejemplo de amistad) no navegan.
+/// o cerrada). El `actividad_id` viaja en los datos del push; un mensaje privado trae el
+/// `amigo_id` y abre el chat con esa persona. Los demás avisos sin partido (por ejemplo de
+/// amistad) no navegan.
 Future<void> _abrirPartidoDesdeAviso(Map<String, dynamic> data) async {
+  if ('${data['tipo']}' == 'MENSAJE_PRIVADO') return _abrirChatPrivadoDesdeAviso(data);
   final id = int.tryParse('${data['actividad_id'] ?? ''}');
   if (id == null) return;
   final actividad = await ApiService.getDetalleActividad(id);
   final nav = _navegador.currentState;
   if (actividad == null || nav == null) return;
   nav.push(MaterialPageRoute(builder: (_) => DetalleActividadScreen(actividad: actividad)));
+}
+
+Future<void> _abrirChatPrivadoDesdeAviso(Map<String, dynamic> data) async {
+  final amigoId = int.tryParse('${data['amigo_id'] ?? ''}');
+  if (amigoId == null) return;
+  final miUsername = await ApiService.getUsername();
+  final nav = _navegador.currentState;
+  if (miUsername == null || nav == null) return;
+  final nombre = '${data['amigo_nombre'] ?? ''}'.trim();
+  MensajesSinLeer.marcarLeidosLocal(amigoId);
+  await nav.push(MaterialPageRoute(
+    builder: (_) => ChatScreen(
+      titulo: nombre.isEmpty ? 'Chat' : 'Chat con $nombre',
+      miUsername: miUsername,
+      amigoId: amigoId,
+    ),
+  ));
+  MensajesSinLeer.actualizar();
 }
 
 const String _canalAvisos = 'avisos';
