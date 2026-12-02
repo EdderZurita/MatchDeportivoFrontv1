@@ -1072,18 +1072,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
             indicatorColor: AppColors.primary,
             labelStyle: const TextStyle(fontWeight: FontWeight.w800),
             tabs: [
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('Amigos (${_amigos.length})'),
-                    if (MensajesSinLeer.total > 0) ...[
-                      const SizedBox(width: 8),
-                      InsigniaNumero(cantidad: MensajesSinLeer.total, tamano: 20),
-                    ],
-                  ],
-                ),
-              ),
+              Tab(text: 'Amigos (${_amigos.length})'),
               Tab(text: 'Solicitudes (${_solicitudesPendientes.length})'),
             ],
           ),
