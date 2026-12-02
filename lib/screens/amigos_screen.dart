@@ -165,7 +165,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                 child: OutlinedButton.icon(
                   onPressed: _copiarInvitacion,
                   icon: const Icon(Icons.copy, size: 18),
-                  label: const Text('Copiar mensaje'),
+                  label: const Text('Copiar'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.primaryDark,
                     side: const BorderSide(color: AppColors.primaryBorder),
