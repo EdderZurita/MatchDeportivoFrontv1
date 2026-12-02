@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../config/app_config.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:http/http.dart' as http;
 import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
 import '../utils/deporte_icono.dart';
@@ -32,9 +31,6 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
   late TextEditingController _direccionCtrl;
   late TextEditingController _comunaCtrl;
   late TextEditingController _cuposCtrl;
-
-  // Controlador para el campo de búsqueda predictiva
-  TextEditingController? _autocompleteTextCtrl;
 
   String _deporte = 'FUTBOL';
   String _nivel = 'INTERMEDIO';
@@ -74,6 +70,10 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
       );
     } else {
       _posicionElegida = const LatLng(-33.4489, -70.6693);
+      // Para un partido nuevo, parte en la ubicación actual (si hay permiso); se puede cambiar a mano.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _usarUbicacionActual(silencioso: true);
+      });
     }
   }
 
@@ -87,99 +87,120 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     super.dispose();
   }
 
-  // 1. Geolocalización actual nativa (GPS) + Nominatim inverso
-  Future<void> _usarUbicacionActual() async {
+  // Mapa grande de solo lectura: se toca para abrir el selector a pantalla completa.
+  Widget _tarjetaMapa() {
+    final centro = _posicionElegida ?? const LatLng(-33.4489, -70.6693);
+    return GestureDetector(
+      onTap: _elegirPuntoEnMapa,
+      child: Container(
+        height: 240,
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.line),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            IgnorePointer(
+              child: FlutterMap(
+                mapController: _mapController,
+                options: MapOptions(
+                  initialCenter: centro,
+                  initialZoom: 16,
+                  interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+                ),
+                children: [
+                  TileLayer(
+                    urlTemplate: AppConfig.mapTilesUrl,
+                    userAgentPackageName: 'com.example.matchdeportivo',
+                    maxNativeZoom: 19,
+                  ),
+                ],
+              ),
+            ),
+            // El mapa siempre queda centrado en el punto, así que el pin va fijo al centro.
+            const IgnorePointer(
+              child: Center(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: 40),
+                  child: Icon(Icons.location_on, color: AppColors.primary, size: 40),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 10,
+              bottom: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.touch_app_outlined, size: 16, color: AppColors.primary),
+                    SizedBox(width: 4),
+                    Text('Toca para cambiar el punto',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Toma el GPS y rellena dirección y comuna. `silencioso` = al abrir la pantalla: sin avisos de error
+  // y sin pisar lo que la persona ya haya escrito.
+  Future<void> _usarUbicacionActual({bool silencioso = false}) async {
+    if (_obteniendoGps) return;
     setState(() => _obteniendoGps = true);
+
+    void aviso(String msg) {
+      if (silencioso || !mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    }
+
     try {
-      final habilitado = await Geolocator.isLocationServiceEnabled();
-      if (!habilitado) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Por favor, activa el GPS de tu teléfono.')),
-        );
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        aviso('Por favor, activa el GPS de tu teléfono.');
         return;
       }
-
-      LocationPermission permiso = await Geolocator.checkPermission();
+      var permiso = await Geolocator.checkPermission();
       if (permiso == LocationPermission.denied) {
         permiso = await Geolocator.requestPermission();
-        if (permiso == LocationPermission.denied) return;
       }
+      if (permiso == LocationPermission.denied) return;
       if (permiso == LocationPermission.deniedForever) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Permisos de GPS denegados en la configuración del teléfono.')),
-        );
+        aviso('Permisos de GPS denegados en la configuración del teléfono.');
         return;
       }
 
       final pos = await obtenerPosicion();
       if (pos == null) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No pudimos obtener tu ubicación. Prueba al aire libre o elige el punto en el mapa.'),
-          ),
-        );
+        aviso('No pudimos obtener tu ubicación. Prueba al aire libre o usa "Cambiar punto".');
         return;
       }
 
-      final nuevoPunto = LatLng(pos.latitude, pos.longitude);
-
-      String direccionDetectada = '';
-      String comunaDetectada = '';
-
-      try {
-        final url = Uri.parse(
-          'https://nominatim.openstreetmap.org/reverse?'
-              'lat=${pos.latitude}&lon=${pos.longitude}'
-              '&format=json&addressdetails=1',
-        );
-        final resp = await http.get(
-          url,
-          headers: {'User-Agent': 'MatchDeportivo-App (contacto@matchdeportivo.cl)'},
-        );
-
-        if (resp.statusCode == 200) {
-          final data = jsonDecode(utf8.decode(resp.bodyBytes));
-          final addr = data['address'] ?? {};
-          final calle = addr['road'] ?? addr['pedestrian'] ?? '';
-          final num = addr['house_number'] ?? '';
-          direccionDetectada = '$calle $num'.trim();
-          if (direccionDetectada.isEmpty) {
-            direccionDetectada = data['name'] ?? '';
-          }
-          comunaDetectada = addr['suburb'] ??
-              addr['city_district'] ??
-              addr['town'] ??
-              addr['city'] ??
-              addr['municipality'] ??
-              '';
-        }
-      } catch (e) {
-        debugPrint('Error en geocodificación inversa: $e');
-      }
-
-      setState(() {
-        _posicionElegida = nuevoPunto;
-        if (direccionDetectada.isNotEmpty) _direccionCtrl.text = direccionDetectada;
-        if (comunaDetectada.isNotEmpty) _comunaCtrl.text = comunaDetectada;
-        _sincronizarRegion();
-
-        // Sincronizar el texto del buscador arriba para evitar desfaces
-        if (_autocompleteTextCtrl != null) {
-          _autocompleteTextCtrl!.text = direccionDetectada.isNotEmpty
-              ? '$direccionDetectada, $comunaDetectada'
-              : 'Mi ubicación actual';
-        }
-      });
-
-      _mapController.move(nuevoPunto, 15.5);
-    } catch (e) {
+      final u = await geocodificarInverso(LatLng(pos.latitude, pos.longitude));
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo usar el GPS. Elige el punto tocando el mapa.')),
-      );
+      setState(() {
+        _posicionElegida = u.punto;
+        if (u.direccion.isNotEmpty && (!silencioso || _direccionCtrl.text.trim().isEmpty)) {
+          _direccionCtrl.text = u.direccion;
+        }
+        if (u.comuna.isNotEmpty && (!silencioso || _comunaCtrl.text.trim().isEmpty)) {
+          _comunaCtrl.text = u.comuna;
+        }
+        _sincronizarRegion();
+      });
+      _mapController.move(u.punto, 16);
+    } catch (e) {
+      aviso('No se pudo usar el GPS. Usa "Cambiar punto" para ubicarlo en el mapa.');
     } finally {
       if (mounted) setState(() => _obteniendoGps = false);
     }
@@ -202,111 +223,8 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
       if (u.direccion.isNotEmpty) _direccionCtrl.text = u.direccion;
       if (u.comuna.isNotEmpty) _comunaCtrl.text = u.comuna;
       _sincronizarRegion();
-      _autocompleteTextCtrl?.text = u.direccion.isNotEmpty
-          ? (u.comuna.isNotEmpty ? '${u.direccion}, ${u.comuna}' : u.direccion)
-          : 'Punto elegido en el mapa';
     });
     _mapController.move(u.punto, 16);
-  }
-
-  // Consulta limpia a OpenStreetMap con manejo seguro de errores
-  Future<List<dynamic>> _fetchNominatim(String query) async {
-    try {
-      final url = Uri.parse(
-        'https://nominatim.openstreetmap.org/search?'
-            'q=${Uri.encodeComponent(query)}'
-            '&format=json'
-            '&addressdetails=1'
-            '&limit=6'
-            '&countrycodes=cl',
-      );
-
-      final resp = await http.get(
-        url,
-        headers: {'User-Agent': 'MatchDeportivo-App (contacto@matchdeportivo.cl)'},
-      );
-
-      debugPrint('--> [Nominatim HTTP] Query: "$query" | Status: ${resp.statusCode}');
-
-      if (resp.statusCode == 200) {
-        final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
-        if (decoded is List) {
-          return decoded;
-        }
-      }
-      return [];
-    } catch (e) {
-      debugPrint('--> [Nominatim ERROR]: $e');
-      return [];
-    }
-  }
-
-  // Búsqueda tolerante a numeración y extracción segura de datos
-  Future<List<Map<String, dynamic>>> _buscarEnNominatim(String query) async {
-    final texto = query.trim();
-    if (texto.length < 3) return [];
-
-    try {
-      final matchNumero = RegExp(r'\b\d+\b').firstMatch(texto);
-      final numeroExtraido = matchNumero?.group(0);
-      final textoSinNumero = texto
-          .replaceAll(RegExp(r'\b\d+\b'), '')
-          .replaceAll(RegExp(r'\s+'), ' ')
-          .trim();
-
-      List<dynamic> data = await _fetchNominatim(texto);
-
-      // Si con el número no hubo resultados, busca el nombre de la calle
-      if (data.isEmpty && numeroExtraido != null && textoSinNumero.length >= 3) {
-        data = await _fetchNominatim(textoSinNumero);
-      }
-
-      return data.map<Map<String, dynamic>>((item) {
-        final addr = (item['address'] is Map) ? item['address'] : {};
-
-        final String comuna = (addr['suburb'] ??
-            addr['city_district'] ??
-            addr['town'] ??
-            addr['city'] ??
-            addr['municipality'] ??
-            '')
-            .toString();
-
-        final String calle = (addr['road'] ??
-            addr['pedestrian'] ??
-            addr['street'] ??
-            '')
-            .toString();
-
-        final String numEnOsm = (addr['house_number'] ?? '').toString();
-        final String numFinal = (numeroExtraido != null && numeroExtraido.isNotEmpty)
-            ? numeroExtraido
-            : numEnOsm;
-
-        final String nombre = (item['name'] ?? '').toString();
-
-        String direccionFormateada = '';
-        if (calle.isNotEmpty) {
-          direccionFormateada = numFinal.isNotEmpty ? '$calle $numFinal' : calle;
-        } else if (nombre.isNotEmpty) {
-          direccionFormateada = numFinal.isNotEmpty ? '$nombre $numFinal' : nombre;
-        } else {
-          final primero = (item['display_name'] ?? '').toString().split(',').first.trim();
-          direccionFormateada = numFinal.isNotEmpty ? '$primero $numFinal' : primero;
-        }
-
-        return {
-          'display_name': item['display_name']?.toString() ?? '',
-          'direccion': direccionFormateada,
-          'comuna': comuna,
-          'lat': double.tryParse(item['lat']?.toString() ?? '') ?? 0.0,
-          'lon': double.tryParse(item['lon']?.toString() ?? '') ?? 0.0,
-        };
-      }).where((m) => (m['lat'] as double) != 0.0).toList();
-    } catch (e) {
-      debugPrint('--> [Error procesando resultados Nominatim]: $e');
-      return [];
-    }
   }
 
   void _avisoHoraPasada() {
@@ -809,7 +727,10 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            _tituloSeccion('Datos de la actividad'),
+            _tituloSeccion('¿Qué vas a jugar?'),
+            _etiqueta('Deporte'),
+            _selectorDeporte(),
+            const SizedBox(height: 16),
             _etiqueta('Título de la actividad *'),
             TextFormField(
               controller: _tituloCtrl,
@@ -818,7 +739,12 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               textCapitalization: TextCapitalization.sentences,
               validator: (v) => v!.trim().isEmpty ? 'Ingresa un título' : null,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            _etiqueta('Nivel esperado'),
+            _selectorNivel(),
+            const SizedBox(height: 16),
+            _selectorCupos(),
+            const SizedBox(height: 16),
             _etiqueta('Detalles (opcional)'),
             TextFormField(
               controller: _descCtrl,
@@ -826,18 +752,9 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               textCapitalization: TextCapitalization.sentences,
               decoration: _decoracionTexto('Detalles (opcional)', 'Qué llevar, tipo de cancha, reglas...'),
             ),
-            const SizedBox(height: 12),
-            const SizedBox(height: 16),
-            _etiqueta('Deporte'),
-            _selectorDeporte(),
-            const SizedBox(height: 16),
-            _etiqueta('Nivel esperado'),
-            _selectorNivel(),
-            const SizedBox(height: 16),
-            _selectorCupos(),
             const SizedBox(height: 24),
 
-            _tituloSeccion('Cuándo'),
+            _tituloSeccion('¿Cuándo?'),
             Row(
               children: [
                 _campoCuando(
@@ -857,117 +774,51 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             ),
             const SizedBox(height: 24),
 
-            // SECCIÓN: LOCALIZACIÓN DEL RECINTO
-            _tituloSeccion('Dónde'),
-
-            // Botón GPS actual
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              icon: _obteniendoGps
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.my_location, color: AppColors.primary),
-              label: Text(_obteniendoGps ? 'Obteniendo GPS...' : 'Usar mi ubicación actual'),
-              onPressed: _obteniendoGps ? null : _usarUbicacionActual,
-            ),
-            const SizedBox(height: 12),
-
-            // Buscador predictivo sincronizado
-            _etiqueta('Buscar recinto o calle por nombre'),
-            Autocomplete<Map<String, dynamic>>(
-            displayStringForOption: (opt) => opt['direccion'] ?? '',
-            optionsBuilder: (TextEditingValue textVal) async {
-              return await _buscarEnNominatim(textVal.text);
-            },
-            onSelected: (seleccion) {
-              final lat = seleccion['lat'] as double;
-              final lon = seleccion['lon'] as double;
-              final punto = LatLng(lat, lon);
-
-              setState(() {
-                _posicionElegida = punto;
-                _direccionCtrl.text = seleccion['direccion'] ?? '';
-                _comunaCtrl.text = seleccion['comuna'] ?? '';
-                _sincronizarRegion();
-              });
-
-              _mapController.move(punto, 15.5);
-            },
-            fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
-              // Guardar la referencia al controlador para sincronizarlo con el GPS
-              _autocompleteTextCtrl = controller;
-
-              return TextField(
-                controller: controller,
-                focusNode: focusNode,
-                decoration: _decoracionTexto(
-                  'Buscar recinto o calle por nombre',
-                  'Ej: Santa Pilar 11091, Cancha San Miguel...',
-                  prefijo: const Icon(Icons.search),
-                  sufijo: controller.text.isNotEmpty
-                      ? IconButton(
-                          tooltip: 'Borrar',
-                          icon: const Icon(Icons.clear, size: 20),
-                          onPressed: () {
-                            controller.clear();
-                            setState(() {});
-                          },
-                        )
-                      : null,
-                ),
-              );
-            },
-            optionsViewBuilder: (context, onSelected, options) {
-              return Align(
-                alignment: Alignment.topLeft,
-                child: Material(
-                  elevation: 4.0,
-                  borderRadius: BorderRadius.circular(8),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 250, maxWidth: 340),
-                    child: ListView.builder(
-                      padding: EdgeInsets.zero,
-                      shrinkWrap: true,
-                      itemCount: options.length,
-                      itemBuilder: (ctx, index) {
-                        final opt = options.elementAt(index);
-                        final comuna = opt['comuna'] ?? '';
-                        return ListTile(
-                          leading: const Icon(Icons.location_on, color: AppColors.primary),
-                          title: Text(
-                            opt['direccion'],
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                          ),
-                          subtitle: Text(
-                            comuna.isNotEmpty ? '$comuna • ${opt['display_name']}' : opt['display_name'],
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          onTap: () => onSelected(opt),
-                        );
-                      },
+            _tituloSeccion('¿Dónde?'),
+            _tarjetaMapa(),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
+                    icon: _obteniendoGps
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.my_location, color: AppColors.primary),
+                    label: Text(_obteniendoGps ? 'Buscando…' : 'Mi ubicación'),
+                    onPressed: _obteniendoGps ? null : () => _usarUbicacionActual(),
                   ),
                 ),
-              );
-            },
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: const Icon(Icons.edit_location_alt_outlined),
+                    label: const Text('Cambiar punto'),
+                    onPressed: _elegirPuntoEnMapa,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
 
-            // Campos de autocompletado ordenados verticalmente (evita cortes)
-            _etiqueta('Dirección / recinto *'),
+            _etiqueta('Dirección o recinto *'),
             TextFormField(
               controller: _direccionCtrl,
-              readOnly: true,
+              textCapitalization: TextCapitalization.sentences,
+              onChanged: (_) => setState(() {}),
               decoration: _decoracionTexto(
-                'Dirección / Recinto asignado *',
-                '',
+                'Dirección o recinto *',
+                'Ej: Cancha Los Aromos, Av. Matta 123',
                 prefijo: const Icon(Icons.place_outlined, color: AppColors.muted),
               ),
-              validator: (v) => v!.isEmpty ? 'Selecciona una ubicación arriba' : null,
+              validator: (v) => (v == null || v.trim().isEmpty) ? 'Escribe la dirección o el nombre del recinto' : null,
             ),
             const SizedBox(height: 10),
             _etiqueta('Región'),
@@ -1008,69 +859,6 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 if (val != null) setState(() => _comunaCtrl.text = val);
               },
               validator: (v) => (v == null || v.isEmpty) ? 'Elige la comuna' : null,
-            ),
-            const SizedBox(height: 16),
-
-            // Previsualización en Minimapa (MapTiler Streets-v2)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Previsualización en mapa:',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                ),
-                if (_posicionElegida != null)
-                  Text(
-                    '${_posicionElegida!.latitude.toStringAsFixed(4)}, ${_posicionElegida!.longitude.toStringAsFixed(4)}',
-                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Container(
-              height: 200,
-              decoration: BoxDecoration(
-                border: Border.all(color: AppColors.line),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: FlutterMap(
-                mapController: _mapController,
-                options: MapOptions(
-                  initialCenter: _posicionElegida ?? const LatLng(-33.4489, -70.6693),
-                  initialZoom: 14.0,
-                  interactionOptions: const InteractionOptions(
-                    flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag,
-                  ),
-                ),
-                children: [
-                  TileLayer(
-                    urlTemplate: AppConfig.mapTilesUrl,
-                    userAgentPackageName: 'com.example.matchdeportivo',
-                    maxNativeZoom: 19,
-                  ),
-                  if (_posicionElegida != null)
-                    MarkerLayer(
-                      markers: [
-                        Marker(
-                          point: _posicionElegida!,
-                          width: 45,
-                          height: 45,
-                          child: const Icon(Icons.location_on, color: AppColors.primary, size: 45),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: _elegirPuntoEnMapa,
-                icon: const Icon(Icons.edit_location_alt_outlined),
-                label: const Text('Elegir punto de inicio en el mapa'),
-              ),
             ),
             const SizedBox(height: 20),
             _resumen(),
