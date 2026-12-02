@@ -15,6 +15,7 @@ class ApiService {
     baseUrl: baseUrl,
     obtenerToken: getAccessToken,
     alSesionExpirada: _sesionExpirada,
+    renovarSesion: renovarToken,
     // El servidor de pruebas (plan gratis) puede tardar cerca de un minuto en despertar.
     tiempoMaximo: const Duration(seconds: 60),
   );
@@ -22,6 +23,35 @@ class ApiService {
   /// La pantalla principal lo asigna para llevar a la persona al ingreso cuando la
   /// sesión venció (el servidor respondió 401 estando con sesión).
   static void Function()? alSesionExpirada;
+
+  /// Cliente común, para servicios de la app que viven en otros archivos.
+  static ApiClient get cliente => _api;
+
+  /// Pide un access nuevo con el refresh guardado (el servidor entrega también un refresh
+  /// nuevo y anula el anterior). `true` = renovado; `false` = el servidor rechazó el
+  /// refresh (sesión vencida o cerrada); `null` = no se pudo saber (sin conexión, error).
+  static Future<bool?> renovarToken() async {
+    try {
+      final refresh = await _storage.read(key: 'jwt_refresh');
+      if (refresh == null || refresh.isEmpty) return false;
+      final res = await _api.post('/auth/token/refresh/', cuerpo: {'refresh': refresh}, conSesion: false);
+      if (res.statusCode == 200) {
+        final datos = jsonDecode(utf8.decode(res.bodyBytes));
+        final access = datos is Map ? datos['access'] : null;
+        if (access is! String || access.isEmpty) return null;
+        await _storage.write(key: 'jwt_access', value: access);
+        final nuevoRefresh = datos['refresh'];
+        if (nuevoRefresh is String && nuevoRefresh.isNotEmpty) {
+          await _storage.write(key: 'jwt_refresh', value: nuevoRefresh);
+        }
+        return true;
+      }
+      if (res.statusCode == 401) return false;
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   static Future<void> _sesionExpirada() async {
     await logout();
