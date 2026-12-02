@@ -175,7 +175,8 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
       context: context,
       builder: (_) => ResenaActividadDialog(
         actividadId: _actividad['id'],
-        tituloActividad: _actividad['titulo'] ?? 'Partido',
+        tituloActividad: _actividad['titulo'] ?? 'Sin título',
+        deporte: '${_actividad['deporte_display'] ?? _actividad['deporte'] ?? ''}',
       ),
     );
 
