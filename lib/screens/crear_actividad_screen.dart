@@ -10,6 +10,8 @@ import '../services/api_service.dart';
 import '../utils/deporte_icono.dart';
 import '../utils/regiones_chile.dart';
 import '../utils/ubicacion.dart';
+import '../utils/geocodificacion.dart';
+import 'elegir_punto_screen.dart';
 import 'suscripcion_premium_screen.dart';
 
 class CrearActividadScreen extends StatefulWidget {
@@ -181,6 +183,30 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     } finally {
       if (mounted) setState(() => _obteniendoGps = false);
     }
+  }
+
+  // Abre el mapa a pantalla completa para que el organizador ubique el punto de inicio a mano.
+  Future<void> _elegirPuntoEnMapa() async {
+    final u = await Navigator.of(context).push<UbicacionElegida>(
+      MaterialPageRoute(
+        builder: (_) => ElegirPuntoScreen(
+          puntoInicial: _posicionElegida ?? const LatLng(-33.4489, -70.6693),
+          direccionInicial: _direccionCtrl.text.trim(),
+          comunaInicial: _comunaCtrl.text.trim(),
+        ),
+      ),
+    );
+    if (u == null || !mounted) return;
+    setState(() {
+      _posicionElegida = u.punto;
+      if (u.direccion.isNotEmpty) _direccionCtrl.text = u.direccion;
+      if (u.comuna.isNotEmpty) _comunaCtrl.text = u.comuna;
+      _sincronizarRegion();
+      _autocompleteTextCtrl?.text = u.direccion.isNotEmpty
+          ? (u.comuna.isNotEmpty ? '${u.direccion}, ${u.comuna}' : u.direccion)
+          : 'Punto elegido en el mapa';
+    });
+    _mapController.move(u.punto, 16);
   }
 
   // Consulta limpia a OpenStreetMap con manejo seguro de errores
@@ -1035,6 +1061,15 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                       ],
                     ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _elegirPuntoEnMapa,
+                icon: const Icon(Icons.edit_location_alt_outlined),
+                label: const Text('Elegir punto de inicio en el mapa'),
               ),
             ),
             const SizedBox(height: 20),
