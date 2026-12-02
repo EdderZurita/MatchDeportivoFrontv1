@@ -7,8 +7,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
+import '../utils/accion_actividad.dart';
 import '../utils/deporte_icono.dart';
 import '../utils/geo_utils.dart';
+import '../utils/texto_actividad.dart';
 import '../widgets/estados.dart';
 import 'detalle_actividad_screen.dart';
 
@@ -251,9 +253,71 @@ class MapaScreenState extends State<MapaScreen> {
     );
   }
 
+  /// Averigua, al abrir la ficha, si la persona organiza la actividad o ya participa en ella.
+  /// Se consulta cada vez: el mapa vive todo el tiempo y la sesión pudo cambiar desde que arrancó.
+  Future<({bool esOrganizador, String? miEstado, bool conocido})> _resolverMiContexto(
+    Map<String, dynamic> actividad,
+  ) async {
+    final usuario = await ApiService.getUsername();
+    if (mounted && usuario != _miUsuario) setState(() => _miUsuario = usuario);
+    final esOrganizador = usuario != null &&
+        '${actividad['organizador_nombre'] ?? ''}'.toLowerCase() == usuario.toLowerCase();
+    if (esOrganizador) return (esOrganizador: true, miEstado: null, conocido: true);
+
+    final token = await ApiService.getAccessToken();
+    if (token == null || token.isEmpty) return (esOrganizador: false, miEstado: null, conocido: true);
+
+    final mias = await ApiService.getMisInscripcionesOrNull();
+    // Si no se pudo saber, se ofrece lo de siempre; el detalle muestra el estado real.
+    if (mias == null) return (esOrganizador: false, miEstado: null, conocido: true);
+
+    String? estado;
+    for (final a in mias) {
+      if (a is Map && '${a['id']}' == '${actividad['id']}') {
+        estado = a['mi_estado_inscripcion']?.toString();
+        break;
+      }
+    }
+    return (esOrganizador: false, miEstado: estado, conocido: true);
+  }
+
+  Widget _botonAccion(
+    AccionActividad accion,
+    TextoActividad t, {
+    required VoidCallback abrir,
+    required VoidCallback salir,
+  }) {
+    final forma = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+    final estilo = ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(48), shape: forma);
+    return switch (accion) {
+      AccionActividad.cargando => ElevatedButton(
+          onPressed: null,
+          style: estilo,
+          child: const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+        ),
+      AccionActividad.gestionar =>
+        ElevatedButton(onPressed: abrir, style: estilo, child: Text('Gestionar ${t.nombre}')),
+      AccionActividad.salir => OutlinedButton(
+          onPressed: salir,
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+            foregroundColor: AppColors.danger,
+            side: const BorderSide(color: AppColors.danger),
+            shape: forma,
+          ),
+          child: Text('Salir ${t.del} ${t.nombre}'),
+        ),
+      AccionActividad.pendiente =>
+        ElevatedButton(onPressed: null, style: estilo, child: const Text('Solicitud enviada')),
+      AccionActividad.unirme => ElevatedButton(onPressed: abrir, style: estilo, child: const Text('Solicitar unirme')),
+      AccionActividad.ninguna => const SizedBox.shrink(),
+    };
+  }
+
   void _mostrarDetalle(Map<String, dynamic> actividad) {
     final titulo = actividad['titulo'] ?? actividad['nombre'] ?? 'Actividad';
     final deporte = '${actividad['deporte_display'] ?? actividad['deporte'] ?? 'Deporte'}';
+    final t = textoDeActividad(deporte);
     final direccion = '${actividad['direccion'] ?? actividad['ubicacion'] ?? 'Santiago'}';
     final comuna = '${actividad['comuna'] ?? ''}';
     final bool esPremium = actividad['organizador_es_premium'] == true;
@@ -302,6 +366,44 @@ class MapaScreenState extends State<MapaScreen> {
       );
       cargarDatos();
     }
+
+    Future<void> salir(BuildContext ctx) async {
+      final confirmar = await showDialog<bool>(
+        context: ctx,
+        builder: (dctx) => AlertDialog(
+          title: Text('¿Salir ${t.del} ${t.nombre}?'),
+          content: Text('Liberarás tu lugar en ${t.este} ${t.nombre}.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('Volver')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
+              onPressed: () => Navigator.pop(dctx, true),
+              child: const Text('Salir', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        ),
+      );
+      if (confirmar != true) return;
+      final res = await ApiService.abandonarActividad(actividad['id'] as int);
+      if (!mounted) return;
+      if (ctx.mounted) Navigator.pop(ctx);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${res['detail']}'),
+          backgroundColor: res['exito'] == true ? AppColors.primary : AppColors.danger,
+        ),
+      );
+      cargarDatos();
+    }
+
+    // Quién soy respecto de esta actividad: llega unos instantes después de abrir la ficha.
+    final miContexto = ValueNotifier<({bool esOrganizador, String? miEstado, bool conocido})>(
+      (esOrganizador: esMio, miEstado: null, conocido: esMio),
+    );
+    var cerrada = false;
+    _resolverMiContexto(actividad).then((r) {
+      if (!cerrada) miContexto.value = r;
+    });
 
     showModalBottomSheet(
       context: context,
@@ -408,7 +510,7 @@ class MapaScreenState extends State<MapaScreen> {
                     Text(
                       cuposLibres > 0
                           ? '$ocupados de $cuposTot · ${cuposLibres == 1 ? '1 cupo' : '$cuposLibres cupos'}'
-                          : 'Partido lleno',
+                          : '${t.nombreMayus} ${t.lleno}',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
@@ -418,42 +520,54 @@ class MapaScreenState extends State<MapaScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: OutlinedButton(
-                        onPressed: () => abrirDetalle(ctx),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48),
-                          side: const BorderSide(color: AppColors.primaryBorder),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        child: const Text('Ver detalle'),
-                      ),
-                    ),
-                    if (esMio || cuposLibres > 0) ...[
-                      const SizedBox(width: 10),
-                      Expanded(
-                        flex: 3,
-                        child: ElevatedButton(
-                          onPressed: () => abrirDetalle(ctx),
-                          style: ElevatedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(48),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ValueListenableBuilder<({bool esOrganizador, String? miEstado, bool conocido})>(
+                  valueListenable: miContexto,
+                  builder: (_, c, _) {
+                    final accion = accionParaActividad(
+                      esOrganizador: c.esOrganizador,
+                      miEstado: c.miEstado,
+                      cuposLibres: cuposLibres,
+                      estadoConocido: c.conocido,
+                    );
+                    return Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: OutlinedButton(
+                            onPressed: () => abrirDetalle(ctx),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                              side: const BorderSide(color: AppColors.primaryBorder),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            child: const Text('Ver detalle'),
                           ),
-                          child: Text(esMio ? 'Gestionar partido' : 'Solicitar unirme'),
                         ),
-                      ),
-                    ],
-                  ],
+                        if (accion != AccionActividad.ninguna) ...[
+                          const SizedBox(width: 10),
+                          Expanded(
+                            flex: 3,
+                            child: _botonAccion(
+                              accion,
+                              t,
+                              abrir: () => abrirDetalle(ctx),
+                              salir: () => salir(ctx),
+                            ),
+                          ),
+                        ],
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
           ),
         );
       },
-    );
+    ).whenComplete(() {
+      cerrada = true;
+      miContexto.dispose();
+    });
   }
 
   @override
@@ -522,7 +636,7 @@ class MapaScreenState extends State<MapaScreen> {
               height: tamanoMarcador,
               child: Semantics(
                 button: true,
-                label: 'Partido de $deporte. Ver detalle',
+                label: 'Actividad de $deporte. Ver detalle',
                 child: GestureDetector(
                 onTap: () => _mostrarDetalle(item),
                 child: Stack(

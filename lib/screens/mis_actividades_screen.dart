@@ -93,8 +93,8 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('¿Eliminar partido?'),
-        content: const Text('Esta acción cancelará el partido.'),
+        title: const Text('¿Eliminar actividad?'),
+        content: const Text('Esta acción cancelará la actividad.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           ElevatedButton(
@@ -389,7 +389,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
                     minimumSize: const Size.fromHeight(48),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                  child: const Text('Crear partido'),
+                  child: const Text('Crear actividad'),
                 ),
               ),
           ],
@@ -440,13 +440,13 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
       child: items.isEmpty
           ? _buildVistaVacia(
               titulo: _verPasados
-                  ? (esInscripcion ? 'Aún no tienes partidos pasados' : 'Aún no has organizado partidos pasados')
-                  : (esInscripcion ? 'No estás inscrito en ningún partido' : 'Aún no has organizado ningún partido'),
+                  ? (esInscripcion ? 'Aún no tienes actividades pasadas' : 'Aún no has organizado actividades pasadas')
+                  : (esInscripcion ? 'No estás inscrito en ninguna actividad' : 'Aún no has organizado ninguna actividad'),
               mensaje: _verPasados
-                  ? 'Cuando termine un partido aparecerá aquí.'
+                  ? 'Cuando termine una actividad aparecerá aquí.'
                   : (esInscripcion
-                      ? 'Busca un partido cerca de ti y solicita unirte.'
-                      : 'Publica tu primer partido y arma el equipo.'),
+                      ? 'Busca una actividad cerca de ti y solicita unirte.'
+                      : 'Publica tu primera actividad y arma el equipo.'),
               mostrarBotonCrear: !esInscripcion && !_verPasados,
             )
           : ListView.builder(

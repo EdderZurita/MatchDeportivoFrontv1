@@ -870,7 +870,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                   focusNode: _searchFocusNode,
                   autofocus: false,
                   decoration: InputDecoration(
-                    hintText: 'Buscar por comuna o partido...',
+                    hintText: 'Buscar por comuna o actividad...',
                     prefixIcon: const Icon(Icons.search),
                     filled: true,
                     fillColor: Colors.white,
