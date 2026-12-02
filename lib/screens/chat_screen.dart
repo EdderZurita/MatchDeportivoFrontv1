@@ -2,6 +2,7 @@ import 'dart:async';
 import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../services/mensajes_sin_leer.dart';
 import '../utils/deporte_icono.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -41,9 +42,19 @@ class _ChatScreenState extends State<ChatScreen> {
     'Gracias',
   ];
 
+  // Chat de un partido: cuántos mensajes sin leer había al abrir (para el separador) y
+  // dónde va ese separador en la lista.
+  int _nuevosAlAbrir = 0;
+  int? _indiceNuevos;
+
   @override
   void initState() {
     super.initState();
+    final id = widget.actividadId;
+    if (id != null) {
+      _nuevosAlAbrir = MensajesSinLeer.deActividad(id);
+      MensajesSinLeer.marcarLeidosActividadLocal(id);
+    }
     _cargarMensajes(esPrimeraVez: true);
 
     // Polling: consulta mensajes nuevos cada 3 segundos
@@ -57,6 +68,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _timerPolling?.cancel();
     _mensajeCtrl.dispose();
     _scrollCtrl.dispose();
+    if (widget.actividadId != null) MensajesSinLeer.actualizar();
     super.dispose();
   }
 
@@ -72,13 +84,51 @@ class _ChatScreenState extends State<ChatScreen> {
 
     setState(() {
       _mensajes = data;
-      if (esPrimeraVez) _cargandoInicial = false;
+      if (esPrimeraVez) {
+        _cargandoInicial = false;
+        _indiceNuevos = _buscarIndiceNuevos();
+      }
     });
 
     // Baja automáticamente el scroll si llegaron mensajes nuevos
     if (data.length > cantidadPrevia) {
       _bajarScroll();
     }
+  }
+
+  /// Posición del primer mensaje sin leer: se cuentan, desde el final, los mensajes de otras
+  /// personas hasta llegar a los que el servidor dijo que faltaban.
+  int? _buscarIndiceNuevos() {
+    if (_nuevosAlAbrir <= 0) return null;
+    var faltan = _nuevosAlAbrir;
+    for (var i = _mensajes.length - 1; i >= 0; i--) {
+      final emisor = '${_mensajes[i]['emisor_username'] ?? ''}'.toLowerCase();
+      if (emisor == widget.miUsername.toLowerCase()) continue;
+      faltan--;
+      if (faltan == 0) return i;
+    }
+    return null;
+  }
+
+  Widget _separadorNuevos() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          const Expanded(child: Divider(color: AppColors.primaryBorder)),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(color: AppColors.lime, borderRadius: BorderRadius.circular(20)),
+            child: Text(
+              _nuevosAlAbrir == 1 ? '1 mensaje nuevo' : '$_nuevosAlAbrir mensajes nuevos',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primaryDark),
+            ),
+          ),
+          const Expanded(child: Divider(color: AppColors.primaryBorder)),
+        ],
+      ),
+    );
   }
 
   void _bajarScroll() {
@@ -202,7 +252,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     ? ''
                     : '${f.hour.toString().padLeft(2, '0')}:${f.minute.toString().padLeft(2, '0')}';
 
-                return Align(
+                final burbuja = Align(
                   alignment: esMio ? Alignment.centerRight : Alignment.centerLeft,
                   child: Container(
                     margin: const EdgeInsets.symmetric(vertical: 4),
@@ -256,6 +306,11 @@ class _ChatScreenState extends State<ChatScreen> {
                       ],
                     ),
                   ),
+                );
+                if (index != _indiceNuevos) return burbuja;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [_separadorNuevos(), burbuja],
                 );
               },
             ),

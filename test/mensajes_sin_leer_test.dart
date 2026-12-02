@@ -55,6 +55,31 @@ void main() {
     });
   });
 
+  group('chat de partidos', () {
+    tearDown(MensajesSinLeer.limpiar);
+
+    test('parsearSinLeerPartidos lee por_actividad y descarta ceros', () {
+      final r = parsearSinLeerPartidos({
+        'por_actividad': {'12': 3, '7': 0, 'x': 2},
+      });
+      expect(r, {12: 3});
+    });
+
+    test('sin por_actividad devuelve vacío', () {
+      expect(parsearSinLeerPartidos({'total': 1}), isEmpty);
+      expect(parsearSinLeerPartidos(null), isEmpty);
+    });
+
+    test('marcarLeidosActividadLocal quita solo ese partido', () {
+      MensajesSinLeer.porActividad.value = {1: 2, 2: 5};
+      expect(MensajesSinLeer.totalActividades, 7);
+      MensajesSinLeer.marcarLeidosActividadLocal(1);
+      expect(MensajesSinLeer.deActividad(1), 0);
+      expect(MensajesSinLeer.deActividad(2), 5);
+      expect(MensajesSinLeer.totalActividades, 5);
+    });
+  });
+
   group('InsigniaNumero', () {
     Future<void> mostrar(WidgetTester t, int n) =>
         t.pumpWidget(MaterialApp(home: Scaffold(body: Center(child: InsigniaNumero(cantidad: n)))));

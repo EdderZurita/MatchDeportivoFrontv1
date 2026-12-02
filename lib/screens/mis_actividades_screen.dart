@@ -6,7 +6,9 @@ import '../utils/deporte_icono.dart';
 import '../utils/texto_actividad.dart';
 import 'crear_actividad_screen.dart';
 import 'detalle_actividad_screen.dart';
-import '../utils/texto_actividad.dart';
+import 'chat_screen.dart';
+import '../services/mensajes_sin_leer.dart';
+import '../widgets/insignia_numero.dart';
 
 class MisActividadesScreen extends StatefulWidget {
   final String? miUsername;
@@ -136,6 +138,25 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     return '${f.hour.toString().padLeft(2, '0')}:${f.minute.toString().padLeft(2, '0')}';
   }
 
+  Future<void> _abrirChatDe(dynamic act) async {
+    final usuario = await ApiService.getUsername();
+    if (usuario == null || usuario.isEmpty || !mounted) return;
+    final int id = act['id'] as int;
+    MensajesSinLeer.marcarLeidosActividadLocal(id);
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChatScreen(
+          titulo: '${act['titulo'] ?? 'Chat'}',
+          deporte: '${act['deporte_display'] ?? act['deporte'] ?? ''}',
+          miUsername: usuario,
+          actividadId: id,
+        ),
+      ),
+    );
+    MensajesSinLeer.actualizar();
+  }
+
   Widget _buildTarjetaActividad(dynamic act, {required bool esInscripcion}) {
     final bool historica = _esHistorica(act);
     final String deporte = '${act['deporte_display'] ?? act['deporte'] ?? 'Deporte'}';
@@ -147,6 +168,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     final String estadoAct = '${act['estado'] ?? 'ABIERTA'}';
     final bool mostrarAcciones = !esInscripcion && !historica;
     final bool mostrarEvaluar = esInscripcion && historica && miEstado == 'CONFIRMADA';
+    final bool puedeChatear = !historica && (!esInscripcion || miEstado == 'CONFIRMADA');
     final cuando = _textoCuando(act['fecha_hora'], historica: historica, cancelada: estadoAct == 'CANCELADA');
     final femenino = textoDeActividad(deporte).femenino;
     final hora = _horaDe(act['fecha_hora']);
@@ -213,6 +235,29 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
                       ),
                       const SizedBox(width: 8),
                       _pildora(estadoTxt, estadoFondo, estadoColor),
+                      if (puedeChatear) ...[
+                        const SizedBox(width: 12),
+                        InsigniaChatPartido(
+                          actividadId: act['id'] as int,
+                          child: Tooltip(
+                            message: 'Abrir chat',
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => _abrirChatDe(act),
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: AppColors.primaryBorder),
+                                ),
+                                child: const Icon(Icons.chat_bubble_outline, color: AppColors.primary, size: 22),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 3),

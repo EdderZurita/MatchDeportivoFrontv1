@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/mensajes_sin_leer.dart';
 import '../theme/app_theme.dart';
 
 /// Círculo con el número de mensajes nuevos. No ocupa espacio si no hay ninguno.
@@ -32,6 +33,31 @@ class InsigniaNumero extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Pone sobre [child] la insignia con los mensajes sin leer del chat de un partido.
+class InsigniaChatPartido extends StatelessWidget {
+  final int actividadId;
+  final Widget child;
+  final double tamano;
+
+  const InsigniaChatPartido({super.key, required this.actividadId, required this.child, this.tamano = 20});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Map<int, int>>(
+      valueListenable: MensajesSinLeer.porActividad,
+      builder: (context, _, hijo) {
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            child,
+            Positioned(top: -8, right: -8, child: InsigniaNumero(cantidad: MensajesSinLeer.deActividad(actividadId), tamano: tamano)),
+          ],
+        );
+      },
     );
   }
 }
