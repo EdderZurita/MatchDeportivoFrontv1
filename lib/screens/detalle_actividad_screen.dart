@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 import '../widgets/calificar_dialog.dart';
+import '../widgets/opiniones_partido.dart';
 import '../widgets/resena_actividad_dialog.dart';
 import 'crear_actividad_screen.dart';
 import 'chat_screen.dart';
@@ -503,7 +504,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                   ? ElevatedButton(
                       style: estiloPrincipal,
                       onPressed: _abrirDialogoResenaActividad,
-                      child: const Text('Evaluar partido y recinto', style: TextStyle(fontSize: 16)),
+                      child: const Text('Evaluar el partido', style: TextStyle(fontSize: 16)),
                     )
                   : OutlinedButton(
                       style: OutlinedButton.styleFrom(
@@ -1129,6 +1130,14 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                 ),
               );
             }),
+          ],
+          if (esPasada) ...[
+            const SizedBox(height: 22),
+            OpinionesPartido(
+              actividadId: _actividad['id'] as int,
+              total: int.tryParse('${_actividad['resenas_total'] ?? ''}'),
+              promedio: double.tryParse('${_actividad['resenas_promedio'] ?? ''}'),
+            ),
           ],
               ],
             ),
