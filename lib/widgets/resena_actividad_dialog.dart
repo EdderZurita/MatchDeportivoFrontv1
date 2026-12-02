@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/api_service.dart';
+import '../utils/texto_actividad.dart';
 
 class ResenaActividadDialog extends StatefulWidget {
   final int actividadId;
   final String tituloActividad;
+  final String? deporte;
 
   const ResenaActividadDialog({
     super.key,
     required this.actividadId,
     required this.tituloActividad,
+    this.deporte,
   });
 
   @override
@@ -29,15 +32,6 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
 
   Future<void> _enviar() async {
     final comentario = _comentarioCtrl.text.trim();
-    if (comentario.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Por favor, escribe un comentario sobre el partido.'),
-          backgroundColor: AppColors.warning,
-        ),
-      );
-      return;
-    }
 
     setState(() => _enviando = true);
 
@@ -153,6 +147,7 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
         foregroundColor: AppColors.ink,
         side: const BorderSide(color: AppColors.line),
         minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         shape: forma,
         textStyle: estiloTexto,
       ),
@@ -171,8 +166,8 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Evaluar partido',
+            Text(
+              'Evaluar ${textoDeActividad(widget.deporte).nombre}',
               textAlign: TextAlign.center,
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
             ),
@@ -183,8 +178,8 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
               style: const TextStyle(fontSize: 14, color: AppColors.muted),
             ),
             const SizedBox(height: 10),
-            const Text(
-              '¿Cómo estuvo el partido y la organización?',
+            Text(
+              '¿Cómo estuvo ${textoDeActividad(widget.deporte).el} ${textoDeActividad(widget.deporte).nombre} y la organización?',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
@@ -196,7 +191,7 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
               maxLines: 3,
               maxLength: 500,
               decoration: _decoracionCampo(
-                etiqueta: 'Comentario general',
+                etiqueta: 'Comentario (opcional)',
                 sugerencia: 'Ej: Puntualidad, buen ambiente, buena organización...',
               ),
             ),
@@ -207,6 +202,7 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
         Row(
           children: [
             Expanded(
+              flex: 5,
               child: _boton(
                 texto: 'Cancelar',
                 onPressed: _enviando ? null : () => Navigator.pop(context, false),
@@ -214,7 +210,7 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              flex: 2,
+              flex: 6,
               child: _boton(
                 texto: 'Publicar',
                 lleno: true,
