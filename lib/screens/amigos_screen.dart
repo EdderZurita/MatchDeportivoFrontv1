@@ -1082,24 +1082,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
             indicatorColor: AppColors.primary,
             labelStyle: const TextStyle(fontWeight: FontWeight.w800),
             tabs: [
-              Tab(
-                // Globito pequeño sobre la esquina del texto, igual que en la pestaña Cuenta.
-                child: ValueListenableBuilder<Map<int, int>>(
-                  valueListenable: MensajesSinLeer.porAmigo,
-                  builder: (context, _, __) => Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Text('Amigos (${_amigos.length})'),
-                      if (MensajesSinLeer.total > 0)
-                        Positioned(
-                          top: -10,
-                          right: -18,
-                          child: InsigniaNumero(cantidad: MensajesSinLeer.total, tamano: 18),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
+              Tab(text: 'Amigos (${_amigos.length})'),
               Tab(text: 'Solicitudes (${_solicitudesPendientes.length})'),
             ],
           ),
