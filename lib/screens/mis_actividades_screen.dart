@@ -6,6 +6,7 @@ import '../utils/deporte_icono.dart';
 import '../utils/texto_actividad.dart';
 import 'crear_actividad_screen.dart';
 import 'detalle_actividad_screen.dart';
+import '../utils/texto_actividad.dart';
 
 class MisActividadesScreen extends StatefulWidget {
   final String? miUsername;
@@ -117,13 +118,13 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
 
   static const _meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
-  String _textoCuando(String? fechaStr, {required bool historica}) {
+  String _textoCuando(String? fechaStr, {required bool historica, bool cancelada = false}) {
     final f = DateTime.tryParse(fechaStr ?? '')?.toLocal();
     if (f == null) return '';
     final hoy = DateTime.now();
     final h = DateTime(hoy.year, hoy.month, hoy.day);
     final d = DateTime(f.year, f.month, f.day);
-    if (historica) return 'Terminó el ${f.day} ${_meses[f.month - 1]}';
+    if (historica) return '${cancelada ? 'Era el' : 'Terminó el'} ${f.day} ${_meses[f.month - 1]}';
     if (d == h) return 'Hoy';
     if (d == h.add(const Duration(days: 1))) return 'Mañana';
     return '${f.day} ${_meses[f.month - 1]}';
@@ -146,14 +147,17 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     final String estadoAct = '${act['estado'] ?? 'ABIERTA'}';
     final bool mostrarAcciones = !esInscripcion && !historica;
     final bool mostrarEvaluar = esInscripcion && historica && miEstado == 'CONFIRMADA';
-    final cuando = _textoCuando(act['fecha_hora'], historica: historica);
+    final cuando = _textoCuando(act['fecha_hora'], historica: historica, cancelada: estadoAct == 'CANCELADA');
+    final femenino = textoDeActividad(deporte).femenino;
     final hora = _horaDe(act['fecha_hora']);
 
     late String estadoTxt;
     late Color estadoFondo;
     late Color estadoColor;
     if (historica) {
-      estadoTxt = estadoAct == 'CANCELADA' ? 'Cancelado' : 'Realizado';
+      estadoTxt = estadoAct == 'CANCELADA'
+          ? (femenino ? 'Cancelada' : 'Cancelado')
+          : (femenino ? 'Realizada' : 'Realizado');
       estadoFondo = estadoAct == 'CANCELADA' ? const Color(0xFFFBE4E2) : AppColors.line;
       estadoColor = estadoAct == 'CANCELADA' ? AppColors.danger : AppColors.muted;
     } else if (esInscripcion) {
@@ -247,7 +251,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
                         ),
                       ),
                       _pildora(
-                        historica ? '$ocupados jugaron' : '$ocupados de $cuposTotales',
+                        historica ? (ocupados == 1 ? '1 jugó' : '$ocupados jugaron') : '$ocupados de $cuposTotales',
                         const Color(0xFFF0F2EE),
                         AppColors.ink,
                       ),
