@@ -32,7 +32,7 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
     if (comentario.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Por favor, escribe un comentario sobre el partido o recinto.'),
+          content: Text('Por favor, escribe un comentario sobre el partido.'),
           backgroundColor: AppColors.warning,
         ),
       );
@@ -184,7 +184,7 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
             ),
             const SizedBox(height: 10),
             const Text(
-              '¿Cómo estuvo el partido, la organización y el recinto?',
+              '¿Cómo estuvo el partido y la organización?',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
@@ -197,7 +197,7 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
               maxLength: 500,
               decoration: _decoracionCampo(
                 etiqueta: 'Comentario general',
-                sugerencia: 'Ej: Buena cancha, puntualidad, buen ambiente...',
+                sugerencia: 'Ej: Puntualidad, buen ambiente, buena organización...',
               ),
             ),
           ],
