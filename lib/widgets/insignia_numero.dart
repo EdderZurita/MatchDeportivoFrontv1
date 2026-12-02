@@ -52,6 +52,8 @@ class InsigniaChatPartido extends StatelessWidget {
       builder: (context, _, hijo) {
         return Stack(
           clipBehavior: Clip.none,
+          // passthrough: el botón conserva el tamaño que le da su contenedor.
+          fit: StackFit.passthrough,
           children: [
             child,
             Positioned(top: -8, right: -8, child: InsigniaNumero(cantidad: MensajesSinLeer.deActividad(actividadId), tamano: tamano)),
