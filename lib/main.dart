@@ -1160,7 +1160,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _cerrarSesion() async {
-    await ApiService.logout();
+    await ApiService.cerrarSesion();
     setState(() {
       _sesionActiva = null;
       _datosPerfil = null;
