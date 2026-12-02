@@ -297,7 +297,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (token == null || token.isEmpty) {
       scaffoldMessenger.showSnackBar(
         const SnackBar(
-          content: Text('Debes iniciar sesión para publicar un partido.'),
+          content: Text('Debes iniciar sesión para publicar una actividad.'),
           backgroundColor: AppColors.danger,
         ),
       );
@@ -377,7 +377,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           offset: const Offset(0, -14),
           child: Semantics(
             button: true,
-            label: 'Crear partido',
+            label: 'Crear actividad',
             child: GestureDetector(
               onTap: () => _crearPartido(estaLogueado),
               child: Container(

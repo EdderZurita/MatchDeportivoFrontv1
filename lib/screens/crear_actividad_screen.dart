@@ -375,7 +375,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     if (!_formKey.currentState!.validate()) return;
     if (_posicionElegida == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Por favor, indica una ubicación para el partido.')),
+        const SnackBar(content: Text('Por favor, indica una ubicación para la actividad.')),
       );
       return;
     }
@@ -418,7 +418,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     if (respuesta['exito'] == true) {
       Navigator.pop(context, true);
     } else {
-      final String mensajeError = respuesta['detail'] ?? 'No se pudo guardar el partido. Inténtalo de nuevo.';
+      final String mensajeError = respuesta['detail'] ?? 'No se pudo guardar la actividad. Inténtalo de nuevo.';
       final int codigo = respuesta['codigo'] ?? 0;
 
       if (codigo == 403 || mensajeError.contains('límite') || mensajeError.contains('Premium')) {
@@ -682,7 +682,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     final lugar = _direccionCtrl.text.trim().isEmpty
         ? 'Aún sin ubicación'
         : '${_direccionCtrl.text.trim()}${_comunaCtrl.text.trim().isEmpty ? '' : ', ${_comunaCtrl.text.trim()}'}';
-    final titulo = _tituloCtrl.text.trim().isEmpty ? 'Tu partido' : _tituloCtrl.text.trim();
+    final titulo = _tituloCtrl.text.trim().isEmpty ? 'Tu actividad' : _tituloCtrl.text.trim();
     final nivel = _nivel[0] + _nivel.substring(1).toLowerCase();
     return Container(
       padding: const EdgeInsets.all(14),
@@ -747,7 +747,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(esEdicion ? 'Editar partido' : 'Crear partido'),
+        title: Text(esEdicion ? 'Editar actividad' : 'Crear actividad'),
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
@@ -771,7 +771,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                     )
                   : Text(
-                      esEdicion ? 'Actualizar partido' : 'Publicar partido',
+                      esEdicion ? 'Actualizar actividad' : 'Publicar actividad',
                       style: const TextStyle(fontSize: 16),
                     ),
             ),
@@ -783,11 +783,11 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            _tituloSeccion('Datos del partido'),
-            _etiqueta('Título del partido *'),
+            _tituloSeccion('Datos de la actividad'),
+            _etiqueta('Título de la actividad *'),
             TextFormField(
               controller: _tituloCtrl,
-              decoration: _decoracionTexto('Título del partido *', 'Ej: Pichanga 7 vs 7'),
+              decoration: _decoracionTexto('Título de la actividad *', 'Ej: Pichanga 7 vs 7'),
               onChanged: (_) => setState(() {}),
               textCapitalization: TextCapitalization.sentences,
               validator: (v) => v!.trim().isEmpty ? 'Ingresa un título' : null,

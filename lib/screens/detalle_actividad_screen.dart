@@ -7,6 +7,7 @@ import 'crear_actividad_screen.dart';
 import 'chat_screen.dart';
 import 'perfil_amigo_screen.dart';
 import '../utils/deporte_icono.dart';
+import '../utils/texto_actividad.dart';
 
 class DetalleActividadScreen extends StatefulWidget {
   final Map<String, dynamic> actividad;
@@ -46,6 +47,10 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
       _cargando = false;
     });
   }
+
+  /// Cómo se llama esta actividad según su deporte: partido, carrera o actividad.
+  TextoActividad get _t =>
+      textoDeActividad('${_actividad['deporte_display'] ?? _actividad['deporte'] ?? ''}');
 
   bool get _esOrganizador =>
       _miUsuario != null && _actividad['organizador_nombre'] == _miUsuario;
@@ -203,7 +208,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('¿Cancelar solicitud / abandonar?'),
-        content: const Text('Liberarás tu lugar en este partido.'),
+        content: Text('Liberarás tu lugar en ${_t.este} ${_t.nombre}.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Volver')),
           ElevatedButton(
@@ -233,9 +238,9 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
 
   Future<void> _moderarParticipante(int usuarioId, String nombre, String nuevoEstado) async {
     String accionTexto = 'actualizar a este participante';
-    if (nuevoEstado == 'CONFIRMADA') accionTexto = 'aceptar a $nombre en el partido';
+    if (nuevoEstado == 'CONFIRMADA') accionTexto = 'aceptar a $nombre en ${_t.el} ${_t.nombre}';
     if (nuevoEstado == 'RECHAZADA') accionTexto = 'rechazar la solicitud de $nombre';
-    if (nuevoEstado == 'EXPULSADA') accionTexto = 'expulsar a $nombre del partido';
+    if (nuevoEstado == 'EXPULSADA') accionTexto = 'expulsar a $nombre ${_t.del} ${_t.nombre}';
 
     final bool? confirmar = await showDialog<bool>(
       context: context,
@@ -268,7 +273,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
           content: Text(switch (nuevoEstado) {
             'CONFIRMADA' => 'Participante confirmado.',
             'RECHAZADA' => 'Solicitud rechazada.',
-            'EXPULSADA' => 'Participante expulsado del partido.',
+            'EXPULSADA' => 'Participante expulsado ${_t.del} ${_t.nombre}.',
             _ => 'Participante actualizado.',
           }),
           backgroundColor: nuevoEstado == 'CONFIRMADA' ? AppColors.primary : AppColors.warning,
@@ -396,9 +401,9 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppText.cuerpoGrande),
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const Text(
-                          'Quiere unirse al partido',
-                          style: TextStyle(fontSize: 12, color: AppColors.muted),
+                        Text(
+                          'Quiere unirse ${_t.al} ${_t.nombre}',
+                          style: const TextStyle(fontSize: 12, color: AppColors.muted),
                         ),
                       ],
                     ),
@@ -530,7 +535,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
           style: estiloPrincipal,
           onPressed: _abrirChat,
           icon: const Icon(Icons.forum_outlined),
-          label: const Text('Abrir chat del partido', style: TextStyle(fontSize: 16)),
+          label: Text('Abrir chat ${_t.del} ${_t.nombre}', style: const TextStyle(fontSize: 16)),
         ),
       );
     }
@@ -543,7 +548,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
               child: OutlinedButton(
                 style: estiloPeligro,
                 onPressed: _procesandoAccion ? null : _abandonar,
-                child: const Text('Abandonar partido', style: TextStyle(fontSize: 16)),
+                child: Text('Salir ${_t.del} ${_t.nombre}', style: const TextStyle(fontSize: 16)),
               ),
             ),
             const SizedBox(width: 10),
@@ -582,10 +587,10 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
             color: const Color(0xFFFBE4E2),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: const Text(
-            'Fuiste retirado de este partido por el organizador.',
+          child: Text(
+            'Fuiste retirado ${_t.del} ${_t.nombre} por el organizador.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700),
+            style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700),
           ),
         ),
       );
@@ -596,7 +601,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
         ElevatedButton(
           style: estiloPrincipal,
           onPressed: _procesandoAccion ? null : _inscribirme,
-          child: const Text('Solicitar unirme al partido', style: TextStyle(fontSize: 16)),
+          child: Text('Solicitar unirme ${_t.al} ${_t.nombre}', style: const TextStyle(fontSize: 16)),
         ),
       );
     }
@@ -605,7 +610,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
       ElevatedButton(
         style: estiloPrincipal,
         onPressed: null,
-        child: Text(estado == 'LLENA' ? 'Cupos agotados' : 'Partido finalizado', style: const TextStyle(fontSize: 16)),
+        child: Text(estado == 'LLENA' ? 'Cupos agotados' : '${_t.nombreMayus} ${_t.terminado}', style: const TextStyle(fontSize: 16)),
       ),
     );
   }
@@ -658,7 +663,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
           if (_esOrganizador && !esPasada)
             IconButton(
               icon: const Icon(Icons.edit),
-              tooltip: 'Editar partido',
+              tooltip: 'Editar ${_t.nombre}',
               onPressed: () async {
                 final editado = await Navigator.push(
                   context,
@@ -703,9 +708,9 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                       child: IconoDeporte(deporte: deporteTxt, size: 36),
                     ),
                     const SizedBox(width: 12),
-                    const Text(
-                      'Partido',
-                      style: TextStyle(
+                    Text(
+                      _t.nombreMayus,
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 24,
                         height: 1,
@@ -872,8 +877,8 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                   Expanded(
                     child: Text(
                       confirmados.isEmpty
-                          ? 'Este partido ya terminó.'
-                          : 'Partido concluido. Califica a tus compañeros más abajo.',
+                          ? '${_t.esteMayus} ${_t.nombre} ya terminó.'
+                          : '${_t.nombreMayus} ${_t.concluido}. Califica a tus compañeros más abajo.',
                       style: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600),
                     ),
                   ),
@@ -931,10 +936,10 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.line),
               ),
-              child: const Text(
-                'Nadie se inscribió en este partido. Calificar no está disponible.',
+              child: Text(
+                'Nadie se inscribió en ${_t.este} ${_t.nombre}. Calificar no está disponible.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted),
+                style: const TextStyle(color: AppColors.muted),
               ),
             )
           else
