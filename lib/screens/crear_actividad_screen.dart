@@ -1,4 +1,3 @@
-import 'dart:convert';
 import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import '../config/app_config.dart';
@@ -38,6 +37,8 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
   LatLng? _posicionElegida;
   bool _guardando = false;
   bool _obteniendoGps = false;
+  // Si la persona ya eligió el punto a mano, el GPS del arranque no debe pisarlo.
+  bool _puntoManual = false;
   String _regionSel = regionPorDefecto;
 
   final List<Map<String, String>> _deportes = [
@@ -187,7 +188,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
       }
 
       final u = await geocodificarInverso(LatLng(pos.latitude, pos.longitude));
-      if (!mounted) return;
+      if (!mounted || (silencioso && _puntoManual)) return;
       setState(() {
         _posicionElegida = u.punto;
         if (u.direccion.isNotEmpty && (!silencioso || _direccionCtrl.text.trim().isEmpty)) {
@@ -219,6 +220,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     );
     if (u == null || !mounted) return;
     setState(() {
+      _puntoManual = true;
       _posicionElegida = u.punto;
       if (u.direccion.isNotEmpty) _direccionCtrl.text = u.direccion;
       if (u.comuna.isNotEmpty) _comunaCtrl.text = u.comuna;
