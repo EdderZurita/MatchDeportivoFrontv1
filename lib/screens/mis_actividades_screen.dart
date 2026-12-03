@@ -156,7 +156,9 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     final int ocupados = (cuposTotales - cuposDisponibles).clamp(0, cuposTotales).toInt();
     final String? miEstado = act['mi_estado_inscripcion'];
     final String estadoAct = '${act['estado'] ?? 'ABIERTA'}';
-    final bool mostrarAcciones = !esInscripcion && !historica;
+    // Editar y Eliminar solo para quien organiza el partido (el Back también lo exige).
+    final bool esMia = '${act['organizador_nombre'] ?? ''}'.toLowerCase() == (_usuarioActual ?? '').toLowerCase();
+    final bool mostrarAcciones = !esInscripcion && !historica && esMia;
     final bool mostrarEvaluar = esInscripcion && historica && miEstado == 'CONFIRMADA';
     final bool puedeChatear = !historica && (!esInscripcion || miEstado == 'CONFIRMADA');
     final cuando = _textoCuando(act['fecha_hora'], historica: historica, cancelada: estadoAct == 'CANCELADA');
