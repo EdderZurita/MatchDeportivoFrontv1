@@ -18,6 +18,21 @@ class AmistadesApi {
     }
   }
 
+  // Todas mis relaciones (amigos y solicitudes pendientes). null = no se pudo consultar.
+  static Future<List<dynamic>?> getRelacionesOrNull() async {
+    try {
+      final res = await ApiService.cliente.get('/amistades/');
+      if (res.statusCode == 200) {
+        final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+        if (decoded is List) return decoded;
+        if (decoded is Map && decoded['results'] is List) return decoded['results'];
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   static Future<List<dynamic>> getMisAmigos() async => await getMisAmigosOrNull() ?? [];
 
   static Future<List<dynamic>> buscarUsuarios(String query) async {

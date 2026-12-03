@@ -30,12 +30,34 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
   bool _cargando = true;
   bool _procesandoAccion = false;
   String? _miUsuario;
+  // Relación con cada jugador (en minúsculas): 'ACEPTADA' = amigos, 'PENDIENTE' = solicitud enviada o recibida.
+  final Map<String, String> _amistad = {};
 
   @override
   void initState() {
     super.initState();
     _actividad = widget.actividad;
     _recargarDetalles();
+    _cargarAmistades();
+  }
+
+  Future<void> _cargarAmistades() async {
+    final relaciones = await AmistadesApi.getRelacionesOrNull();
+    final yo = (await ApiService.getUsername() ?? '').toLowerCase();
+    if (!mounted || relaciones == null) return;
+    setState(() {
+      _amistad.clear();
+      for (final r in relaciones) {
+        if (r is! Map) continue;
+        final de = '${r['solicitante_username'] ?? ''}'.toLowerCase();
+        final para = '${r['receptor_username'] ?? ''}'.toLowerCase();
+        final otro = de == yo ? para : de;
+        final estado = '${r['estado'] ?? ''}';
+        if (otro.isNotEmpty && (estado == 'ACEPTADA' || estado == 'PENDIENTE')) {
+          _amistad[otro] = estado;
+        }
+      }
+    });
   }
 
   Future<void> _recargarDetalles() async {
@@ -146,6 +168,30 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
     );
   }
 
+  /// Icono según la relación: agregar, solicitud pendiente o ya son amigos.
+  Widget _botonAmistad(String username) {
+    final estado = _amistad[username.toLowerCase()];
+    if (estado == 'ACEPTADA') {
+      return const IconButton(
+        icon: Icon(Icons.how_to_reg, color: AppColors.primary),
+        tooltip: 'Ya son amigos',
+        onPressed: null,
+      );
+    }
+    if (estado == 'PENDIENTE') {
+      return const IconButton(
+        icon: Icon(Icons.hourglass_top, color: AppColors.muted),
+        tooltip: 'Solicitud pendiente',
+        onPressed: null,
+      );
+    }
+    return IconButton(
+      icon: const Icon(Icons.person_add_alt_1, color: AppColors.primary),
+      tooltip: 'Agregar como amigo',
+      onPressed: () => _agregarAmigo(username),
+    );
+  }
+
   /// Después del partido: manda solicitud de amistad a alguien con quien jugaste.
   Future<void> _agregarAmigo(String username) async {
     final res = await AmistadesApi.enviarSolicitudAmistad(username);
@@ -155,6 +201,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
       return;
     }
     final bool exito = res['exito'] == true;
+    if (exito) setState(() => _amistad[username.toLowerCase()] = 'PENDIENTE');
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${res['detail']}'),
@@ -1145,11 +1192,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (esPasada && !soyYo && yoParticipe)
-                        IconButton(
-                          icon: const Icon(Icons.person_add_alt_1, color: AppColors.primary),
-                          tooltip: 'Agregar como amigo',
-                          onPressed: () => _agregarAmigo(nombre),
-                        ),
+                        _botonAmistad(nombre),
                       if (esPasada && !soyYo && yoParticipe)
                         IconButton(
                           icon: const Icon(Icons.star_rate, color: AppColors.premium),

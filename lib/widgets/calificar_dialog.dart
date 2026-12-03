@@ -121,7 +121,8 @@ class _CalificarJugadorDialogState extends State<CalificarJugadorDialog> {
             height: 20,
             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
           )
-        : Text(texto);
+        // Una sola línea: con letra grande del teléfono el texto se achica en vez de partirse.
+        : FittedBox(fit: BoxFit.scaleDown, child: Text(texto, maxLines: 1, softWrap: false));
     const estiloTexto = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
     if (lleno) {
       return FilledButton(
@@ -197,6 +198,7 @@ class _CalificarJugadorDialogState extends State<CalificarJugadorDialog> {
         Row(
           children: [
             Expanded(
+              flex: 5,
               child: _boton(
                 texto: 'Cancelar',
                 onPressed: _enviando ? null : () => Navigator.pop(context, false),
@@ -204,9 +206,9 @@ class _CalificarJugadorDialogState extends State<CalificarJugadorDialog> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              flex: 2,
+              flex: 5,
               child: _boton(
-                texto: 'Enviar calificación',
+                texto: 'Enviar',
                 lleno: true,
                 cargando: _enviando,
                 onPressed: _enviando ? null : _enviar,
