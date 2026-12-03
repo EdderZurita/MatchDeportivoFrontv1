@@ -1172,7 +1172,7 @@ class _LoginScreenState extends State<LoginScreen> {
       'deporte_favorito': _deporteFavorito,
       'nivel_habilidad': _nivelHabilidad,
       'biografia': _biografiaController.text.trim(),
-      if (_fechaNacimiento != null) 'fecha_nacimiento': fechaParaApi(_fechaNacimiento!),
+      'fecha_nacimiento': ?(_fechaNacimiento == null ? null : fechaParaApi(_fechaNacimiento!)),
       'genero': _genero,
       'orientacion': _orientacion,
       'orientacion_visible': _orientacion != null && _orientacionVisible,
