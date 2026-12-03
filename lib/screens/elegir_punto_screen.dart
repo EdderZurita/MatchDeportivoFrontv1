@@ -32,6 +32,7 @@ class _ElegirPuntoScreenState extends State<ElegirPuntoScreen> {
   final MapController _mapController = MapController();
   final TextEditingController _busquedaCtrl = TextEditingController();
   Timer? _debounce;
+  Timer? _debounceTexto;
 
   late LatLng _centro;
   String _direccion = '';
@@ -43,6 +44,10 @@ class _ElegirPuntoScreenState extends State<ElegirPuntoScreen> {
 
   // Evita que una respuesta lenta pise a una más reciente.
   int _ticket = 0;
+  int _ticketTexto = 0;
+
+  // Sugerencias ya pedidas en esta pantalla: no se repite la consulta al borrar y volver a escribir.
+  final Map<String, List<UbicacionElegida>> _cacheSugerencias = {};
 
   @override
   void initState() {
@@ -55,6 +60,7 @@ class _ElegirPuntoScreenState extends State<ElegirPuntoScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _debounceTexto?.cancel();
     _busquedaCtrl.dispose();
     _mapController.dispose();
     super.dispose();
@@ -82,16 +88,55 @@ class _ElegirPuntoScreenState extends State<ElegirPuntoScreen> {
     });
   }
 
+  // Sugerencias mientras escribe: espera 350 ms sin teclear y desde 3 letras.
+  void _alEscribir(String texto) {
+    _debounceTexto?.cancel();
+    final t = texto.trim();
+    if (t.length < 3) {
+      _ticketTexto++;
+      setState(() {
+        _resultados = [];
+        _buscandoTexto = false;
+      });
+      return;
+    }
+    _debounceTexto = Timer(const Duration(milliseconds: 350), () => _pedirSugerencias(t));
+  }
+
+  Future<List<UbicacionElegida>> _sugerencias(String texto) async {
+    final clave = texto.toLowerCase();
+    final guardadas = _cacheSugerencias[clave];
+    if (guardadas != null) return guardadas;
+    final r = await sugerirLugares(texto, cerca: _centro);
+    if (r.isNotEmpty) _cacheSugerencias[clave] = r;
+    return r;
+  }
+
+  Future<void> _pedirSugerencias(String texto) async {
+    final mio = ++_ticketTexto;
+    if (mounted) setState(() => _buscandoTexto = true);
+    final r = await _sugerencias(texto);
+    if (!mounted || mio != _ticketTexto) return;
+    setState(() {
+      _resultados = r;
+      _buscandoTexto = false;
+    });
+  }
+
+  // Enter o flecha: busca igual; si MapTiler no responde, prueba una vez con Nominatim.
   Future<void> _buscar() async {
     final texto = _busquedaCtrl.text.trim();
     if (texto.length < 3) return;
+    _debounceTexto?.cancel();
+    final mio = ++_ticketTexto;
     FocusScope.of(context).unfocus();
     setState(() {
       _buscandoTexto = true;
       _resultados = [];
     });
-    final r = await buscarDirecciones(texto);
-    if (!mounted) return;
+    var r = await _sugerencias(texto);
+    if (r.isEmpty) r = await buscarDirecciones(texto);
+    if (!mounted || mio != _ticketTexto) return;
     setState(() {
       _resultados = r;
       _buscandoTexto = false;
@@ -105,8 +150,11 @@ class _ElegirPuntoScreenState extends State<ElegirPuntoScreen> {
 
   void _irA(UbicacionElegida u) {
     _debounce?.cancel();
+    _debounceTexto?.cancel();
+    _ticketTexto++;
     _ticket++;
     setState(() {
+      _buscandoTexto = false;
       _centro = u.punto;
       _direccion = u.direccion;
       _comuna = u.comuna;
@@ -213,6 +261,7 @@ class _ElegirPuntoScreenState extends State<ElegirPuntoScreen> {
                   child: TextField(
                     controller: _busquedaCtrl,
                     textInputAction: TextInputAction.search,
+                    onChanged: _alEscribir,
                     onSubmitted: (_) => _buscar(),
                     decoration: InputDecoration(
                       hintText: 'Buscar calle, cancha o lugar',
