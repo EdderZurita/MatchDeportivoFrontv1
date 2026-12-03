@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import '../config/app_config.dart';
@@ -11,6 +13,56 @@ import '../utils/ubicacion.dart';
 import '../utils/geocodificacion.dart';
 import 'elegir_punto_screen.dart';
 import 'suscripcion_premium_screen.dart';
+
+/// Borde de "caja" para campos con la etiqueta adentro (estilo relleno de Material, pero con
+/// el contorno completo y redondeado en vez de solo la línea de abajo).
+class _BordeCaja extends UnderlineInputBorder {
+  const _BordeCaja({super.borderSide = const BorderSide()})
+      : super(borderRadius: const BorderRadius.all(Radius.circular(12)));
+
+  @override
+  _BordeCaja copyWith({BorderSide? borderSide, BorderRadius? borderRadius}) =>
+      _BordeCaja(borderSide: borderSide ?? this.borderSide);
+
+  @override
+  ui.Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      ui.Path()..addRRect(borderRadius.toRRect(rect).deflate(borderSide.width));
+
+  @override
+  ui.Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
+      ui.Path()..addRRect(borderRadius.toRRect(rect));
+
+  @override
+  _BordeCaja scale(double t) => _BordeCaja(borderSide: borderSide.scale(t));
+
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) {
+    if (a is _BordeCaja) return _BordeCaja(borderSide: BorderSide.lerp(a.borderSide, borderSide, t));
+    return super.lerpFrom(a, t);
+  }
+
+  @override
+  ShapeBorder? lerpTo(ShapeBorder? b, double t) {
+    if (b is _BordeCaja) return _BordeCaja(borderSide: BorderSide.lerp(borderSide, b.borderSide, t));
+    return super.lerpTo(b, t);
+  }
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    double? gapStart,
+    double gapExtent = 0.0,
+    double gapPercentage = 0.0,
+    TextDirection? textDirection,
+  }) {
+    if (borderSide.style == BorderStyle.none) return;
+    canvas.drawRRect(
+      borderRadius.toRRect(rect).deflate(borderSide.width / 2),
+      borderSide.toPaint(),
+    );
+  }
+}
 
 class CrearActividadScreen extends StatefulWidget {
   final Map<String, dynamic>? actividadExistente;
@@ -94,10 +146,10 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     return GestureDetector(
       onTap: _elegirPuntoEnMapa,
       child: Container(
-        height: 240,
+        height: 170,
         decoration: BoxDecoration(
           border: Border.all(color: AppColors.line),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
@@ -123,8 +175,8 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             const IgnorePointer(
               child: Center(
                 child: Padding(
-                  padding: EdgeInsets.only(bottom: 40),
-                  child: Icon(Icons.location_on, color: AppColors.primary, size: 40),
+                  padding: EdgeInsets.only(bottom: 36),
+                  child: Icon(Icons.location_on, color: AppColors.primary, size: 36),
                 ),
               ),
             ),
@@ -132,7 +184,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               right: 10,
               bottom: 10,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
@@ -144,7 +196,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                     Icon(Icons.touch_app_outlined, size: 16, color: AppColors.primary),
                     SizedBox(width: 4),
                     Text('Toca para cambiar el punto',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.ink)),
                   ],
                 ),
               ),
@@ -410,16 +462,16 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 60),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          constraints: const BoxConstraints(minHeight: 54),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.primaryBorder),
+            border: Border.all(color: AppColors.fieldBorder),
           ),
           child: Row(
             children: [
-              Icon(icono, color: AppColors.primary),
+              Icon(icono, color: AppColors.primary, size: 20),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -427,11 +479,11 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(etiqueta,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.muted)),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.muted)),
                     Text(valor,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink)),
                   ],
                 ),
               ),
@@ -448,21 +500,22 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     if (r != null) _regionSel = r;
   }
 
-  // La etiqueta va sobre el campo (ver _etiqueta), no flotando dentro: `etiqueta` queda
-  // en la firma solo para no tocar todos los usos.
+  // La etiqueta va dentro de la caja, arriba y pequeña (siempre visible, también con el campo vacío).
   InputDecoration _decoracionTexto(String etiqueta, String pista, {Widget? prefijo, Widget? sufijo}) {
-    OutlineInputBorder borde(Color c, [double w = 1]) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: c, width: w),
-        );
+    _BordeCaja borde(Color c, [double w = 1.2]) => _BordeCaja(borderSide: BorderSide(color: c, width: w));
+    const estiloEtiqueta = TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.muted);
     return InputDecoration(
-      hintText: pista,
+      labelText: etiqueta,
+      labelStyle: estiloEtiqueta,
+      floatingLabelStyle: estiloEtiqueta,
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+      hintText: pista.isEmpty ? null : pista,
+      hintStyle: const TextStyle(fontSize: 15, color: AppColors.muted),
       prefixIcon: prefijo,
       suffixIcon: sufijo,
-      alignLabelWithHint: true,
       filled: true,
       fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      contentPadding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       border: borde(AppColors.fieldBorder),
       enabledBorder: borde(AppColors.fieldBorder),
       focusedBorder: borde(AppColors.primary, 1.6),
@@ -491,12 +544,13 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     required bool activo,
     required VoidCallback? onTap,
     required Widget hijo,
+    EdgeInsets padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
   }) {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: padding,
         decoration: BoxDecoration(
           color: activo ? AppColors.primarySoft : Colors.white,
           borderRadius: BorderRadius.circular(12),
@@ -511,30 +565,64 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
   }
 
   Widget _selectorDeporte() {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: _deportes.map((d) {
-        final activo = _deporte == d['val'];
-        return _chipSeleccion(
-          activo: activo,
-          onTap: () => setState(() => _deporte = d['val']!),
-          hijo: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconoDeporte(deporte: d['val'], size: 28),
-              const SizedBox(width: 8),
-              Text(
-                d['label']!,
-                style: TextStyle(
-                  fontWeight: activo ? FontWeight.w800 : FontWeight.w600,
-                  color: activo ? AppColors.primaryDark : AppColors.ink,
-                ),
+    return LayoutBuilder(builder: (context, c) {
+      const espacio = 8.0;
+      final ancho = (c.maxWidth - espacio * 2) / 3;
+      return Wrap(
+        spacing: espacio,
+        runSpacing: espacio,
+        children: _deportes.map((d) {
+          final activo = _deporte == d['val'];
+          return SizedBox(
+            width: ancho,
+            height: 46,
+            child: _chipSeleccion(
+              activo: activo,
+              onTap: () => setState(() => _deporte = d['val']!),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              hijo: Row(
+                children: [
+                  IconoDeporte(deporte: d['val'], size: 28),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      d['label']!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: activo ? FontWeight.w800 : FontWeight.w600,
+                        color: activo ? AppColors.primaryDark : AppColors.ink,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        );
-      }).toList(),
+            ),
+          );
+        }).toList(),
+      );
+    });
+  }
+
+  // Caja con la etiqueta chica adentro, para controles que no son un campo de texto.
+  Widget _cajaConEtiqueta(String etiqueta, Widget hijo) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.fieldBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(etiqueta, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.muted)),
+          const SizedBox(height: 6),
+          hijo,
+        ],
+      ),
     );
   }
 
@@ -547,16 +635,17 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     return Row(
       children: [
         for (int i = 0; i < niveles.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
+          if (i > 0) const SizedBox(width: 6),
           Expanded(
             child: _chipSeleccion(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               activo: _nivel == niveles[i][0],
               onTap: () => setState(() => _nivel = niveles[i][0]),
               hijo: Center(
                 child: Text(
                   niveles[i][1],
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 13,
                     fontWeight: _nivel == niveles[i][0] ? FontWeight.w800 : FontWeight.w600,
                     color: _nivel == niveles[i][0] ? AppColors.primaryDark : AppColors.ink,
                   ),
@@ -574,48 +663,48 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
       customBorder: const CircleBorder(),
       onTap: onTap,
       child: Container(
-        width: 44,
-        height: 44,
+        width: 34,
+        height: 34,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: onTap == null ? AppColors.line : AppColors.primarySoft,
           border: Border.all(color: onTap == null ? AppColors.line : AppColors.primaryBorder),
         ),
-        child: Icon(icono, color: onTap == null ? AppColors.muted : AppColors.primary),
+        child: Icon(icono, size: 20, color: onTap == null ? AppColors.muted : AppColors.primary),
       ),
     );
   }
 
   Widget _selectorCupos() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: AppColors.fieldBorder),
       ),
       child: Row(
         children: [
-          const Icon(Icons.groups_outlined, color: AppColors.primary),
+          const Icon(Icons.groups_outlined, color: AppColors.primary, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('Cupos totales',
-                    style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
-                Text('Contándote a ti · ${(_cupos - 1).clamp(0, 49)} libres para otros',
-                    style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.muted)),
+                Text('Contándote · ${(_cupos - 1).clamp(0, 49)} libres',
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.ink)),
               ],
             ),
           ),
           _botonRedondo(Icons.remove, _cupos > 2 ? () => _cambiarCupos(-1) : null),
           SizedBox(
-            width: 48,
+            width: 40,
             child: Text(
               '$_cupos',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink),
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.ink),
             ),
           ),
           _botonRedondo(Icons.add, _cupos < 50 ? () => _cambiarCupos(1) : null),
@@ -631,7 +720,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     final titulo = _tituloCtrl.text.trim().isEmpty ? 'Tu actividad' : _tituloCtrl.text.trim();
     final nivel = _nivel[0] + _nivel.substring(1).toLowerCase();
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.primaryDark,
         borderRadius: BorderRadius.circular(16),
@@ -640,7 +729,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
             child: IconoDeporte(deporte: _deporte, size: 36),
           ),
@@ -658,7 +747,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                     style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
                 Text('${_textoFecha()} · $_cupos cupos (contándote) · $nivel',
-                    style: const TextStyle(color: Colors.white, fontSize: 14)),
+                    style: const TextStyle(color: Colors.white, fontSize: 13.5)),
                 const SizedBox(height: 2),
                 Text(lugar,
                     maxLines: 2,
@@ -672,17 +761,17 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     );
   }
 
-  Widget _etiqueta(String t) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(t, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.muted)),
-      );
-
   Widget _tituloSeccion(String texto) {
     return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Text(
-        texto,
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
+        texto.toUpperCase(),
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.8,
+          color: AppColors.primary,
+        ),
       ),
     );
   }
@@ -703,10 +792,10 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
+                minimumSize: const Size.fromHeight(48),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
               onPressed: _guardando ? null : _guardar,
@@ -718,7 +807,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                     )
                   : Text(
                       esEdicion ? 'Actualizar actividad' : 'Publicar actividad',
-                      style: const TextStyle(fontSize: 16),
+                      style: const TextStyle(fontSize: 15),
                     ),
             ),
           ),
@@ -730,10 +819,10 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             _tituloSeccion('¿Qué vas a jugar?'),
-            _etiqueta('Deporte'),
             _selectorDeporte(),
-            const SizedBox(height: 16),
-            _etiqueta('Título de la actividad *'),
+            const SizedBox(height: 28),
+
+            _tituloSeccion('Detalles'),
             TextFormField(
               controller: _tituloCtrl,
               decoration: _decoracionTexto('Título de la actividad *', 'Ej: Pichanga 7 vs 7'),
@@ -741,20 +830,19 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               textCapitalization: TextCapitalization.sentences,
               validator: (v) => v!.trim().isEmpty ? 'Ingresa un título' : null,
             ),
-            const SizedBox(height: 16),
-            _etiqueta('Nivel esperado'),
-            _selectorNivel(),
-            const SizedBox(height: 16),
-            _selectorCupos(),
-            const SizedBox(height: 16),
-            _etiqueta('Detalles (opcional)'),
+            const SizedBox(height: 10),
             TextFormField(
               controller: _descCtrl,
+              minLines: 2,
               maxLines: 3,
               textCapitalization: TextCapitalization.sentences,
               decoration: _decoracionTexto('Detalles (opcional)', 'Qué llevar, tipo de cancha, reglas...'),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 10),
+            _cajaConEtiqueta('Nivel esperado', _selectorNivel()),
+            const SizedBox(height: 10),
+            _selectorCupos(),
+            const SizedBox(height: 28),
 
             _tituloSeccion('¿Cuándo?'),
             Row(
@@ -774,7 +862,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 28),
 
             _tituloSeccion('¿Dónde?'),
             _tarjetaMapa(),
@@ -784,12 +872,13 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     icon: _obteniendoGps
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.my_location, color: AppColors.primary),
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.my_location, size: 18, color: AppColors.primary),
                     label: Text(_obteniendoGps ? 'Buscando…' : 'Mi ubicación'),
                     onPressed: _obteniendoGps ? null : () => _usarUbicacionActual(),
                   ),
@@ -798,19 +887,19 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 Expanded(
                   child: FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    icon: const Icon(Icons.edit_location_alt_outlined),
+                    icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
                     label: const Text('Cambiar punto'),
                     onPressed: _elegirPuntoEnMapa,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
 
-            _etiqueta('Dirección o recinto *'),
             TextFormField(
               controller: _direccionCtrl,
               textCapitalization: TextCapitalization.sentences,
@@ -818,51 +907,60 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               decoration: _decoracionTexto(
                 'Dirección o recinto *',
                 'Ej: Cancha Los Aromos, Av. Matta 123',
-                prefijo: const Icon(Icons.place_outlined, color: AppColors.muted),
+                prefijo: const Icon(Icons.place_outlined, size: 20, color: AppColors.muted),
               ),
               validator: (v) => (v == null || v.trim().isEmpty) ? 'Escribe la dirección o el nombre del recinto' : null,
             ),
             const SizedBox(height: 10),
-            _etiqueta('Región'),
-            DropdownButtonFormField<String>(
-              key: ValueKey('region_$_regionSel'),
-              initialValue: _regionSel,
-              isExpanded: true,
-              menuMaxHeight: 360,
-              decoration: _decoracionTexto('Región', '', prefijo: const Icon(Icons.map_outlined, color: AppColors.primary)),
-              items: comunasPorRegion.keys
-                  .map((reg) => DropdownMenuItem(value: reg, child: Text(reg)))
-                  .toList(),
-              onChanged: (val) {
-                if (val != null && val != _regionSel) {
-                  // Al cambiar de región hay que volver a elegir la comuna.
-                  setState(() {
-                    _regionSel = val;
-                    _comunaCtrl.text = '';
-                  });
-                }
-              },
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey('region_$_regionSel'),
+                    initialValue: _regionSel,
+                    isExpanded: true,
+                    menuMaxHeight: 360,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.ink),
+                    decoration: _decoracionTexto('Región', ''),
+                    items: comunasPorRegion.keys
+                        .map((reg) => DropdownMenuItem(value: reg, child: Text(reg, overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (val) {
+                      if (val != null && val != _regionSel) {
+                        // Al cambiar de región hay que volver a elegir la comuna.
+                        setState(() {
+                          _regionSel = val;
+                          _comunaCtrl.text = '';
+                        });
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey('comuna_${_regionSel}_${_comunaCtrl.text}'),
+                    initialValue: (comunasPorRegion[_regionSel] ?? const <String>[]).contains(_comunaCtrl.text)
+                        ? _comunaCtrl.text
+                        : null,
+                    isExpanded: true,
+                    menuMaxHeight: 360,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.ink),
+                    hint: const Text('Elige', style: TextStyle(fontSize: 14, color: AppColors.muted)),
+                    decoration: _decoracionTexto('Comuna *', ''),
+                    items: (comunasPorRegion[_regionSel] ?? const <String>[])
+                        .map((com) => DropdownMenuItem(value: com, child: Text(com, overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (val) {
+                      if (val != null) setState(() => _comunaCtrl.text = val);
+                    },
+                    validator: (v) => (v == null || v.isEmpty) ? 'Elige la comuna' : null,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
-            _etiqueta('Comuna *'),
-            DropdownButtonFormField<String>(
-              key: ValueKey('comuna_${_regionSel}_${_comunaCtrl.text}'),
-              initialValue: (comunasPorRegion[_regionSel] ?? const <String>[]).contains(_comunaCtrl.text)
-                  ? _comunaCtrl.text
-                  : null,
-              isExpanded: true,
-              menuMaxHeight: 360,
-              hint: const Text('Elige la comuna'),
-              decoration: _decoracionTexto('Comuna', '', prefijo: const Icon(Icons.location_city_outlined, color: AppColors.primary)),
-              items: (comunasPorRegion[_regionSel] ?? const <String>[])
-                  .map((com) => DropdownMenuItem(value: com, child: Text(com)))
-                  .toList(),
-              onChanged: (val) {
-                if (val != null) setState(() => _comunaCtrl.text = val);
-              },
-              validator: (v) => (v == null || v.isEmpty) ? 'Elige la comuna' : null,
-            ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 28),
             _resumen(),
           ],
         ),
