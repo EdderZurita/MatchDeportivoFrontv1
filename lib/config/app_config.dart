@@ -15,12 +15,14 @@ class AppConfig {
     defaultValue: 'https://matchdeportivo-back-staging.onrender.com/api',
   );
 
-  /// Llave de MapTiler. Por defecto usa la llave actual de pruebas.
+  /// Llave de MapTiler. Por defecto usa la llave de pruebas (creada el 03-dic-2026, sin restricciones
+  /// en el panel hasta después de la presentación); así `flutter run` y `flutter build apk` funcionan
+  /// sin `--dart-define`.
   /// Antes de producción: crear una llave nueva, restringirla en el panel
   /// de MapTiler y pasarla con --dart-define=MAPTILER_KEY=...
   static const String mapTilerKey = String.fromEnvironment(
     'MAPTILER_KEY',
-    defaultValue: 'e4xPAyc5rrsbCKddop5Z',
+    defaultValue: 'BrZ2GiU2Z6jzwXtQGrI3',
   );
 
   /// Enlace de descarga de la app que se incluye al invitar amigos.
