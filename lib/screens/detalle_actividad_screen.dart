@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 import '../services/actividades_api.dart';
+import '../services/amistades_api.dart';
+import '../widgets/aviso_limite_amigos.dart';
 import '../widgets/calificar_dialog.dart';
 import '../widgets/opiniones_partido.dart';
 import '../widgets/resena_actividad_dialog.dart';
@@ -140,6 +142,23 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
           username: username,
           miUsername: _miUsuario ?? '',
         ),
+      ),
+    );
+  }
+
+  /// Después del partido: manda solicitud de amistad a alguien con quien jugaste.
+  Future<void> _agregarAmigo(String username) async {
+    final res = await AmistadesApi.enviarSolicitudAmistad(username);
+    if (!mounted) return;
+    if (res['codigo'] == 'limite_amigos') {
+      await mostrarAvisoLimiteAmigos(context);
+      return;
+    }
+    final bool exito = res['exito'] == true;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${res['detail']}'),
+        backgroundColor: exito ? AppColors.primary : AppColors.danger,
       ),
     );
   }
@@ -1019,7 +1038,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
             const SizedBox(height: 4),
             Text(
               esPasada
-                  ? 'Toca la estrella para calificar a tus compañeros de juego'
+                  ? 'Toca la estrella para calificar a tus compañeros de juego, o el icono de persona para agregarlos como amigos'
                   : 'Toca a un jugador para ver su perfil e historial deportivo',
               style: const TextStyle(fontSize: 12, color: AppColors.muted),
             ),
@@ -1125,6 +1144,12 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (esPasada && !soyYo && yoParticipe)
+                        IconButton(
+                          icon: const Icon(Icons.person_add_alt_1, color: AppColors.primary),
+                          tooltip: 'Agregar como amigo',
+                          onPressed: () => _agregarAmigo(nombre),
+                        ),
                       if (esPasada && !soyYo && yoParticipe)
                         IconButton(
                           icon: const Icon(Icons.star_rate, color: AppColors.premium),

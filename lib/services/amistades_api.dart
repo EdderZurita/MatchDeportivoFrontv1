@@ -39,13 +39,16 @@ class AmistadesApi {
       final res = await ApiService.cliente.post('/amistades/enviar-solicitud/', cuerpo: {'username': username});
       final exito = res.statusCode == 200 || res.statusCode == 201;
       String detail = ApiService.mensajeDeError(res, 'No se pudo enviar la solicitud. Inténtalo de nuevo.');
-      if (exito) {
-        try {
-          final decoded = jsonDecode(utf8.decode(res.bodyBytes));
-          if (decoded is Map && decoded['detail'] is String) detail = decoded['detail'] as String;
-        } catch (_) {}
-      }
-      return {'exito': exito, 'detail': detail};
+      String? codigo;
+      try {
+        final decoded = jsonDecode(utf8.decode(res.bodyBytes));
+        if (decoded is Map) {
+          if (decoded['code'] is String) codigo = decoded['code'] as String;
+          if (exito && decoded['detail'] is String) detail = decoded['detail'] as String;
+        }
+      } catch (_) {}
+      // `codigo` = 'limite_amigos' cuando la cuenta gratuita ya tiene 5 amigos.
+      return {'exito': exito, 'detail': detail, 'codigo': codigo};
     } catch (_) {
       return {'exito': false, 'detail': ApiService.sinConexion};
     }
