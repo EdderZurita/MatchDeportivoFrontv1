@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import '../theme/app_theme.dart';
@@ -97,6 +98,12 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
   // Última dirección que salió del mapa o del GPS (o la que ya traía el partido al editarlo).
   // Si el texto del campo es distinto, esa dirección fue escrita a mano y el pin no se movió.
   String _direccionUbicada = '';
+
+  // Sugerencias de lugares bajo el campo Dirección: 350 ms sin teclear y desde 3 letras.
+  Timer? _debounceDireccion;
+  int _ticketDireccion = 0;
+  List<UbicacionElegida> _sugerenciasDireccion = [];
+  final Map<String, List<UbicacionElegida>> _cacheSugerencias = {};
   String _regionSel = regionPorDefecto;
 
   final List<Map<String, String>> _deportes = [
@@ -141,6 +148,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
 
   @override
   void dispose() {
+    _debounceDireccion?.cancel();
     _tituloCtrl.dispose();
     _descCtrl.dispose();
     _direccionCtrl.dispose();
@@ -282,6 +290,50 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     );
     if (u == null || !mounted) return;
     setState(() {
+      _puntoManual = true;
+      _posicionElegida = u.punto;
+      if (u.direccion.isNotEmpty) {
+        _direccionCtrl.text = u.direccion;
+        _direccionUbicada = u.direccion.trim();
+      }
+      if (u.comuna.isNotEmpty) _comunaCtrl.text = u.comuna;
+      _sincronizarRegion();
+    });
+    _mapController.move(u.punto, 16);
+  }
+
+  // Se llama solo cuando la persona escribe en el campo (no cuando lo rellenan el mapa o el GPS).
+  void _alEscribirDireccion(String texto) {
+    setState(() {});
+    _debounceDireccion?.cancel();
+    final t = texto.trim();
+    if (t.length < 3) {
+      _ticketDireccion++;
+      if (_sugerenciasDireccion.isNotEmpty) setState(() => _sugerenciasDireccion = []);
+      return;
+    }
+    _debounceDireccion = Timer(const Duration(milliseconds: 350), () => _pedirSugerenciasDireccion(t));
+  }
+
+  Future<void> _pedirSugerenciasDireccion(String texto) async {
+    final mio = ++_ticketDireccion;
+    final clave = texto.toLowerCase();
+    var r = _cacheSugerencias[clave];
+    if (r == null) {
+      r = await sugerirLugares(texto, cerca: _posicionElegida);
+      if (r.isNotEmpty) _cacheSugerencias[clave] = r;
+    }
+    if (!mounted || mio != _ticketDireccion) return;
+    setState(() => _sugerenciasDireccion = r!);
+  }
+
+  // Elegir una sugerencia mueve el pin y rellena dirección, comuna y región.
+  void _elegirSugerenciaDireccion(UbicacionElegida u) {
+    _debounceDireccion?.cancel();
+    _ticketDireccion++;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _sugerenciasDireccion = [];
       _puntoManual = true;
       _posicionElegida = u.punto;
       if (u.direccion.isNotEmpty) {
@@ -1005,7 +1057,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
             TextFormField(
               controller: _direccionCtrl,
               textCapitalization: TextCapitalization.sentences,
-              onChanged: (_) => setState(() {}),
+              onChanged: _alEscribirDireccion,
               decoration: _decoracionTexto(
                 'Dirección o recinto *',
                 'Ej: Cancha Los Aromos, Av. Matta 123',
@@ -1013,7 +1065,35 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               ),
               validator: (v) => (v == null || v.trim().isEmpty) ? 'Escribe la dirección o el nombre del recinto' : null,
             ),
-            if (_direccionSinUbicar)
+            if (_sugerenciasDireccion.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.only(top: 6),
+                constraints: const BoxConstraints(maxHeight: 240),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.line),
+                  boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6)],
+                ),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  itemCount: _sugerenciasDireccion.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (_, i) {
+                    final r = _sugerenciasDireccion[i];
+                    return ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.place_outlined, color: AppColors.primary),
+                      title: Text(r.direccion.isEmpty ? 'Punto en el mapa' : r.direccion,
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: r.comuna.isEmpty ? null : Text(r.comuna),
+                      onTap: () => _elegirSugerenciaDireccion(r),
+                    );
+                  },
+                ),
+              ),
+            if (_direccionSinUbicar && _sugerenciasDireccion.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Row(
