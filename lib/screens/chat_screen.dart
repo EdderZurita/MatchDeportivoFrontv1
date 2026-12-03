@@ -1,6 +1,7 @@
 import 'dart:async';
 import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import '../services/actividades_api.dart';
 import '../services/api_service.dart';
 import '../services/chat_api.dart';
 import '../services/mensajes_sin_leer.dart';
@@ -48,6 +49,13 @@ class _ChatScreenState extends State<ChatScreen> {
   int _nuevosAlAbrir = 0;
   int? _indiceNuevos;
 
+  // Chat de un partido: se cierra (solo lectura) al cancelar la actividad o 24 horas después
+  // del partido. Mientras no sepamos, se trata como abierto: el servidor decide al enviar.
+  bool _chatAbierto = true;
+  bool _actividadCancelada = false;
+  DateTime? _cierraEn;
+  DateTime? _inicioPartido;
+
   @override
   void initState() {
     super.initState();
@@ -57,6 +65,7 @@ class _ChatScreenState extends State<ChatScreen> {
       MensajesSinLeer.marcarLeidosActividadLocal(id);
     }
     _cargarMensajes(esPrimeraVez: true);
+    _cargarEstadoDelChat();
 
     // Polling: consulta mensajes nuevos cada 3 segundos
     _timerPolling = Timer.periodic(const Duration(seconds: 3), (_) {
@@ -71,6 +80,93 @@ class _ChatScreenState extends State<ChatScreen> {
     _scrollCtrl.dispose();
     if (widget.actividadId != null) MensajesSinLeer.actualizar();
     super.dispose();
+  }
+
+  Future<void> _cargarEstadoDelChat() async {
+    final id = widget.actividadId;
+    if (id == null) return;
+    final act = await ActividadesApi.getDetalleActividad(id);
+    if (!mounted || act == null) return;
+    setState(() {
+      _chatAbierto = act['chat_abierto'] != false;
+      _actividadCancelada = '${act['estado'] ?? ''}'.toUpperCase() == 'CANCELADA';
+      _cierraEn = DateTime.tryParse('${act['chat_cierra_en'] ?? ''}')?.toLocal();
+      _inicioPartido = DateTime.tryParse('${act['fecha_hora'] ?? ''}')?.toLocal();
+    });
+  }
+
+  /// El chat de un partido sigue escribible solo si el servidor lo dijo y la ventana no venció.
+  bool get _puedeEscribir {
+    if (widget.actividadId == null) return true;
+    if (!_chatAbierto) return false;
+    final cierra = _cierraEn;
+    return cierra == null || DateTime.now().isBefore(cierra);
+  }
+
+  String _cuandoCierra(DateTime fecha) {
+    final ahora = DateTime.now();
+    final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+    final dia = DateTime(fecha.year, fecha.month, fecha.day);
+    final hora = '${fecha.hour.toString().padLeft(2, '0')}:${fecha.minute.toString().padLeft(2, '0')}';
+    final diferencia = dia.difference(hoy).inDays;
+    if (diferencia <= 0) return 'hoy a las $hora';
+    if (diferencia == 1) return 'mañana a las $hora';
+    return 'el ${fecha.day.toString().padLeft(2, '0')}/${fecha.month.toString().padLeft(2, '0')} a las $hora';
+  }
+
+  Widget _aviso({required bool cerrado, required String titulo, required String texto}) {
+    final Color fondo = cerrado ? const Color(0xFFECEFE8) : const Color(0xFFFFF8E1);
+    final Color borde = cerrado ? const Color(0xFFD5DAD2) : const Color(0xFFF2C94C);
+    final Color color = cerrado ? const Color(0xFF3F4F45) : const Color(0xFF6B5A1E);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: fondo,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borde),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(cerrado ? Icons.lock_outline : Icons.schedule, size: 20, color: color),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(titulo, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: color)),
+                const SizedBox(height: 2),
+                Text(texto, style: TextStyle(fontSize: 13.5, height: 1.3, color: color)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget? _avisoDelChat() {
+    if (widget.actividadId == null) return null;
+    if (!_puedeEscribir) {
+      return _aviso(
+        cerrado: true,
+        titulo: _actividadCancelada ? 'Actividad cancelada' : 'Chat cerrado',
+        texto: _actividadCancelada
+            ? 'El chat quedó en solo lectura. Puedes consultar lo que se escribió, pero no enviar mensajes nuevos.'
+            : 'Puedes leer el historial, pero ya no se pueden enviar mensajes. Para seguir hablando, agrega a las personas como amigos.',
+      );
+    }
+    final cierra = _cierraEn;
+    final inicio = _inicioPartido;
+    if (cierra != null && inicio != null && DateTime.now().isAfter(inicio)) {
+      return _aviso(
+        cerrado: false,
+        titulo: 'El partido ya pasó',
+        texto: 'Puedes escribir ${_cuandoCierra(cierra)}. Después el chat quedará solo de lectura.',
+      );
+    }
+    return null;
   }
 
   Future<void> _cargarMensajes({bool esPrimeraVez = false}) async {
@@ -146,7 +242,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _enviar() async {
     final texto = _mensajeCtrl.text.trim();
-    if (texto.isEmpty || _enviando) return;
+    if (texto.isEmpty || _enviando || !_puedeEscribir) return;
 
     setState(() => _enviando = true);
     _mensajeCtrl.clear();
@@ -163,6 +259,8 @@ class _ChatScreenState extends State<ChatScreen> {
         await _cargarMensajes();
         _bajarScroll();
       } else {
+        // Si el servidor cerró el chat mientras escribías, se actualiza el aviso.
+        _cargarEstadoDelChat();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(ApiService.ultimoError ?? 'No se pudo enviar el mensaje.'),
@@ -316,7 +414,7 @@ class _ChatScreenState extends State<ChatScreen> {
               },
             ),
           ),
-          if (widget.actividadId != null)
+          if (widget.actividadId != null && _puedeEscribir)
             SizedBox(
               height: 46,
               child: ListView.separated(
@@ -353,6 +451,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 },
               ),
             ),
+          if (_avisoDelChat() case final aviso?) aviso,
           SafeArea(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -365,9 +464,10 @@ class _ChatScreenState extends State<ChatScreen> {
                   Expanded(
                     child: TextField(
                       controller: _mensajeCtrl,
+                      enabled: _puedeEscribir,
                       textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(
-                        hintText: 'Escribe un mensaje...',
+                        hintText: _puedeEscribir ? 'Escribe un mensaje...' : 'Chat cerrado',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(24),
                           borderSide: BorderSide.none,
@@ -381,11 +481,11 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                   const SizedBox(width: 6),
                   Material(
-                    color: AppColors.primary,
+                    color: _puedeEscribir ? AppColors.primary : const Color(0xFFC9D0C7),
                     shape: const CircleBorder(),
                     child: InkWell(
                       customBorder: const CircleBorder(),
-                      onTap: _enviando ? null : _enviar,
+                      onTap: (_enviando || !_puedeEscribir) ? null : _enviar,
                       child: SizedBox(
                         width: 48,
                         height: 48,
