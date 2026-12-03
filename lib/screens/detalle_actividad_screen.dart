@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/api_service.dart';
+import '../services/actividades_api.dart';
 import '../widgets/calificar_dialog.dart';
 import '../widgets/opiniones_partido.dart';
 import '../widgets/resena_actividad_dialog.dart';
@@ -38,8 +39,8 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
   Future<void> _recargarDetalles() async {
     setState(() => _cargando = true);
     final user = await ApiService.getUsername();
-    final datosFrescos = await ApiService.getDetalleActividad(_actividad['id']);
-    final inscritos = await ApiService.getParticipantesActividad(_actividad['id']);
+    final datosFrescos = await ActividadesApi.getDetalleActividad(_actividad['id']);
+    final inscritos = await ActividadesApi.getParticipantesActividad(_actividad['id']);
 
     if (!mounted) return;
     setState(() {
@@ -159,7 +160,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
 
   // RF-27: Apertura y validación previa de reseña general
   Future<void> _abrirDialogoResenaActividad() async {
-    final res = await ApiService.getMiResenaActividad(_actividad['id']);
+    final res = await ActividadesApi.getMiResenaActividad(_actividad['id']);
     if (!mounted) return;
 
     if (res['existe'] == true) {
@@ -188,7 +189,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
 
   Future<void> _inscribirme() async {
     setState(() => _procesandoAccion = true);
-    final res = await ApiService.inscribirseActividad(_actividad['id']);
+    final res = await ActividadesApi.inscribirseActividad(_actividad['id']);
     setState(() => _procesandoAccion = false);
 
     if (!mounted) return;
@@ -226,7 +227,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
     if (confirmar != true) return;
 
     setState(() => _procesandoAccion = true);
-    final res = await ApiService.abandonarActividad(_actividad['id']);
+    final res = await ActividadesApi.abandonarActividad(_actividad['id']);
     setState(() => _procesandoAccion = false);
 
     if (!mounted) return;
@@ -266,7 +267,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
     if (confirmar != true) return;
 
     setState(() => _procesandoAccion = true);
-    final exito = await ApiService.gestionarParticipante(_actividad['id'], usuarioId, nuevoEstado);
+    final exito = await ActividadesApi.gestionarParticipante(_actividad['id'], usuarioId, nuevoEstado);
     setState(() => _procesandoAccion = false);
 
     if (!mounted) return;

@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'api_service.dart';
+import 'chat_api.dart';
 
 /// Convierte la respuesta de `GET /mensajes/sin-leer/` en {id del amigo: cantidad}.
 /// Ignora entradas mal formadas y cantidades en cero.
@@ -50,7 +50,7 @@ class MensajesSinLeer {
 
   /// Consulta al servidor. Si no se puede (sin conexión), deja lo último que se sabía.
   static Future<void> actualizar() async {
-    final datos = await ApiService.getMensajesSinLeer();
+    final datos = await ChatApi.getMensajesSinLeer();
     if (datos == null) return;
     porAmigo.value = parsearSinLeer(datos);
     porActividad.value = parsearSinLeerPartidos(datos);

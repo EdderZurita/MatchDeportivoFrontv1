@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widgets/estados.dart';
 import '../services/api_service.dart';
+import '../services/actividades_api.dart';
 import '../utils/deporte_icono.dart';
 import '../utils/texto_actividad.dart';
 import 'crear_actividad_screen.dart';
@@ -54,8 +55,8 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
       }
 
       final resultados = await Future.wait([
-        ApiService.getMisActividadesOrNull(),
-        ApiService.getMisInscripcionesOrNull(),
+        ActividadesApi.getMisActividadesOrNull(),
+        ActividadesApi.getMisInscripcionesOrNull(),
       ]);
 
       if (mounted) {
@@ -111,7 +112,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     );
 
     if (confirmar == true) {
-      final exito = await ApiService.eliminarActividad(id);
+      final exito = await ActividadesApi.eliminarActividad(id);
       if (exito) {
         _cargarTodo();
       }

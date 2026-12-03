@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import '../services/api_service.dart';
+import '../services/actividades_api.dart';
 
 class CalificarJugadorDialog extends StatefulWidget {
   final int actividadId;
@@ -31,7 +31,7 @@ class _CalificarJugadorDialogState extends State<CalificarJugadorDialog> {
 
   Future<void> _enviar() async {
     setState(() => _enviando = true);
-    final res = await ApiService.calificarJugador(
+    final res = await ActividadesApi.calificarJugador(
       actividadId: widget.actividadId,
       evaluadoId: widget.usuarioId,
       puntuacion: _estrellas,

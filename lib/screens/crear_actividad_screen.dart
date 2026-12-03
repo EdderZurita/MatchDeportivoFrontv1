@@ -6,7 +6,7 @@ import '../config/app_config.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
-import '../services/api_service.dart';
+import '../services/actividades_api.dart';
 import '../utils/deporte_icono.dart';
 import '../utils/regiones_chile.dart';
 import '../utils/ubicacion.dart';
@@ -406,8 +406,8 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
 
     final esEdicion = widget.actividadExistente != null;
     final Map<String, dynamic> respuesta = esEdicion
-        ? await ApiService.editarActividadConDetalle(widget.actividadExistente!['id'], payload)
-        : await ApiService.crearActividadConDetalle(payload);
+        ? await ActividadesApi.editarActividadConDetalle(widget.actividadExistente!['id'], payload)
+        : await ActividadesApi.crearActividadConDetalle(payload);
 
     setState(() => _guardando = false);
 
