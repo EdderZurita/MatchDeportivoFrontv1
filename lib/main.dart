@@ -1780,7 +1780,7 @@ class _LoginScreenState extends State<LoginScreen> {
             colorIcono: esPremium ? AppColors.ink : AppColors.primary,
             titulo: esPremium ? 'Membresía Premium activa' : 'MatchDeportivo Premium',
             subtitulo: esPremium
-                ? 'Gestionar plan y facturación con Flow'
+                ? 'Gestionar tu plan'
                 : 'Partidos ilimitados y filtros por \$4.990/mes',
             destacada: true,
             colorSubtitulo: esPremium ? const Color(0xFF6B5A1E) : null,
