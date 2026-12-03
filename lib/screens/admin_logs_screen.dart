@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../services/api_service.dart';
+import '../services/admin_api.dart';
 
 class AdminLogsScreen extends StatefulWidget {
   const AdminLogsScreen({super.key});
@@ -21,7 +21,7 @@ class _AdminLogsScreenState extends State<AdminLogsScreen> {
 
   Future<void> _cargarLogs() async {
     setState(() => _cargando = true);
-    final data = await ApiService.getLogsSistema(nivel: _filtroNivel);
+    final data = await AdminApi.getLogsSistema(nivel: _filtroNivel);
     if (!mounted) return;
     setState(() {
       _logs = data;

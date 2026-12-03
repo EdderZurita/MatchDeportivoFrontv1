@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../services/api_service.dart';
+import '../services/actividades_api.dart';
 import '../theme/app_theme.dart';
 
 /// Opiniones que dejaron los jugadores de un partido ya terminado: promedio, cantidad y
@@ -50,7 +50,7 @@ class _OpinionesPartidoState extends State<OpinionesPartido> {
   }
 
   Future<void> _descargar() async {
-    final cargar = widget.cargar ?? ApiService.getResenasActividad;
+    final cargar = widget.cargar ?? ActividadesApi.getResenasActividad;
     final lista = await cargar(widget.actividadId);
     if (!mounted) return;
     setState(() => _resenas = lista);

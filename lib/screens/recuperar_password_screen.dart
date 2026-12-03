@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import '../services/api_service.dart';
+import '../services/cuenta_api.dart';
 
 class RecuperarPasswordScreen extends StatefulWidget {
   const RecuperarPasswordScreen({super.key});
@@ -34,7 +34,7 @@ class _RecuperarPasswordScreenState extends State<RecuperarPasswordScreen> {
       _mensaje = null;
     });
 
-    final res = await ApiService.solicitarCodigoRecuperacion(email);
+    final res = await CuentaApi.solicitarCodigoRecuperacion(email);
 
     setState(() {
       _cargando = false;
@@ -71,7 +71,7 @@ class _RecuperarPasswordScreenState extends State<RecuperarPasswordScreen> {
       _mensaje = null;
     });
 
-    final res = await ApiService.restablecerPassword(
+    final res = await CuentaApi.restablecerPassword(
       email: _emailCtrl.text.trim(),
       codigo: codigo,
       nuevaPassword: nuevaClave,

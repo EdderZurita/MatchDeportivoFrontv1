@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../utils/perfil_opciones.dart';
-import '../services/api_service.dart';
+import '../services/amistades_api.dart';
 import '../utils/deporte_icono.dart';
 import 'chat_screen.dart';
 import '../services/mensajes_sin_leer.dart';
@@ -45,8 +45,8 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
   Future<void> _cargarDatos() async {
     setState(() => _cargando = true);
     final resultados = await Future.wait([
-      ApiService.getPerfilUsuario(widget.usuarioId),
-      ApiService.getHistorialUsuario(widget.usuarioId),
+      AmistadesApi.getPerfilUsuario(widget.usuarioId),
+      AmistadesApi.getHistorialUsuario(widget.usuarioId),
     ]);
 
     if (!mounted) return;
@@ -158,7 +158,7 @@ class _PerfilAmigoScreenState extends State<PerfilAmigoScreen> {
         return;
     }
     setState(() => _enviandoSolicitud = true);
-    final res = await ApiService.enviarSolicitudAmistad(widget.username);
+    final res = await AmistadesApi.enviarSolicitudAmistad(widget.username);
     if (!mounted) return;
     setState(() {
       _enviandoSolicitud = false;
