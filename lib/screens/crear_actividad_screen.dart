@@ -348,8 +348,6 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     setState(() => _fechaFin = fin);
   }
 
-  void _fijarDuracion(Duration d) => setState(() => _fechaFin = _fechaHora.add(d));
-
   String _textoDuracion() {
     final m = _fechaFin.difference(_fechaHora).inMinutes;
     final h = m ~/ 60;
@@ -516,44 +514,12 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
 
   // Aviso bajo los campos: duración, y el día de término si pasa de medianoche.
   String _resumenDuracion() {
+    if (!_duracionValida) return 'Dura ${_textoDuracion()}: el máximo son 12 h. Ajusta la hora de término.';
     final pasaDeDia = !_mismaFecha(_fechaHora, _fechaFin);
     final dia = '${_dias[_fechaFin.weekday - 1]} ${_fechaFin.day} ${_meses[_fechaFin.month - 1]}';
     return pasaDeDia
         ? 'Termina el $dia a las ${_textoHoraFin()} · ${_textoDuracion()}.'
         : 'Duración: ${_textoDuracion()}.';
-  }
-
-  Widget _duracionesRapidas() {
-    const opciones = <(String, Duration)>[
-      ('1 h', Duration(hours: 1)),
-      ('1 h 30', Duration(minutes: 90)),
-      ('2 h', Duration(hours: 2)),
-      ('3 h', Duration(hours: 3)),
-    ];
-    final actual = _fechaFin.difference(_fechaHora);
-    return Row(
-      children: [
-        for (final o in opciones) ...[
-          Expanded(
-            child: ChoiceChip(
-              label: SizedBox(width: double.infinity, child: Text(o.$1, textAlign: TextAlign.center)),
-              selected: actual == o.$2,
-              onSelected: (_) => _fijarDuracion(o.$2),
-              visualDensity: VisualDensity.compact,
-            ),
-          ),
-          const SizedBox(width: 6),
-        ],
-        Expanded(
-          child: ChoiceChip(
-            label: const SizedBox(width: double.infinity, child: Text('Otra', textAlign: TextAlign.center)),
-            selected: !opciones.any((o) => o.$2 == actual),
-            onSelected: (_) => _elegirHoraFin(),
-            visualDensity: VisualDensity.compact,
-          ),
-        ),
-      ],
-    );
   }
 
   Widget _campoCuando({required IconData icono, required String etiqueta, required String valor, required VoidCallback onTap}) {
@@ -974,8 +940,6 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            _duracionesRapidas(),
             const SizedBox(height: 8),
             Text(
               _resumenDuracion(),
