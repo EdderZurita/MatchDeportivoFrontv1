@@ -261,7 +261,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
     final String detalle = _cancelada && _vencimiento != null
         ? 'Tu suscripción no se renovará. Mantienes todos los beneficios hasta el ${_fechaLarga(_vencimiento!)}.'
         : esPremium
-            ? 'Tu suscripción se encuentra al día mediante Flow.'
+            ? 'Tu suscripción se encuentra al día.'
             : 'Tu plan actual: Gratuito';
 
     return Container(
