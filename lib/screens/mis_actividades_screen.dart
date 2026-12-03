@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/horario_actividad.dart';
-import '../widgets/pildora_hora.dart';
+import '../widgets/horario_cuadros.dart';
 import '../theme/app_theme.dart';
 import '../widgets/estados.dart';
 import '../services/api_service.dart';
@@ -161,7 +161,6 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     final bool puedeChatear = !historica && (!esInscripcion || miEstado == 'CONFIRMADA');
     final cuando = _textoCuando(act['fecha_hora'], historica: historica, cancelada: estadoAct == 'CANCELADA');
     final femenino = textoDeActividad(deporte).femenino;
-    final hora = rangoHoraActividad(act);
 
     late String estadoTxt;
     late Color estadoFondo;
@@ -290,9 +289,10 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
                         const Color(0xFFF0F2EE),
                         AppColors.ink,
                       ),
-                      if (hora.isNotEmpty) PildoraHora(texto: hora, apagada: historica),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  HorarioCuadros(actividad: act, apagado: historica),
                 ],
               ),
             ),

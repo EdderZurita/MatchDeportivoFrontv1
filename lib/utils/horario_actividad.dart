@@ -44,3 +44,15 @@ String duracionActividad(dynamic act) {
   if (h == 0) return '$r min';
   return r == 0 ? '$h h' : '$h h $r min';
 }
+
+/// Hora de inicio como "14:50", o vacío si no se conoce.
+String horaInicioActividad(dynamic act) {
+  final inicio = inicioDeActividad(act);
+  return inicio == null ? '' : _hhmm(inicio);
+}
+
+/// Hora de término guardada como "16:20", o vacío si el partido no la tiene.
+String horaTerminoActividad(dynamic act) {
+  final fin = DateTime.tryParse('${act['fecha_fin'] ?? ''}')?.toLocal();
+  return fin == null ? '' : _hhmm(fin);
+}
