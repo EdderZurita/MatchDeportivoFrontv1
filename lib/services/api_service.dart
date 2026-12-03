@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_print
 
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -79,7 +80,7 @@ class ApiService {
     } catch (e) {
       // Almacenamiento seguro ilegible (p. ej. tras reinstalar la app): se limpia y se
       // sigue como visitante, en vez de romper las pantallas públicas como el mapa.
-      print('Almacenamiento seguro ilegible, se reinicia: $e');
+      debugPrint('Almacenamiento seguro ilegible, se reinicia: $e');
       try {
         await _storage.deleteAll();
       } catch (_) {}
@@ -205,7 +206,7 @@ class ApiService {
           : mensajeDeError(response);
       return false;
     } catch (e) {
-      print('Excepción en login: $e');
+      debugPrint('Excepción en login: $e');
       ultimoError = sinConexion;
       return false;
     }

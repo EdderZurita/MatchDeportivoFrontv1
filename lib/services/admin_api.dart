@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_print
 
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'api_service.dart';
 
@@ -16,8 +17,8 @@ class AdminApi {
       final res = await ApiService.cliente.get('/admin/logs/?$query');
 
       // Logs de diagnóstico en la consola de Flutter
-      print('--> [LOGS HTTP] Status: ${res.statusCode}');
-      print('--> [LOGS HTTP] Body: ${res.body}');
+      debugPrint('--> [LOGS HTTP] Status: ${res.statusCode}');
+      debugPrint('--> [LOGS HTTP] Body: ${res.body}');
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(utf8.decode(res.bodyBytes));
@@ -32,8 +33,8 @@ class AdminApi {
       }
       return [];
     } catch (e, stack) {
-      print('--> [LOGS ERROR]: $e');
-      print(stack);
+      debugPrint('--> [LOGS ERROR]: $e');
+      debugPrint(stack);
       return [];
     }
   }

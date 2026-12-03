@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_print
 
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'api_service.dart';
 
@@ -19,10 +20,10 @@ class ActividadesApi {
         }
         return decoded as List<dynamic>;
       }
-      print('getActividades: respuesta ${response.statusCode}');
+      debugPrint('getActividades: respuesta ${response.statusCode}');
       return null;
     } catch (e) {
-      print('Excepción en getActividades: $e');
+      debugPrint('Excepción en getActividades: $e');
       return null;
     }
   }
@@ -46,7 +47,7 @@ class ActividadesApi {
       }
       return null;
     } catch (e) {
-      print('Excepción en getMisActividades: $e');
+      debugPrint('Excepción en getMisActividades: $e');
       return null;
     }
   }
@@ -66,7 +67,7 @@ class ActividadesApi {
       }
       return null;
     } catch (e) {
-      print('Excepción en getMisInscripciones: $e');
+      debugPrint('Excepción en getMisInscripciones: $e');
       return null;
     }
   }
@@ -78,7 +79,7 @@ class ActividadesApi {
       final response = await ApiService.cliente.post('/actividades/', cuerpo: data);
       return response.statusCode == 201;
     } catch (e) {
-      print('Excepción en crearActividad: $e');
+      debugPrint('Excepción en crearActividad: $e');
       return false;
     }
   }
@@ -88,7 +89,7 @@ class ActividadesApi {
       final response = await ApiService.cliente.patch('/actividades/$id/', cuerpo: data);
       return response.statusCode == 200;
     } catch (e) {
-      print('Excepción en editarActividad: $e');
+      debugPrint('Excepción en editarActividad: $e');
       return false;
     }
   }
@@ -98,7 +99,7 @@ class ActividadesApi {
       final response = await ApiService.cliente.delete('/actividades/$id/');
       return response.statusCode == 204 || response.statusCode == 200;
     } catch (e) {
-      print('Excepción en eliminarActividad: $e');
+      debugPrint('Excepción en eliminarActividad: $e');
       return false;
     }
   }
@@ -279,7 +280,7 @@ class ActividadesApi {
       }
       return {'es_premium': true, 'data': []};
     } catch (e) {
-      print('Error al obtener partidos recomendados: $e');
+      debugPrint('Error al obtener partidos recomendados: $e');
       return {'es_premium': true, 'data': []};
     }
   }
