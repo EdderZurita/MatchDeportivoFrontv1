@@ -555,6 +555,9 @@ class _RegistroScreenState extends State<RegistroScreen> {
   bool _cargando = false;
   bool _ocultarPassword = true;
   bool _ocultarConfirmPassword = true;
+  // Casilla «tengo 18 años o más y acepto los Términos» (obligatoria para registrarse).
+  bool _aceptaTerminos = false;
+  bool _errorTerminos = false;
   String? _mensajeRespuesta;
 
   @override
@@ -567,15 +570,17 @@ class _RegistroScreenState extends State<RegistroScreen> {
   }
 
   void _solicitarRegistro() {
-    if (!_formKey.currentState!.validate()) return;
+    final formularioValido = _formKey.currentState!.validate();
+    if (!_aceptaTerminos) setState(() => _errorTerminos = true);
+    if (!formularioValido || !_aceptaTerminos) return;
     FocusScope.of(context).unfocus();
-    _mostrarTerminosYCondiciones();
+    _ejecutarRegistro();
   }
 
   void _mostrarTerminosYCondiciones() {
     showDialog(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       builder: (ctx) {
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -612,7 +617,9 @@ class _RegistroScreenState extends State<RegistroScreen> {
                         '4. Responsabilidad:\n'
                         'MatchDeportivo actúa exclusivamente como plataforma de encuentro y coordinación comunitaria. La participación física en recintos deportivos es de carácter voluntario y bajo responsabilidad individual.\n\n'
                         '5. Contacto y Soporte:\n'
-                        'Para dudas, reportes o solicitudes sobre tus datos personales, escríbenos a matchdeportivo2000@gmail.com.',
+                        'Para dudas, reportes o solicitudes sobre tus datos personales, escríbenos a matchdeportivo2000@gmail.com.\n\n'
+                        '6. Edad mínima:\n'
+                        'MatchDeportivo es una plataforma para personas de 18 años o más. Al crear tu cuenta declaras cumplir este requisito.',
                     style: TextStyle(fontSize: 14, height: 1.4, color: Colors.black87),
                   ),
                 ],
@@ -622,7 +629,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Rechazar', style: TextStyle(color: Colors.grey)),
+              child: const Text('Cerrar', style: TextStyle(color: Colors.grey)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -632,9 +639,12 @@ class _RegistroScreenState extends State<RegistroScreen> {
               ),
               onPressed: () {
                 Navigator.pop(ctx);
-                _ejecutarRegistro();
+                setState(() {
+                  _aceptaTerminos = true;
+                  _errorTerminos = false;
+                });
               },
-              child: const Text('Acepto y Registrarme'),
+              child: const Text('Acepto'),
             ),
           ],
         );
@@ -688,6 +698,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
       _emailController.clear();
       _passwordController.clear();
       _confirmPasswordController.clear();
+      setState(() => _aceptaTerminos = false);
     } else {
       setState(() => _mensajeRespuesta = _formatearErroresRegistro(resultado['errores']));
     }
@@ -765,6 +776,60 @@ class _RegistroScreenState extends State<RegistroScreen> {
                   return null;
                 },
               ),
+              const SizedBox(height: 16),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => setState(() {
+                  _aceptaTerminos = !_aceptaTerminos;
+                  if (_aceptaTerminos) _errorTerminos = false;
+                }),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Checkbox(
+                      value: _aceptaTerminos,
+                      onChanged: (v) => setState(() {
+                        _aceptaTerminos = v ?? false;
+                        if (_aceptaTerminos) _errorTerminos = false;
+                      }),
+                    ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Wrap(
+                          children: [
+                            const Text(
+                              'Tengo 18 años o más y acepto los ',
+                              style: TextStyle(fontSize: 14, height: 1.3),
+                            ),
+                            GestureDetector(
+                              onTap: _mostrarTerminosYCondiciones,
+                              child: const Text(
+                                'Términos y Condiciones',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  height: 1.3,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_errorTerminos)
+                const Padding(
+                  padding: EdgeInsets.only(left: 12, top: 2),
+                  child: Text(
+                    'Debes confirmar que tienes 18 años o más y aceptar los Términos para crear tu cuenta.',
+                    style: TextStyle(color: AppColors.danger, fontSize: 12, height: 1.3),
+                  ),
+                ),
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: _cargando ? null : _solicitarRegistro,
