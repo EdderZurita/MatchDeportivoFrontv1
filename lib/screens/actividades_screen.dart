@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/horario_actividad.dart';
 import '../theme/app_theme.dart';
 import '../widgets/estados.dart';
 import 'mapa_screen.dart' show MapaScreenState;
@@ -550,10 +551,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
     final int cuposLibres = int.tryParse('${act['cupos_disponibles'] ?? 0}') ?? 0;
     final bool destacada = destacarMatch && matchPct != null && matchPct >= 75;
     final bool abierta = estadoMostrar == 'ABIERTA';
-    final fecha = DateTime.tryParse('${act['fecha_hora']}')?.toLocal();
-    final hora = fecha == null
-        ? ''
-        : '${fecha.hour.toString().padLeft(2, '0')}:${fecha.minute.toString().padLeft(2, '0')}';
+    final hora = rangoHoraActividad(act);
     final nivel = _textoNivel(act);
     final deporteTxt = '${act['deporte_display'] ?? act['deporte'] ?? 'Deporte'}';
 

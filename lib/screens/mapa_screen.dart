@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import '../config/app_config.dart';
+import '../utils/horario_actividad.dart';
 import '../theme/app_theme.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -334,12 +335,10 @@ class MapaScreenState extends State<MapaScreen> {
       final hoy = DateTime.now();
       final h = DateTime(hoy.year, hoy.month, hoy.day);
       final d = DateTime(fecha.year, fecha.month, fecha.day);
-      final hh = fecha.hour.toString().padLeft(2, '0');
-      final mm = fecha.minute.toString().padLeft(2, '0');
       final dia = d == h
           ? 'Hoy'
           : (d == h.add(const Duration(days: 1)) ? 'Mañana' : '${fecha.day}/${fecha.month}');
-      cuando = '$dia $hh:$mm';
+      cuando = '$dia ${rangoHoraActividad(actividad)}';
     }
 
     String? distancia;
