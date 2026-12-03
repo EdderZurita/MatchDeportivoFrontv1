@@ -88,12 +88,31 @@ class _EsqueletoListaState extends State<EsqueletoLista> with SingleTickerProvid
       child: Column(
         children: [
           if (_mostrarAviso)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 16, 24, 4),
-              child: Text(
-                'Despertando el servidor, puede tardar hasta un minuto.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted, fontSize: AppText.cuerpo),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 4),
+              child: Column(
+                children: [
+                  const Text(
+                    'Conectando…',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.ink, fontSize: AppText.cuerpo, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  const Text(
+                    'Espera un momento, ya casi estamos.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.muted, fontSize: AppText.cuerpo),
+                  ),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: const LinearProgressIndicator(
+                      minHeight: 4,
+                      color: AppColors.primary,
+                      backgroundColor: AppColors.primarySoft,
+                    ),
+                  ),
+                ],
               ),
             ),
           Expanded(
