@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/horario_actividad.dart';
 import '../theme/app_theme.dart';
 import '../widgets/estados.dart';
 import '../services/api_service.dart';
@@ -84,14 +85,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     if (act['estado'] == 'FINALIZADA' || act['estado'] == 'CANCELADA') {
       return true;
     }
-    final fechaStr = act['fecha_hora'];
-    if (fechaStr != null) {
-      final fecha = DateTime.tryParse(fechaStr);
-      if (fecha != null && fecha.isBefore(DateTime.now())) {
-        return true;
-      }
-    }
-    return false;
+    return actividadTerminada(act);
   }
 
   Future<void> _confirmarEliminacion(int id) async {
@@ -133,12 +127,6 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     return '${f.day} ${_meses[f.month - 1]}';
   }
 
-  String _horaDe(String? fechaStr) {
-    final f = DateTime.tryParse(fechaStr ?? '')?.toLocal();
-    if (f == null) return '';
-    return '${f.hour.toString().padLeft(2, '0')}:${f.minute.toString().padLeft(2, '0')}';
-  }
-
   Future<void> _abrirChatDe(dynamic act) async {
     final usuario = await ApiService.getUsername();
     if (usuario == null || usuario.isEmpty || !mounted) return;
@@ -172,7 +160,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     final bool puedeChatear = !historica && (!esInscripcion || miEstado == 'CONFIRMADA');
     final cuando = _textoCuando(act['fecha_hora'], historica: historica, cancelada: estadoAct == 'CANCELADA');
     final femenino = textoDeActividad(deporte).femenino;
-    final hora = _horaDe(act['fecha_hora']);
+    final hora = rangoHoraActividad(act);
 
     late String estadoTxt;
     late Color estadoFondo;

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/horario_actividad.dart';
 import '../theme/app_theme.dart';
 import '../services/api_service.dart';
 import '../services/actividades_api.dart';
@@ -653,7 +654,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
     final cuposTotales = _actividad['cupos_totales'] ?? 0;
     final estado = _actividad['estado'] ?? 'ABIERTA';
 
-    final esPasada = fecha.isBefore(DateTime.now()) || estado == 'FINALIZADA';
+    final esPasada = actividadTerminada(_actividad);
 
     final int organizadorId = (_actividad['organizador'] is int)
         ? _actividad['organizador']
@@ -804,7 +805,7 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                     const Icon(Icons.calendar_month, size: 18, color: Colors.white70),
                     const SizedBox(width: 6),
                     Text(
-                      '${fecha.day}/${fecha.month} · ${fecha.hour.toString().padLeft(2, '0')}:${fecha.minute.toString().padLeft(2, '0')} hrs',
+                      '${fecha.day}/${fecha.month} · ${rangoHoraActividad(_actividad)} hrs',
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                     ),
                   ],

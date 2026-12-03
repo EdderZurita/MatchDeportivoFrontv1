@@ -34,7 +34,7 @@ class AdminApi {
       return [];
     } catch (e, stack) {
       debugPrint('--> [LOGS ERROR]: $e');
-      debugPrint(stack);
+      debugPrint(stack.toString());
       return [];
     }
   }

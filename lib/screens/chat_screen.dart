@@ -451,7 +451,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 },
               ),
             ),
-          if (_avisoDelChat() case final aviso?) aviso,
+          ?_avisoDelChat(),
           SafeArea(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),

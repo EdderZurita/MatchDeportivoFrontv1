@@ -86,6 +86,8 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
   String _deporte = 'FUTBOL';
   String _nivel = 'INTERMEDIO';
   DateTime _fechaHora = DateTime.now().add(const Duration(hours: 2));
+  // Hora de término: por defecto una hora y media después del inicio.
+  DateTime _fechaFin = DateTime.now().add(const Duration(hours: 2, minutes: 90));
   LatLng? _posicionElegida;
   bool _guardando = false;
   bool _obteniendoGps = false;
@@ -117,6 +119,8 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
       _deporte = a['deporte'] ?? 'FUTBOL';
       _nivel = a['nivel_esperado'] ?? 'INTERMEDIO';
       _fechaHora = DateTime.tryParse(a['fecha_hora'] ?? '') ?? DateTime.now().add(const Duration(hours: 2));
+      _fechaFin = DateTime.tryParse(a['fecha_fin'] ?? a['fecha_fin_efectiva'] ?? '') ??
+          _fechaHora.add(const Duration(minutes: 90));
       _posicionElegida = LatLng(
         double.parse(a['latitud'].toString()),
         double.parse(a['longitud'].toString()),
@@ -305,7 +309,16 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
       _avisoHoraPasada();
       return;
     }
-    setState(() => _fechaHora = nueva);
+    _moverInicio(nueva);
+  }
+
+  // Cambia el inicio y corre el término para conservar la duración.
+  void _moverInicio(DateTime nuevoInicio) {
+    final duracion = _fechaFin.difference(_fechaHora);
+    setState(() {
+      _fechaHora = nuevoInicio;
+      _fechaFin = nuevoInicio.add(duracion);
+    });
   }
 
   Future<void> _elegirHora() async {
@@ -319,7 +332,33 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
       _avisoHoraPasada();
       return;
     }
-    setState(() => _fechaHora = nueva);
+    _moverInicio(nueva);
+  }
+
+  Future<void> _elegirHoraFin() async {
+    final hora = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_fechaFin),
+      helpText: 'Hora de término',
+    );
+    if (hora == null || !mounted) return;
+    var fin = DateTime(_fechaHora.year, _fechaHora.month, _fechaHora.day, hora.hour, hora.minute);
+    // Si la hora elegida no es posterior al inicio, el partido termina pasada la medianoche.
+    if (!fin.isAfter(_fechaHora)) fin = fin.add(const Duration(days: 1));
+    setState(() => _fechaFin = fin);
+  }
+
+  String _textoDuracion() {
+    final m = _fechaFin.difference(_fechaHora).inMinutes;
+    final h = m ~/ 60;
+    final r = m % 60;
+    if (h == 0) return '$r min';
+    return r == 0 ? '$h h' : '$h h $r min';
+  }
+
+  bool get _duracionValida {
+    final m = _fechaFin.difference(_fechaHora).inMinutes;
+    return m > 0 && m <= 12 * 60;
   }
 
   void _mostrarModalLimitePremium(String mensaje) {
@@ -388,6 +427,16 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
       return;
     }
 
+    if (!_duracionValida) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('El partido no puede durar más de 12 horas. Ajusta la hora de término.'),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+      return;
+    }
+
     setState(() => _guardando = true);
 
     final payload = {
@@ -396,6 +445,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
       'deporte': _deporte,
       'nivel_esperado': _nivel,
       'fecha_hora': _fechaHora.toUtc().toIso8601String(),
+      'fecha_fin': _fechaFin.toUtc().toIso8601String(),
       'direccion': _direccionCtrl.text.trim(),
       'comuna': _comunaCtrl.text.trim(),
       'latitud': double.parse(_posicionElegida!.latitude.toStringAsFixed(6)),
@@ -455,6 +505,22 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
 
   String _textoHora() =>
       '${_fechaHora.hour.toString().padLeft(2, '0')}:${_fechaHora.minute.toString().padLeft(2, '0')}';
+
+  String _textoHoraFin() {
+    final hh = _fechaFin.hour.toString().padLeft(2, '0');
+    final mm = _fechaFin.minute.toString().padLeft(2, '0');
+    return '$hh:$mm';
+  }
+
+  // Aviso bajo los campos: duración, y el día de término si pasa de medianoche.
+  String _resumenDuracion() {
+    if (!_duracionValida) return 'Dura ${_textoDuracion()}: el máximo son 12 h. Ajusta la hora de término.';
+    final pasaDeDia = !_mismaFecha(_fechaHora, _fechaFin);
+    final dia = '${_dias[_fechaFin.weekday - 1]} ${_fechaFin.day} ${_meses[_fechaFin.month - 1]}';
+    return pasaDeDia
+        ? 'Termina el $dia a las ${_textoHoraFin()} · ${_textoDuracion()}.'
+        : 'Duración: ${_textoDuracion()}.';
+  }
 
   Widget _campoCuando({required IconData icono, required String etiqueta, required String valor, required VoidCallback onTap}) {
     return Expanded(
@@ -537,7 +603,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     } else {
       dia = '${_dias[_fechaHora.weekday - 1]} ${_fechaHora.day} ${_meses[_fechaHora.month - 1]}';
     }
-    return '$dia · $hh:$mm hrs';
+    return '$dia · $hh:$mm a ${_textoHoraFin()} hrs';
   }
 
   Widget _chipSeleccion({
@@ -854,13 +920,34 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
                   onTap: _elegirFecha,
                 ),
                 const SizedBox(width: 10),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
                 _campoCuando(
                   icono: Icons.schedule,
-                  etiqueta: 'Hora',
+                  etiqueta: 'Hora de inicio',
                   valor: _textoHora(),
                   onTap: _elegirHora,
                 ),
+                const SizedBox(width: 10),
+                _campoCuando(
+                  icono: Icons.flag_outlined,
+                  etiqueta: 'Hora de término',
+                  valor: _textoHoraFin(),
+                  onTap: _elegirHoraFin,
+                ),
               ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _resumenDuracion(),
+              style: TextStyle(
+                fontSize: 13,
+                color: _duracionValida ? AppColors.muted : AppColors.danger,
+                fontWeight: _duracionValida ? FontWeight.w400 : FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 28),
 
