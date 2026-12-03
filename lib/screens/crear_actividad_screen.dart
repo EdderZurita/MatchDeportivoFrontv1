@@ -93,6 +93,10 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
   bool _obteniendoGps = false;
   // Si la persona ya eligió el punto a mano, el GPS del arranque no debe pisarlo.
   bool _puntoManual = false;
+
+  // Última dirección que salió del mapa o del GPS (o la que ya traía el partido al editarlo).
+  // Si el texto del campo es distinto, esa dirección fue escrita a mano y el pin no se movió.
+  String _direccionUbicada = '';
   String _regionSel = regionPorDefecto;
 
   final List<Map<String, String>> _deportes = [
@@ -111,6 +115,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     _tituloCtrl = TextEditingController(text: a?['titulo'] ?? '');
     _descCtrl = TextEditingController(text: a?['descripcion'] ?? '');
     _direccionCtrl = TextEditingController(text: a?['direccion'] ?? '');
+    _direccionUbicada = _direccionCtrl.text.trim();
     _comunaCtrl = TextEditingController(text: a?['comuna'] ?? '');
     _cuposCtrl = TextEditingController(text: a != null ? a['cupos_totales'].toString() : '10');
     _sincronizarRegion();
@@ -249,6 +254,7 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
         _posicionElegida = u.punto;
         if (u.direccion.isNotEmpty && (!silencioso || _direccionCtrl.text.trim().isEmpty)) {
           _direccionCtrl.text = u.direccion;
+          _direccionUbicada = u.direccion.trim();
         }
         if (u.comuna.isNotEmpty && (!silencioso || _comunaCtrl.text.trim().isEmpty)) {
           _comunaCtrl.text = u.comuna;
@@ -278,11 +284,20 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
     setState(() {
       _puntoManual = true;
       _posicionElegida = u.punto;
-      if (u.direccion.isNotEmpty) _direccionCtrl.text = u.direccion;
+      if (u.direccion.isNotEmpty) {
+        _direccionCtrl.text = u.direccion;
+        _direccionUbicada = u.direccion.trim();
+      }
       if (u.comuna.isNotEmpty) _comunaCtrl.text = u.comuna;
       _sincronizarRegion();
     });
     _mapController.move(u.punto, 16);
+  }
+
+  // La dirección está escrita a mano (distinta de la que dio el mapa o el GPS).
+  bool get _direccionSinUbicar {
+    final t = _direccionCtrl.text.trim();
+    return t.isNotEmpty && t.toLowerCase() != _direccionUbicada.toLowerCase();
   }
 
   void _avisoHoraPasada() {
@@ -998,6 +1013,32 @@ class _CrearActividadScreenState extends State<CrearActividadScreen> {
               ),
               validator: (v) => (v == null || v.trim().isEmpty) ? 'Escribe la dirección o el nombre del recinto' : null,
             ),
+            if (_direccionSinUbicar)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.info_outline, size: 16, color: AppColors.warning),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.3),
+                          children: [
+                            const TextSpan(text: 'Escribir la dirección no mueve el pin del mapa. Si el lugar es otro, usa '),
+                            TextSpan(
+                              text: 'Cambiar punto',
+                              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primaryDark),
+                            ),
+                            const TextSpan(text: '.'),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             const SizedBox(height: 10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
