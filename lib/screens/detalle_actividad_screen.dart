@@ -805,7 +805,8 @@ class _DetalleActividadScreenState extends State<DetalleActividadScreen> {
                     const Icon(Icons.calendar_month, size: 18, color: Colors.white70),
                     const SizedBox(width: 6),
                     Text(
-                      '${fecha.day}/${fecha.month} · ${rangoHoraActividad(_actividad)} hrs',
+                      '${fecha.day}/${fecha.month} · ${rangoHoraActividad(_actividad)} hrs'
+                      '${duracionActividad(_actividad).isEmpty ? '' : ' · ${duracionActividad(_actividad)}'}',
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                     ),
                   ],
