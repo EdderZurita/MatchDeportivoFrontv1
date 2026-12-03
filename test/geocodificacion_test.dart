@@ -116,14 +116,16 @@ void main() {
       late Uri pedida;
       final cliente = MockClient((req) async {
         pedida = req.url;
-        return http.Response(
-          jsonEncode({
+        // Como responde el servicio real: bytes en UTF-8.
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({
             'features': [
               {'text': 'Irarrázaval', 'address': '2500', 'center': [-70.6, -33.45], 'place_type': ['address']},
               {'text': 'sin centro'},
             ],
-          }),
+          })),
           200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
         );
       });
       final r = await sugerirLugares('irarraz', cerca: const LatLng(-33.45, -70.66), cliente: cliente);
