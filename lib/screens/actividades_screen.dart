@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../utils/horario_actividad.dart';
+import '../widgets/horario_cuadros.dart';
 import '../theme/app_theme.dart';
 import '../widgets/estados.dart';
 import 'mapa_screen.dart' show MapaScreenState;
@@ -551,7 +551,6 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
     final int cuposLibres = int.tryParse('${act['cupos_disponibles'] ?? 0}') ?? 0;
     final bool destacada = destacarMatch && matchPct != null && matchPct >= 75;
     final bool abierta = estadoMostrar == 'ABIERTA';
-    final hora = rangoHoraActividad(act);
     final nivel = _textoNivel(act);
     final deporteTxt = '${act['deporte_display'] ?? act['deporte'] ?? 'Deporte'}';
 
@@ -642,20 +641,10 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                       cuposLibres <= 2 ? const Color(0xFFFFF1CC) : AppColors.primarySoft,
                       cuposLibres <= 2 ? AppColors.warning : AppColors.primaryDark,
                     ),
-                  if (hora.isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.ink,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        hora,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
-                      ),
-                    ),
                 ],
               ),
+              const SizedBox(height: 10),
+              HorarioCuadros(actividad: act),
             ],
           ),
         ),

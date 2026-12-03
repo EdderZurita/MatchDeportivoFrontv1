@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/horario_actividad.dart';
+import '../widgets/horario_cuadros.dart';
 import '../theme/app_theme.dart';
 import '../widgets/estados.dart';
 import '../services/api_service.dart';
@@ -155,12 +156,13 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
     final int ocupados = (cuposTotales - cuposDisponibles).clamp(0, cuposTotales).toInt();
     final String? miEstado = act['mi_estado_inscripcion'];
     final String estadoAct = '${act['estado'] ?? 'ABIERTA'}';
-    final bool mostrarAcciones = !esInscripcion && !historica;
+    // Editar y Eliminar solo para quien organiza el partido (el Back también lo exige).
+    final bool esMia = '${act['organizador_nombre'] ?? ''}'.toLowerCase() == (_usuarioActual ?? '').toLowerCase();
+    final bool mostrarAcciones = !esInscripcion && !historica && esMia;
     final bool mostrarEvaluar = esInscripcion && historica && miEstado == 'CONFIRMADA';
     final bool puedeChatear = !historica && (!esInscripcion || miEstado == 'CONFIRMADA');
     final cuando = _textoCuando(act['fecha_hora'], historica: historica, cancelada: estadoAct == 'CANCELADA');
     final femenino = textoDeActividad(deporte).femenino;
-    final hora = rangoHoraActividad(act);
 
     late String estadoTxt;
     late Color estadoFondo;
@@ -289,20 +291,10 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
                         const Color(0xFFF0F2EE),
                         AppColors.ink,
                       ),
-                      if (hora.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: historica ? AppColors.muted : AppColors.ink,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            hora,
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
-                          ),
-                        ),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  HorarioCuadros(actividad: act, apagado: historica),
                 ],
               ),
             ),
