@@ -1397,34 +1397,37 @@ class _LoginScreenState extends State<LoginScreen> {
     required Widget trailing,
     required VoidCallback onTap,
     bool subtituloDestacado = false,
+    bool destacada = false,
+    Color? colorSubtitulo,
   }) {
+    final tamanoIcono = destacada ? 48.0 : 42.0;
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: EdgeInsets.symmetric(horizontal: 14, vertical: destacada ? 15 : 12),
         child: Row(
           children: [
             Container(
-              width: 42,
-              height: 42,
+              width: tamanoIcono,
+              height: tamanoIcono,
               decoration: BoxDecoration(
                 color: fondoIcono,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(destacada ? 14 : 12),
               ),
-              child: Icon(icono, color: colorIcono),
+              child: Icon(icono, color: colorIcono, size: destacada ? 26 : 24),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(titulo, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  Text(titulo, style: TextStyle(fontWeight: FontWeight.w800, fontSize: destacada ? 17 : 16)),
                   const SizedBox(height: 2),
                   Text(
                     subtitulo,
                     style: TextStyle(
                       fontSize: 12,
-                      color: subtituloDestacado ? AppColors.primaryDark : AppColors.muted,
+                      color: subtituloDestacado ? AppColors.primaryDark : (colorSubtitulo ?? AppColors.muted),
                       fontWeight: subtituloDestacado ? FontWeight.w800 : FontWeight.normal,
                     ),
                   ),
@@ -1435,6 +1438,24 @@ class _LoginScreenState extends State<LoginScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  // Tarjeta individual para una fila de acceso (bordes redondeados, ripple recortado).
+  Widget _tarjetaFila({
+    required Widget fila,
+    Color fondo = Colors.white,
+    Color borde = AppColors.line,
+    double anchoBorde = 1,
+  }) {
+    return Material(
+      color: fondo,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: borde, width: anchoBorde),
+      ),
+      child: fila,
     );
   }
 
@@ -1748,86 +1769,87 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Accesos agrupados: Premium (RF-22, RF-23, RF-24), Amigos y soporte
-        Material(
-          color: Colors.white,
-          clipBehavior: Clip.antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: AppColors.line),
+        // Accesos: cada uno en su propia tarjeta; Premium destacada (RF-22, RF-23, RF-24), Amigos y soporte
+        _tarjetaFila(
+          fondo: esPremium ? const Color(0xFFFFF8E1) : Colors.white,
+          borde: esPremium ? const Color(0xFFF2C94C) : AppColors.line,
+          anchoBorde: esPremium ? 1.5 : 1,
+          fila: _filaAcceso(
+            icono: Icons.workspace_premium,
+            fondoIcono: esPremium ? AppColors.premium : AppColors.primarySoft,
+            colorIcono: esPremium ? AppColors.ink : AppColors.primary,
+            titulo: esPremium ? 'Membresía Premium activa' : 'MatchDeportivo Premium',
+            subtitulo: esPremium
+                ? 'Gestionar plan y facturación con Flow'
+                : 'Partidos ilimitados y filtros por \$4.990/mes',
+            destacada: true,
+            colorSubtitulo: esPremium ? const Color(0xFF6B5A1E) : null,
+            trailing: Icon(Icons.chevron_right, color: esPremium ? const Color(0xFF6B5A1E) : AppColors.muted),
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SuscripcionPremiumScreen()),
+              );
+              _cargarPerfil();
+            },
           ),
-          child: Column(
-            children: [
-              _filaAcceso(
-                icono: Icons.workspace_premium,
-                fondoIcono: esPremium ? AppColors.premium : AppColors.primarySoft,
-                colorIcono: esPremium ? AppColors.ink : AppColors.primary,
-                titulo: esPremium ? 'Membresía Premium activa' : 'MatchDeportivo Premium',
-                subtitulo: esPremium
-                    ? 'Gestionar plan y facturación con Flow'
-                    : 'Partidos ilimitados y filtros por \$4.990/mes',
-                trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
-                onTap: () async {
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const SuscripcionPremiumScreen()),
-                  );
-                  _cargarPerfil();
-                },
-              ),
-              const Divider(height: 1, color: AppColors.line),
-              if (widget.onAbrirAmigos != null) ...[
-                ValueListenableBuilder<Map<int, int>>(
-                  valueListenable: MensajesSinLeer.porAmigo,
-                  builder: (context, porAmigo, hijo) {
-                    final nuevos = MensajesSinLeer.total;
-                    return _filaAcceso(
-                      icono: Icons.people_alt_outlined,
-                      fondoIcono: AppColors.primarySoft,
-                      colorIcono: AppColors.primary,
-                      titulo: 'Amigos',
-                      subtitulo: nuevos == 0
-                          ? 'Tus amigos, solicitudes e invitaciones'
-                          : (nuevos == 1 ? 'Tienes 1 mensaje nuevo' : 'Tienes $nuevos mensajes nuevos'),
-                      subtituloDestacado: nuevos > 0,
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          InsigniaNumero(cantidad: nuevos, tamano: 24),
-                          if (nuevos > 0) const SizedBox(width: 6),
-                          const Icon(Icons.chevron_right, color: AppColors.muted),
-                        ],
-                      ),
-                      onTap: widget.onAbrirAmigos!,
-                    );
-                  },
+        ),
+        if (widget.onAbrirAmigos != null) ...[
+          const SizedBox(height: 10),
+          ValueListenableBuilder<Map<int, int>>(
+            valueListenable: MensajesSinLeer.porAmigo,
+            builder: (context, porAmigo, hijo) {
+              final nuevos = MensajesSinLeer.total;
+              return _tarjetaFila(
+                fila: _filaAcceso(
+                  icono: Icons.people_alt_outlined,
+                  fondoIcono: AppColors.primarySoft,
+                  colorIcono: AppColors.primary,
+                  titulo: 'Amigos',
+                  subtitulo: nuevos == 0
+                      ? 'Tus amigos, solicitudes e invitaciones'
+                      : (nuevos == 1 ? 'Tienes 1 mensaje nuevo' : 'Tienes $nuevos mensajes nuevos'),
+                  subtituloDestacado: nuevos > 0,
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      InsigniaNumero(cantidad: nuevos, tamano: 24),
+                      if (nuevos > 0) const SizedBox(width: 6),
+                      const Icon(Icons.chevron_right, color: AppColors.muted),
+                    ],
+                  ),
+                  onTap: widget.onAbrirAmigos!,
                 ),
-                const Divider(height: 1, color: AppColors.line),
-              ],
-              _filaAcceso(
-                icono: Icons.lock_outline,
-                fondoIcono: AppColors.primarySoft,
-                colorIcono: AppColors.primary,
-                titulo: 'Cambiar contraseña',
-                subtitulo: 'Actualiza tu clave de acceso',
-                trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
-                onTap: _cambiarPassword,
-              ),
-              const Divider(height: 1, color: AppColors.line),
-              _filaAcceso(
-                icono: Icons.support_agent,
-                fondoIcono: AppColors.primarySoft,
-                colorIcono: AppColors.primary,
-                titulo: 'Ayuda y soporte',
-                subtitulo: _correoSoporte,
-                trailing: IconButton(
-                  icon: const Icon(Icons.copy, size: 20, color: AppColors.muted),
-                  tooltip: 'Copiar correo',
-                  onPressed: _copiarCorreoSoporte,
-                ),
-                onTap: _copiarCorreoSoporte,
-              ),
-            ],
+              );
+            },
+          ),
+        ],
+        const SizedBox(height: 10),
+        _tarjetaFila(
+          fila: _filaAcceso(
+            icono: Icons.lock_outline,
+            fondoIcono: AppColors.primarySoft,
+            colorIcono: AppColors.primary,
+            titulo: 'Cambiar contraseña',
+            subtitulo: 'Actualiza tu clave de acceso',
+            trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
+            onTap: _cambiarPassword,
+          ),
+        ),
+        const SizedBox(height: 10),
+        _tarjetaFila(
+          fila: _filaAcceso(
+            icono: Icons.support_agent,
+            fondoIcono: AppColors.primarySoft,
+            colorIcono: AppColors.primary,
+            titulo: 'Ayuda y soporte',
+            subtitulo: _correoSoporte,
+            trailing: IconButton(
+              icon: const Icon(Icons.copy, size: 20, color: AppColors.muted),
+              tooltip: 'Copiar correo',
+              onPressed: _copiarCorreoSoporte,
+            ),
+            onTap: _copiarCorreoSoporte,
           ),
         ),
 
@@ -1867,23 +1889,30 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ],
 
-        const SizedBox(height: 16),
-        TextButton.icon(
+        const SizedBox(height: 18),
+        OutlinedButton.icon(
           onPressed: _cerrarSesion,
-          icon: const Icon(Icons.logout, color: AppColors.danger, size: 20),
-          label: const Text(
-            'Cerrar sesión',
-            style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700),
+          icon: const Icon(Icons.logout, size: 20),
+          label: const Text('Cerrar sesión', style: TextStyle(fontWeight: FontWeight.w700)),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.danger,
+            backgroundColor: Colors.white,
+            minimumSize: const Size.fromHeight(48),
+            side: const BorderSide(color: AppColors.danger, width: 1.5),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
-          style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
-        TextButton(
+        const SizedBox(height: 10),
+        OutlinedButton(
           onPressed: _eliminarCuenta,
-          style: TextButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-          child: const Text(
-            'Eliminar mi cuenta',
-            style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.muted,
+            backgroundColor: Colors.white,
+            minimumSize: const Size.fromHeight(44),
+            side: const BorderSide(color: Color(0xFFB9C2BC), width: 1.2),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
+          child: const Text('Eliminar mi cuenta', style: TextStyle(fontWeight: FontWeight.w600)),
         ),
         const SizedBox(height: 20),
       ],
