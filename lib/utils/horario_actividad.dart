@@ -31,3 +31,16 @@ bool actividadTerminada(dynamic act) {
   final fin = finDeActividad(act);
   return fin != null && fin.isBefore(DateTime.now());
 }
+
+/// "1 h 30 min" si el partido tiene hora de término guardada; vacío si no.
+String duracionActividad(dynamic act) {
+  final inicio = inicioDeActividad(act);
+  final fin = DateTime.tryParse('${act['fecha_fin'] ?? ''}')?.toLocal();
+  if (inicio == null || fin == null) return '';
+  final m = fin.difference(inicio).inMinutes;
+  if (m <= 0) return '';
+  final h = m ~/ 60;
+  final r = m % 60;
+  if (h == 0) return '$r min';
+  return r == 0 ? '$h h' : '$h h $r min';
+}
