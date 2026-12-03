@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/horario_actividad.dart';
+import '../widgets/pildora_hora.dart';
 import '../theme/app_theme.dart';
 import '../widgets/estados.dart';
 import 'mapa_screen.dart' show MapaScreenState;
@@ -642,18 +643,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                       cuposLibres <= 2 ? const Color(0xFFFFF1CC) : AppColors.primarySoft,
                       cuposLibres <= 2 ? AppColors.warning : AppColors.primaryDark,
                     ),
-                  if (hora.isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.ink,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        hora,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
-                      ),
-                    ),
+                  if (hora.isNotEmpty) PildoraHora(texto: hora),
                 ],
               ),
             ],

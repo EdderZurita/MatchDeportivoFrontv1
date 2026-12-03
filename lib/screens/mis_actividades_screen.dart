@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/horario_actividad.dart';
+import '../widgets/pildora_hora.dart';
 import '../theme/app_theme.dart';
 import '../widgets/estados.dart';
 import '../services/api_service.dart';
@@ -289,18 +290,7 @@ class _MisActividadesScreenState extends State<MisActividadesScreen> {
                         const Color(0xFFF0F2EE),
                         AppColors.ink,
                       ),
-                      if (hora.isNotEmpty)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: historica ? AppColors.muted : AppColors.ink,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            hora,
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
-                          ),
-                        ),
+                      if (hora.isNotEmpty) PildoraHora(texto: hora, apagada: historica),
                     ],
                   ),
                 ],
