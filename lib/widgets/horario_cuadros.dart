@@ -3,16 +3,15 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../utils/horario_actividad.dart';
 
-/// Línea compacta con Inicio, Término y Duración de un partido: tres
-/// cuadritos pequeños del mismo color, en una sola fila.
-/// Si el partido no tiene término guardado, Término dice "Sin definir" y
-/// Duración "—".
+/// Inicio, Término y Duración de un partido como tres píldoras del mismo
+/// tamaño y color que las de deporte, nivel y cupos de la tarjeta.
+/// Sin hora de término guardada: "Término sin definir" y no muestra duración.
 class HorarioCuadros extends StatelessWidget {
   const HorarioCuadros({super.key, required this.actividad, this.apagado = false});
 
   final dynamic actividad;
 
-  /// Partidos pasados: valores en gris.
+  /// Partidos pasados: texto en gris.
   final bool apagado;
 
   @override
@@ -22,42 +21,29 @@ class HorarioCuadros extends StatelessWidget {
     final termino = horaTerminoActividad(actividad);
     final duracion = duracionActividad(actividad);
     final sinTermino = termino.isEmpty;
-    return Row(
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Expanded(child: _cuadro('Inicio', inicio)),
-        const SizedBox(width: 6),
-        Expanded(child: _cuadro('Término', sinTermino ? 'Sin definir' : termino, tenue: sinTermino)),
-        const SizedBox(width: 6),
-        Expanded(child: _cuadro('Duración', sinTermino || duracion.isEmpty ? '—' : duracion, tenue: sinTermino)),
+        _pildora('Inicio $inicio'),
+        _pildora(sinTermino ? 'Término sin definir' : 'Término $termino', tenue: sinTermino),
+        if (!sinTermino && duracion.isNotEmpty) _pildora(duracion, icono: Icons.timer_outlined),
       ],
     );
   }
 
-  Widget _cuadro(String etiqueta, String valor, {bool tenue = false}) {
-    final colorValor = (apagado || tenue) ? AppColors.muted : AppColors.ink;
+  Widget _pildora(String texto, {bool tenue = false, IconData? icono}) {
+    final color = (apagado || tenue) ? AppColors.muted : AppColors.ink;
     return Container(
-      height: 30,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(color: const Color(0xFFECEFE8), borderRadius: BorderRadius.circular(8)),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              etiqueta.toUpperCase(),
-              maxLines: 1,
-              style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: .3, color: AppColors.muted),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              valor,
-              maxLines: 1,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: colorValor),
-            ),
-          ],
-        ),
+      padding: EdgeInsets.fromLTRB(icono != null ? 6 : 9, 3, 9, 3),
+      decoration: BoxDecoration(color: const Color(0xFFF0F2EE), borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icono != null) ...[Icon(icono, size: 14, color: color), const SizedBox(width: 3)],
+          Text(texto, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color)),
+        ],
       ),
     );
   }
