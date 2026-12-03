@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
+import '../config/app_config.dart';
+
 /// Un punto del mapa con la dirección y comuna que le corresponden.
 class UbicacionElegida {
   final LatLng punto;
@@ -123,4 +125,61 @@ Future<List<UbicacionElegida>> buscarDirecciones(String consulta) async {
       .map((m) => ubicacionDesdeBusqueda(m, numeroForzado: numero))
       .whereType<UbicacionElegida>()
       .toList();
+}
+
+/// Convierte un resultado de la búsqueda de MapTiler (GeoJSON) en una [UbicacionElegida];
+/// null si no trae coordenadas válidas. `center` viene como [longitud, latitud].
+UbicacionElegida? ubicacionDesdeMapTiler(Map feature) {
+  final centro = feature['center'];
+  if (centro is! List || centro.length < 2) return null;
+  final lon = (centro[0] is num) ? (centro[0] as num).toDouble() : double.tryParse('${centro[0]}');
+  final lat = (centro[1] is num) ? (centro[1] as num).toDouble() : double.tryParse('${centro[1]}');
+  if (lat == null || lon == null || (lat == 0.0 && lon == 0.0)) return null;
+
+  final texto = (feature['text'] ?? '').toString().trim();
+  final numero = (feature['address'] ?? '').toString().trim();
+  final direccion = texto.isEmpty ? '' : (numero.isNotEmpty ? '$texto $numero' : texto);
+
+  // La comuna viene en `context`; si el propio resultado es una comuna, es su texto.
+  final tipos = feature['place_type'] is List ? (feature['place_type'] as List).map((e) => '$e').toList() : const <String>[];
+  var comuna = '';
+  if (tipos.contains('municipality') || tipos.contains('joint_municipality')) {
+    comuna = texto;
+  } else if (feature['context'] is List) {
+    const prioridad = ['municipality', 'joint_municipality', 'locality', 'place', 'county'];
+    final contexto = (feature['context'] as List).whereType<Map>().toList();
+    for (final tipo in prioridad) {
+      final c = contexto.where((m) => '${m['id'] ?? ''}'.startsWith('$tipo.')).toList();
+      if (c.isNotEmpty) {
+        comuna = '${c.first['text'] ?? ''}'.trim();
+        break;
+      }
+    }
+  }
+  return UbicacionElegida(punto: LatLng(lat, lon), direccion: direccion, comuna: comuna);
+}
+
+/// Sugerencias de lugares en Chile mientras la persona escribe (MapTiler).
+/// Prioriza lo cercano a [cerca]. Si falla la red o la llave, devuelve lista vacía.
+Future<List<UbicacionElegida>> sugerirLugares(String consulta, {LatLng? cerca, http.Client? cliente}) async {
+  final texto = consulta.trim();
+  if (texto.length < 3) return [];
+  final c = cliente ?? http.Client();
+  try {
+    final cercania = cerca == null ? '' : '&proximity=${cerca.longitude},${cerca.latitude}';
+    final url = Uri.parse(
+      'https://api.maptiler.com/geocoding/${Uri.encodeComponent(texto)}.json?'
+      'key=${AppConfig.mapTilerKey}&country=cl&language=es&limit=6&autocomplete=true$cercania',
+    );
+    final resp = await c.get(url).timeout(const Duration(seconds: 6));
+    if (resp.statusCode != 200) return [];
+    final data = jsonDecode(utf8.decode(resp.bodyBytes));
+    final items = (data is Map && data['features'] is List) ? data['features'] as List : const [];
+    return items.whereType<Map>().map(ubicacionDesdeMapTiler).whereType<UbicacionElegida>().toList();
+  } catch (e) {
+    debugPrint('Error pidiendo sugerencias: $e');
+    return [];
+  } finally {
+    if (cliente == null) c.close();
+  }
 }
