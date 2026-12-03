@@ -7,6 +7,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import '../services/api_service.dart';
+import '../services/actividades_api.dart';
 import '../utils/accion_actividad.dart';
 import '../utils/deporte_icono.dart';
 import '../utils/geo_utils.dart';
@@ -214,7 +215,7 @@ class MapaScreenState extends State<MapaScreen> {
       _error = null;
     });
 
-    final data = await ApiService.getActividadesOrNull();
+    final data = await ActividadesApi.getActividadesOrNull();
 
     if (!mounted) return;
 
@@ -267,7 +268,7 @@ class MapaScreenState extends State<MapaScreen> {
     final token = await ApiService.getAccessToken();
     if (token == null || token.isEmpty) return (esOrganizador: false, miEstado: null, conocido: true);
 
-    final mias = await ApiService.getMisInscripcionesOrNull();
+    final mias = await ActividadesApi.getMisInscripcionesOrNull();
     // Si no se pudo saber, se ofrece lo de siempre; el detalle muestra el estado real.
     if (mias == null) return (esOrganizador: false, miEstado: null, conocido: true);
 
@@ -384,7 +385,7 @@ class MapaScreenState extends State<MapaScreen> {
         ),
       );
       if (confirmar != true) return;
-      final res = await ApiService.abandonarActividad(actividad['id'] as int);
+      final res = await ActividadesApi.abandonarActividad(actividad['id'] as int);
       if (!mounted) return;
       if (ctx.mounted) Navigator.pop(ctx);
       ScaffoldMessenger.of(context).showSnackBar(

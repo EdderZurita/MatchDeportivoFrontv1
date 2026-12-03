@@ -2,6 +2,7 @@ import 'dart:async';
 import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import '../services/chat_api.dart';
 import '../services/mensajes_sin_leer.dart';
 import '../utils/deporte_icono.dart';
 
@@ -73,7 +74,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _cargarMensajes({bool esPrimeraVez = false}) async {
-    final data = await ApiService.getMensajes(
+    final data = await ChatApi.getMensajes(
       actividadId: widget.actividadId,
       amigoId: widget.amigoId,
     );
@@ -150,7 +151,7 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(() => _enviando = true);
     _mensajeCtrl.clear();
 
-    final exito = await ApiService.enviarMensaje(
+    final exito = await ChatApi.enviarMensaje(
       actividadId: widget.actividadId,
       amigoId: widget.amigoId,
       contenido: texto,

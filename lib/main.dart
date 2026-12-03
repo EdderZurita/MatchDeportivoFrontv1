@@ -11,6 +11,9 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'services/api_service.dart';
+import 'services/actividades_api.dart';
+import 'services/chat_api.dart';
+import 'services/cuenta_api.dart';
 import 'services/mensajes_sin_leer.dart';
 import 'widgets/cambiar_password_sheet.dart';
 import 'widgets/insignia_numero.dart';
@@ -79,7 +82,7 @@ Future<void> _abrirPartidoDesdeAviso(Map<String, dynamic> data) async {
   if ('${data['tipo']}' == 'MENSAJE_PRIVADO') return _abrirChatPrivadoDesdeAviso(data);
   final id = int.tryParse('${data['actividad_id'] ?? ''}');
   if (id == null) return;
-  final actividad = await ApiService.getDetalleActividad(id);
+  final actividad = await ActividadesApi.getDetalleActividad(id);
   final nav = _navegador.currentState;
   if (actividad == null || nav == null) return;
   if ('${data['tipo']}' == 'MENSAJE_ACTIVIDAD') {
@@ -257,7 +260,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         // ignore: deprecated_member_use
         final token = await messaging.getToken();
         if (token != null && token != _ultimoTokenRegistrado) {
-          await ApiService.registrarTokenFCM(token);
+          await ChatApi.registrarTokenFCM(token);
           _ultimoTokenRegistrado = token;
         }
 
@@ -267,7 +270,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         // ignore: deprecated_member_use
         _subTokenRefresh = messaging.onTokenRefresh.listen((nuevoToken) async {
           if (nuevoToken == _ultimoTokenRegistrado) return;
-          await ApiService.registrarTokenFCM(nuevoToken);
+          await ChatApi.registrarTokenFCM(nuevoToken);
           _ultimoTokenRegistrado = nuevoToken;
         });
 
@@ -1050,7 +1053,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _cargarPerfil() async {
     setState(() => _cargandoPerfil = true);
-    final perfil = await ApiService.getMiPerfil();
+    final perfil = await CuentaApi.getMiPerfil();
     if (!mounted) return;
 
     if (perfil != null) {
@@ -1099,7 +1102,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     setState(() => _guardandoPerfil = true);
 
-    final exito = await ApiService.actualizarMiPerfil({
+    final exito = await CuentaApi.actualizarMiPerfil({
       'comuna': _comunaSeleccionada ?? '',
       'deporte_favorito': _deporteFavorito,
       'nivel_habilidad': _nivelHabilidad,

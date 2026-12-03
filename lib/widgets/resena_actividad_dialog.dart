@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import '../services/api_service.dart';
+import '../services/actividades_api.dart';
 import '../utils/texto_actividad.dart';
 
 class ResenaActividadDialog extends StatefulWidget {
@@ -35,7 +35,7 @@ class _ResenaActividadDialogState extends State<ResenaActividadDialog> {
 
     setState(() => _enviando = true);
 
-    final res = await ApiService.crearResenaActividad(
+    final res = await ActividadesApi.crearResenaActividad(
       actividadId: widget.actividadId,
       puntuacion: _puntuacion,
       comentario: comentario,

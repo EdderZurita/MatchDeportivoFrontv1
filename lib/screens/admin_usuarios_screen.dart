@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import '../services/api_service.dart';
+import '../services/admin_api.dart';
+import '../services/amistades_api.dart';
 
 class AdminUsuariosScreen extends StatefulWidget {
   const AdminUsuariosScreen({super.key});
@@ -22,7 +23,7 @@ class _AdminUsuariosScreenState extends State<AdminUsuariosScreen> {
 
   Future<void> _buscar(String query) async {
     setState(() => _cargando = true);
-    final resultados = await ApiService.buscarUsuarios(query);
+    final resultados = await AmistadesApi.buscarUsuarios(query);
     if (!mounted) return;
     setState(() {
       _usuarios = resultados;
@@ -77,7 +78,7 @@ class _AdminUsuariosScreenState extends State<AdminUsuariosScreen> {
             ),
             onPressed: () async {
               Navigator.pop(ctx);
-              final resp = await ApiService.cambiarEstadoCuenta(
+              final resp = await AdminApi.cambiarEstadoCuenta(
                 usuarioId: usuario['id'],
                 motivo: motivoCtrl.text.trim(),
               );

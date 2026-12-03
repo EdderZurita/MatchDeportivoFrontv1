@@ -5,6 +5,7 @@ import '../config/app_config.dart';
 import '../theme/app_theme.dart';
 import '../widgets/estados.dart';
 import '../services/api_service.dart';
+import '../services/amistades_api.dart';
 import '../services/mensajes_sin_leer.dart';
 import '../widgets/insignia_numero.dart';
 import 'chat_screen.dart';
@@ -44,8 +45,8 @@ class _AmigosScreenState extends State<AmigosScreen> {
       _cargando = true;
       _errorCarga = false;
     });
-    final amigosData = await ApiService.getMisAmigosOrNull();
-    final solicitudesData = await ApiService.getSolicitudesRecibidasOrNull();
+    final amigosData = await AmistadesApi.getMisAmigosOrNull();
+    final solicitudesData = await AmistadesApi.getSolicitudesRecibidasOrNull();
 
     if (mounted) {
       setState(() {
@@ -80,7 +81,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
     if (!_respondiendo.add(solicitudId)) return;
     final Map<String, dynamic> res;
     try {
-      res = await ApiService.responderSolicitud(solicitudId, accion);
+      res = await AmistadesApi.responderSolicitud(solicitudId, accion);
     } finally {
       _respondiendo.remove(solicitudId);
     }
@@ -558,7 +559,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
                 feedback = null;
               });
 
-              final res = await ApiService.buscarUsuarios(q);
+              final res = await AmistadesApi.buscarUsuarios(q);
               if (!context.mounted) return;
 
               setModalState(() {
@@ -571,7 +572,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
             Future<void> agregar(String usuario) async {
               if (!enviando.add(usuario)) return;
               setModalState(() {});
-              final resp = await ApiService.enviarSolicitudAmistad(usuario);
+              final resp = await AmistadesApi.enviarSolicitudAmistad(usuario);
               enviando.remove(usuario);
               if (!context.mounted) return;
 
@@ -897,7 +898,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
     );
 
     if (confirmar == true) {
-      final res = await ApiService.eliminarAmigo(amigoId);
+      final res = await AmistadesApi.eliminarAmigo(amigoId);
 
       if (!mounted) return;
 
@@ -987,7 +988,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
               onPressed: () async {
                 final scaffoldMessenger = ScaffoldMessenger.of(context);
                 final navigator = Navigator.of(ctx);
-                final res = await ApiService.reportarUsuario(
+                final res = await AmistadesApi.reportarUsuario(
                   reportadoId: usuarioId,
                   motivo: motivoSeleccionado,
                   descripcion: descripcionCtrl.text.trim(),
@@ -1036,7 +1037,7 @@ class _AmigosScreenState extends State<AmigosScreen> {
     );
 
     if (confirmar == true) {
-      final exito = await ApiService.bloquearUsuario(usuarioId);
+      final exito = await AmistadesApi.bloquearUsuario(usuarioId);
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(

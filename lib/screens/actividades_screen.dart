@@ -3,7 +3,7 @@ import '../theme/app_theme.dart';
 import '../widgets/estados.dart';
 import 'mapa_screen.dart' show MapaScreenState;
 import 'package:geolocator/geolocator.dart';
-import '../services/api_service.dart';
+import '../services/actividades_api.dart';
 import '../utils/deporte_icono.dart';
 import '../utils/geo_utils.dart';
 import '../utils/ubicacion.dart';
@@ -137,7 +137,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
   }
 
   Future<void> _cargarActividades() async {
-    final lista = await ApiService.getActividadesOrNull();
+    final lista = await ActividadesApi.getActividadesOrNull();
     if (!mounted) return;
     if (lista == null) {
       setState(() => _errorCarga = true);
@@ -153,7 +153,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
 
   // Carga y validación de acceso al motor de Matchmaking
   Future<void> _cargarRecomendadas() async {
-    final dynamic resp = await ApiService.getActividadesRecomendadas();
+    final dynamic resp = await ActividadesApi.getActividadesRecomendadas();
     if (!mounted) return;
 
     bool esPrem = true;

@@ -3,7 +3,7 @@ import '../theme/app_theme.dart';
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../services/api_service.dart';
+import '../services/pagos_api.dart';
 
 class SuscripcionPremiumScreen extends StatefulWidget {
   const SuscripcionPremiumScreen({super.key});
@@ -83,7 +83,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
 
   Future<void> _cargarEstado() async {
     setState(() => _cargando = true);
-    final data = await ApiService.getEstadoSuscripcion();
+    final data = await PagosApi.getEstadoSuscripcion();
     if (!mounted) return;
     setState(() {
       _infoSuscripcion = data;
@@ -94,7 +94,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
 
   Future<void> _iniciarPagoFlow() async {
     setState(() => _procesando = true);
-    final res = await ApiService.iniciarSuscripcionPremium();
+    final res = await PagosApi.iniciarSuscripcionPremium();
     setState(() => _procesando = false);
 
     if (!mounted) return;
@@ -156,7 +156,7 @@ class _SuscripcionPremiumScreenState extends State<SuscripcionPremiumScreen>
     if (confirmar != true) return;
 
     setState(() => _procesando = true);
-    final res = await ApiService.cancelarSuscripcion();
+    final res = await PagosApi.cancelarSuscripcion();
     setState(() => _procesando = false);
 
     if (!mounted) return;

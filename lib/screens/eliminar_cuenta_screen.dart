@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import '../services/api_service.dart';
+import '../services/cuenta_api.dart';
 
 /// Eliminar la propia cuenta (exigido por Google Play y la App Store).
 /// Al terminar con éxito vuelve con `true`; el que la abrió debe cerrar la sesión en pantalla.
@@ -51,7 +51,7 @@ class _EliminarCuentaScreenState extends State<EliminarCuentaScreen> {
       _cargando = true;
       _error = null;
     });
-    final res = await ApiService.eliminarCuenta(_passwordCtrl.text);
+    final res = await CuentaApi.eliminarCuenta(_passwordCtrl.text);
     if (!mounted) return;
     if (res['exito'] == true) {
       Navigator.pop(context, true);
