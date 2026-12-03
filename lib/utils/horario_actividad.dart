@@ -15,11 +15,12 @@ DateTime? finDeActividad(dynamic act) {
 String _hhmm(DateTime f) =>
     '${f.hour.toString().padLeft(2, '0')}:${f.minute.toString().padLeft(2, '0')}';
 
-/// "20:00 a 21:30" (o solo "20:00" si no hay término conocido).
+/// "20:00 a 21:30" si el partido tiene hora de término guardada; si no (actividades antiguas, o un
+/// Back que aún no la guarda), solo la hora de inicio: no se inventa un término que nadie eligió.
 String rangoHoraActividad(dynamic act) {
   final inicio = inicioDeActividad(act);
   if (inicio == null) return '';
-  final fin = finDeActividad(act);
+  final fin = DateTime.tryParse('${act['fecha_fin'] ?? ''}')?.toLocal();
   return fin == null ? _hhmm(inicio) : '${_hhmm(inicio)} a ${_hhmm(fin)}';
 }
 
