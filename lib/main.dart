@@ -614,7 +614,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
                     '1. Convivencia y Respeto:\n'
                         'Al registrarte, te comprometes a fomentar un ambiente deportivo, respetuoso y seguro tanto en la cancha como en los chats de equipo.\n\n'
                         '2. Asistencia y Compromiso:\n'
-                        'La confirmación de asistencia a una actividad representa un compromiso con el organizador y el resto de los participantes. Las ausencias reiteradas sin aviso previo afectarán tu reputación.\n\n'
+                        'La confirmación de asistencia a una actividad representa un compromiso con el organizador y el resto de los participantes. Las ausencias reiteradas sin aviso previo podrán dar lugar a medidas, como limitar tu participación.\n\n'
                         '3. Datos y Geolocalización (Ley N° 21.719):\n'
                         'Tus datos de comuna y ubicación se emplean únicamente para calcular la afinidad y distancia en el motor de matchmaking. No se compartirán públicamente con fines comerciales. Tu edad y género se muestran a otros jugadores; tu fecha de nacimiento no. Indicar tu orientación sexual es opcional: solo tú la ves, salvo que decidas mostrarla, y no se usa para recomendaciones ni filtros.\n\n'
                         '4. Responsabilidad:\n'
@@ -622,7 +622,9 @@ class _RegistroScreenState extends State<RegistroScreen> {
                         '5. Contacto y Soporte:\n'
                         'Para dudas, reportes o solicitudes sobre tus datos personales, escríbenos a matchdeportivo2000@gmail.com.\n\n'
                         '6. Edad mínima:\n'
-                        'MatchDeportivo es una plataforma para personas de 18 años o más. Al crear tu cuenta declaras cumplir este requisito.',
+                        'MatchDeportivo es una plataforma para personas de 18 años o más. Al crear tu cuenta declaras cumplir este requisito.\n\n'
+                        '7. Chats y moderación:\n'
+                        'Los mensajes de los chats se guardan durante 6 meses y no se revisan de forma rutinaria. Si otro usuario hace un reporte, o si hay que investigar un incumplimiento, el equipo de moderación puede revisar los mensajes involucrados. Los chats privados entre amigos tienen el mismo filtro automático de palabras de riesgo y la misma revisión ante un reporte. Al usar los chats aceptas esta revisión.',
                     style: TextStyle(fontSize: 14, height: 1.4, color: Colors.black87),
                   ),
                 ],
@@ -817,6 +819,10 @@ class _RegistroScreenState extends State<RegistroScreen> {
                                   decoration: TextDecoration.underline,
                                 ),
                               ),
+                            ),
+                            const Text(
+                              ', incluida la moderación de chats ante reportes.',
+                              style: TextStyle(fontSize: 14, height: 1.3),
                             ),
                           ],
                         ),
