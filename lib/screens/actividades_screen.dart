@@ -196,7 +196,23 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
     });
   }
 
-  List<dynamic> _filtrarYOrdenar() {
+  /// Cuántas actividades hay por deporte, con los demás filtros aplicados
+  /// (búsqueda, nivel, cupos, radio) pero sin el filtro de deporte.
+  Map<String, int> _contarPorDeporte() {
+    final base = _filtrarYOrdenar(ignorarDeporte: true);
+    final conteo = <String, int>{'TODOS': base.length};
+    for (final dep in _deportes) {
+      if (dep == 'TODOS') continue;
+      final clave = dep.toLowerCase();
+      conteo[dep] = base.where((a) {
+        final nombre = (a['deporte_display'] ?? a['deporte'] ?? '').toString().toLowerCase();
+        return nombre.contains(clave);
+      }).length;
+    }
+    return conteo;
+  }
+
+  List<dynamic> _filtrarYOrdenar({bool ignorarDeporte = false}) {
     final resultado = <dynamic>[];
 
     for (final act in _todasActividades) {
@@ -227,7 +243,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
       }
 
       // 2. Filtro por deporte
-      if (_deporteSeleccionado != 'TODOS') {
+      if (!ignorarDeporte && _deporteSeleccionado != 'TODOS') {
         final depFiltro = _deporteSeleccionado.toLowerCase();
         if (!deporte.contains(depFiltro)) {
           continue;
@@ -844,7 +860,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
   }
 
   // Pestaña 2: Explorador general con buscador y filtros
-  Widget _buildTabExplorar(List<dynamic> actividadesFiltradas) {
+  Widget _buildTabExplorar(List<dynamic> actividadesFiltradas, Map<String, int> conteoDeportes) {
     return Column(
       children: [
         // Buscador y botón de filtros
@@ -912,7 +928,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                         const SizedBox(width: 6),
                       ],
                       Text(
-                        dep == 'TODOS' ? 'Todos' : dep,
+                        '${dep == 'TODOS' ? 'Todos' : dep} (${conteoDeportes[dep] ?? 0})',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -970,6 +986,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
   @override
   Widget build(BuildContext context) {
     final actividadesFiltradas = _filtrarYOrdenar();
+    final conteoDeportes = _contarPorDeporte();
 
     final acciones = [
       IconButton(
@@ -987,7 +1004,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
             ? const EsqueletoLista()
             : _errorCarga
                 ? EstadoError(onReintentar: _inicializarDatos)
-                : _buildTabExplorar(actividadesFiltradas),
+                : _buildTabExplorar(actividadesFiltradas, conteoDeportes),
       );
     }
 
@@ -996,13 +1013,13 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Lista de partidos'),
-          bottom: const TabBar(
+          bottom: TabBar(
             indicatorColor: AppColors.primary,
             labelColor: AppColors.primary,
             unselectedLabelColor: AppColors.muted,
             tabs: [
-              Tab(text: 'Explorar'),
-              Tab(text: 'Para ti'),
+              Tab(text: 'Explorar (${actividadesFiltradas.length})'),
+              Tab(text: _esPremium ? 'Para ti (${_actividadesRecomendadas.length})' : 'Para ti'),
             ],
           ),
           actions: [
@@ -1019,7 +1036,7 @@ class _ActividadesScreenState extends State<ActividadesScreen> {
                 ? EstadoError(onReintentar: _inicializarDatos)
                 : TabBarView(
           children: [
-            _buildTabExplorar(actividadesFiltradas),
+            _buildTabExplorar(actividadesFiltradas, conteoDeportes),
             _buildTabMatchmaking(),
           ],
         ),
