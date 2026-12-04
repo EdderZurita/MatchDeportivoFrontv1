@@ -6,7 +6,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'screens/admin_usuarios_screen.dart';
+import 'screens/ajustes_screen.dart';
 import 'screens/eliminar_cuenta_screen.dart';
+import 'services/ajustes_app.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -47,6 +49,7 @@ void main() async {
     FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
   }
 
+  await AjustesApp.cargar();
   runApp(const MatchDeportivoApp());
 }
 
@@ -67,6 +70,20 @@ class MatchDeportivoApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       navigatorKey: _navegador,
+      // Tamaño de letra elegido en Ajustes, sobre el tamaño que ya use el teléfono.
+      builder: (context, child) {
+        return ValueListenableBuilder<double>(
+          valueListenable: AjustesApp.escalaTexto,
+          builder: (context, escala, _) {
+            final datos = MediaQuery.of(context);
+            final total = (datos.textScaler.scale(1) * escala).clamp(0.8, 1.8).toDouble();
+            return MediaQuery(
+              data: datos.copyWith(textScaler: TextScaler.linear(total)),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
+        );
+      },
       home: const HomeScreen(),
     );
   }
@@ -442,6 +459,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _barraNavegacion(int actual, bool estaLogueado) {
+    // La barra tiene alto fijo: se limita cuánto crecen sus etiquetas.
+    final datos = MediaQuery.of(context);
+    return MediaQuery(
+      data: datos.copyWith(textScaler: datos.textScaler.clamp(maxScaleFactor: 1.15)),
+      child: _barraNavegacionBase(actual, estaLogueado),
+    );
+  }
+
+  Widget _barraNavegacionBase(int actual, bool estaLogueado) {
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -1307,6 +1333,14 @@ class _LoginScreenState extends State<LoginScreen> {
               icon: const Icon(Icons.refresh),
               tooltip: 'Recargar perfil',
               onPressed: _cargarPerfil,
+            ),
+          if (!_modoEdicion)
+            IconButton(
+              icon: const Icon(Icons.settings_outlined),
+              tooltip: 'Ajustes',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AjustesScreen()),
+              ),
             ),
         ],
       ),
