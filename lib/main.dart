@@ -584,7 +584,9 @@ class _RegistroScreenState extends State<RegistroScreen> {
   bool _cargando = false;
   bool _ocultarPassword = true;
   bool _ocultarConfirmPassword = true;
-  // Casilla «tengo 18 años o más y acepto los Términos» (obligatoria para registrarse).
+  // Dos casillas obligatorias para registrarse: «tengo 18 años o más» y «acepto los Términos».
+  bool _esMayorDeEdad = false;
+  bool _errorEdad = false;
   bool _aceptaTerminos = false;
   bool _errorTerminos = false;
   String? _mensajeRespuesta;
@@ -598,10 +600,42 @@ class _RegistroScreenState extends State<RegistroScreen> {
     super.dispose();
   }
 
+  /// Una casilla con su texto; tocar cualquier parte de la fila la marca o desmarca.
+  Widget _filaCasilla({
+    required bool valor,
+    required ValueChanged<bool> alCambiar,
+    required Widget texto,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Checkbox(
+          value: valor,
+          onChanged: (v) => alCambiar(v ?? false),
+        ),
+        Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => alCambiar(!valor),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: texto,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   void _solicitarRegistro() {
     final formularioValido = _formKey.currentState!.validate();
-    if (!_aceptaTerminos) setState(() => _errorTerminos = true);
-    if (!formularioValido || !_aceptaTerminos) return;
+    if (!_esMayorDeEdad || !_aceptaTerminos) {
+      setState(() {
+        _errorEdad = !_esMayorDeEdad;
+        _errorTerminos = !_aceptaTerminos;
+      });
+    }
+    if (!formularioValido || !_esMayorDeEdad || !_aceptaTerminos) return;
     FocusScope.of(context).unfocus();
     _ejecutarRegistro();
   }
@@ -729,7 +763,10 @@ class _RegistroScreenState extends State<RegistroScreen> {
       _emailController.clear();
       _passwordController.clear();
       _confirmPasswordController.clear();
-      setState(() => _aceptaTerminos = false);
+      setState(() {
+        _esMayorDeEdad = false;
+        _aceptaTerminos = false;
+      });
     } else {
       setState(() => _mensajeRespuesta = _formatearErroresRegistro(resultado['errores']));
     }
@@ -808,49 +845,48 @@ class _RegistroScreenState extends State<RegistroScreen> {
                 },
               ),
               const SizedBox(height: 16),
-              InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => setState(() {
-                  _aceptaTerminos = !_aceptaTerminos;
-                  if (_aceptaTerminos) _errorTerminos = false;
+              _filaCasilla(
+                valor: _esMayorDeEdad,
+                alCambiar: (v) => setState(() {
+                  _esMayorDeEdad = v;
+                  if (v) _errorEdad = false;
                 }),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                texto: const Text(
+                  'Tengo 18 años o más',
+                  style: TextStyle(fontSize: 14, height: 1.3),
+                ),
+              ),
+              if (_errorEdad)
+                const Padding(
+                  padding: EdgeInsets.only(left: 12, top: 2),
+                  child: Text(
+                    'Debes confirmar que tienes 18 años o más para crear tu cuenta.',
+                    style: TextStyle(color: AppColors.danger, fontSize: 12, height: 1.3),
+                  ),
+                ),
+              const SizedBox(height: 4),
+              _filaCasilla(
+                valor: _aceptaTerminos,
+                alCambiar: (v) => setState(() {
+                  _aceptaTerminos = v;
+                  if (v) _errorTerminos = false;
+                }),
+                texto: Wrap(
                   children: [
-                    Checkbox(
-                      value: _aceptaTerminos,
-                      onChanged: (v) => setState(() {
-                        _aceptaTerminos = v ?? false;
-                        if (_aceptaTerminos) _errorTerminos = false;
-                      }),
+                    const Text(
+                      'Acepto los ',
+                      style: TextStyle(fontSize: 14, height: 1.3),
                     ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Wrap(
-                          children: [
-                            const Text(
-                              'Tengo 18 años o más y acepto los ',
-                              style: TextStyle(fontSize: 14, height: 1.3),
-                            ),
-                            GestureDetector(
-                              onTap: _mostrarTerminosYCondiciones,
-                              child: const Text(
-                                'Términos y Condiciones',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  height: 1.3,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
-                                  decoration: TextDecoration.underline,
-                                ),
-                              ),
-                            ),
-                            const Text(
-                              ', incluida la moderación de chats ante reportes.',
-                              style: TextStyle(fontSize: 14, height: 1.3),
-                            ),
-                          ],
+                    GestureDetector(
+                      onTap: _mostrarTerminosYCondiciones,
+                      child: const Text(
+                        'Términos y Condiciones',
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.3,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                          decoration: TextDecoration.underline,
                         ),
                       ),
                     ),
@@ -861,7 +897,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
                 const Padding(
                   padding: EdgeInsets.only(left: 12, top: 2),
                   child: Text(
-                    'Debes confirmar que tienes 18 años o más y aceptar los Términos para crear tu cuenta.',
+                    'Debes aceptar los Términos y Condiciones para crear tu cuenta.',
                     style: TextStyle(color: AppColors.danger, fontSize: 12, height: 1.3),
                   ),
                 ),
