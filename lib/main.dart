@@ -650,7 +650,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
                         '6. Edad mínima:\n'
                         'MatchDeportivo es una plataforma para personas de 18 años o más. Al crear tu cuenta declaras cumplir este requisito.\n\n'
                         '7. Chats y moderación:\n'
-                        'Los mensajes de los chats se guardan durante 6 meses y no se revisan de forma rutinaria. Si otro usuario hace un reporte, o si hay que investigar un incumplimiento, el equipo de moderación puede revisar los mensajes involucrados. Los chats privados entre amigos tienen el mismo filtro automático de palabras de riesgo y la misma revisión ante un reporte. Al usar los chats aceptas esta revisión.',
+                        'Los mensajes de los chats se guardan por un tiempo limitado y no se revisan de forma rutinaria. Si otro usuario hace un reporte, o si hay que investigar un incumplimiento, el equipo de moderación puede revisar los mensajes involucrados. Los chats privados entre amigos tienen el mismo filtro automático de palabras de riesgo y la misma revisión ante un reporte. Al usar los chats aceptas esta revisión.',
                     style: TextStyle(fontSize: 14, height: 1.4, color: Colors.black87),
                   ),
                 ],
