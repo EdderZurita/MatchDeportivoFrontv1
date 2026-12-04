@@ -452,6 +452,14 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             ),
           ?_avisoDelChat(),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 2),
+            child: Text(
+              'Los mensajes pueden ser revisados por moderación si hay un reporte.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, height: 1.3, color: AppColors.muted),
+            ),
+          ),
           SafeArea(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
